@@ -68,6 +68,18 @@ void main() {
       );
       expect(balance, 300);
     });
+
+    test(
+      'returns the opening balance unchanged when there are no transactions',
+      () {
+        final balance = calculateAccountBalance(
+          openingBalance: 1000,
+          accountId: 1,
+          transactions: [],
+        );
+        expect(balance, 1000);
+      },
+    );
   });
 
   group('calculateTotalBalance', () {
@@ -101,6 +113,30 @@ void main() {
           ],
         );
         expect(total, 1000 + 2000 + 500 - 200);
+      },
+    );
+
+    test(
+      'returns the sum of opening balances when there are no transactions',
+      () {
+        final total = calculateTotalBalance(
+          accounts: [
+            Account(
+              id: 1,
+              name: 'نقدی',
+              type: AccountType.cash,
+              openingBalance: 1000,
+            ),
+            Account(
+              id: 2,
+              name: 'بانک',
+              type: AccountType.bank,
+              openingBalance: 2000,
+            ),
+          ],
+          transactions: [],
+        );
+        expect(total, 3000);
       },
     );
   });
@@ -140,6 +176,16 @@ void main() {
       );
       expect(summary.totalIncome, 1000);
       expect(summary.totalExpense, 400);
+    });
+
+    test('returns zero income and expense when there are no transactions', () {
+      final summary = calculateMonthlySummary(
+        transactions: [],
+        year: 2026,
+        month: 3,
+      );
+      expect(summary.totalIncome, 0);
+      expect(summary.totalExpense, 0);
     });
   });
 
@@ -187,6 +233,39 @@ void main() {
         month: 3,
       );
       expect(totals, {1: 150, 2: 200});
+    });
+
+    test('returns an empty map when there are no transactions', () {
+      final totals = calculateCategoryTotals(
+        transactions: [],
+        year: 2026,
+        month: 3,
+      );
+      expect(totals, isEmpty);
+    });
+
+    test('excludes expense transactions with no category from the totals', () {
+      final totals = calculateCategoryTotals(
+        transactions: [
+          _tx(
+            amount: 100,
+            type: TransactionType.expense,
+            accountId: 1,
+            categoryId: null,
+            date: DateTime(2026, 3, 1),
+          ),
+          _tx(
+            amount: 200,
+            type: TransactionType.expense,
+            accountId: 1,
+            categoryId: 1,
+            date: DateTime(2026, 3, 2),
+          ),
+        ],
+        year: 2026,
+        month: 3,
+      );
+      expect(totals, {1: 200});
     });
   });
 }

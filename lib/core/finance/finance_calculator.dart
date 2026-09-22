@@ -23,6 +23,10 @@ int calculateAccountBalance({
   return balance;
 }
 
+/// Sums every account's opening balance plus all income minus all expense.
+/// Transfers between the user's own accounts are intentionally excluded:
+/// they debit one account and credit another, netting to zero across the
+/// total.
 int calculateTotalBalance({
   required List<Account> accounts,
   required List<TransactionEntry> transactions,
@@ -31,8 +35,6 @@ int calculateTotalBalance({
   for (final t in transactions) {
     if (t.type == TransactionType.income) total += t.amount;
     if (t.type == TransactionType.expense) total -= t.amount;
-    // Transfers move money between the user's own accounts, so they net
-    // to zero across the total.
   }
   return total;
 }
