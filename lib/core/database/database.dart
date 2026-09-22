@@ -7,12 +7,16 @@ import 'package:path_provider/path_provider.dart';
 
 part 'database.g.dart';
 
+// Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
 enum AccountType { cash, bank }
 
+// Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
 enum CategoryKind { income, expense }
 
+// Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
 enum TransactionType { income, expense, transfer }
 
+// Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
 enum RecurrenceFrequency { daily, weekly, monthly, yearly }
 
 class Accounts extends Table {
@@ -45,6 +49,9 @@ class TransactionEntries extends Table {
       integer().nullable().references(Accounts, #id)();
 }
 
+/// Recurring transfers are not supported: `type` must be `income` or
+/// `expense`. There is no `toAccountId` here (unlike `TransactionEntries`),
+/// so a `transfer` row would have nowhere to credit the transferred amount.
 class RecurringTransactions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get amount => integer()();
@@ -72,6 +79,9 @@ class AppDatabase extends _$AppDatabase {
         onCreate: (m) async {
           await m.createAll();
           await _seedDefaultCategories();
+        },
+        beforeOpen: (details) async {
+          await customStatement('PRAGMA foreign_keys = ON;');
         },
       );
 
