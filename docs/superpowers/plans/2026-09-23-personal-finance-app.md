@@ -524,6 +524,10 @@ int calculateAccountBalance({
   return balance;
 }
 
+/// Sums every account's opening balance plus all income minus all expense.
+/// Transfers between the user's own accounts are intentionally excluded:
+/// they debit one account and credit another, netting to zero across the
+/// total.
 int calculateTotalBalance({
   required List<Account> accounts,
   required List<TransactionEntry> transactions,
@@ -636,17 +640,33 @@ void main() {
       ]);
     });
 
-    test('monthly: preserves day-of-month across month boundaries', () {
+    test('monthly: preserves day-of-month across month boundaries, clamping to the shorter month', () {
       final result = dueOccurrences(
         lastGeneratedDate: DateTime(2026, 1, 31),
         asOf: DateTime(2026, 4, 1),
         frequency: RecurrenceFrequency.monthly,
       );
-      // Dart's DateTime(year, month+1, 31) normalizes an invalid day (e.g.
-      // Feb 31) by rolling into the next month, which is accepted here.
-      expect(result.length, greaterThanOrEqualTo(2));
-      expect(result.first.isAfter(DateTime(2026, 1, 31)), isTrue);
-      expect(result.last.isAfter(DateTime(2026, 4, 1)), isFalse);
+      // Jan 31 clamps to Feb 28 (2026 is not a leap year), then to Mar 28
+      // (28 <= days in March), then Apr 28 is past asOf and excluded.
+      expect(result, [DateTime(2026, 2, 28), DateTime(2026, 3, 28)]);
+    });
+
+    test('monthly: clamps Jan 31 to Feb 29 in a leap year', () {
+      final result = dueOccurrences(
+        lastGeneratedDate: DateTime(2024, 1, 31),
+        asOf: DateTime(2024, 2, 29),
+        frequency: RecurrenceFrequency.monthly,
+      );
+      expect(result, [DateTime(2024, 2, 29)]);
+    });
+
+    test('monthly: rolls over a year boundary', () {
+      final result = dueOccurrences(
+        lastGeneratedDate: DateTime(2026, 12, 15),
+        asOf: DateTime(2027, 1, 15),
+        frequency: RecurrenceFrequency.monthly,
+      );
+      expect(result, [DateTime(2027, 1, 15)]);
     });
 
     test('yearly: steps by 1 year', () {
@@ -680,9 +700,18 @@ Expected: fails to compile — `recurring_schedule.dart` doesn't exist yet.
 
 - [ ] **Step 3: Implement the scheduler**
 
+> **Correction found during implementation:** the naive `DateTime(date.year, date.month + 1, date.day)` for the monthly case does not "clamp" an invalid day — Dart's `DateTime` constructor *overflows* it, so `DateTime(2026, 2, 31)` doesn't land near the end of February, it rolls all the way to **March 3, 2026** (28 days past Feb 1). For a day-31 monthly recurrence this silently skips generating a transaction in February and produces a surprising early-March date instead. The corrected version below clamps to the target month's last valid day instead (Jan 31 → Feb 28), which is what the test in Step 1 actually assumes. This does introduce a known, accepted limitation: once a short month forces a clamp, the day-of-month does not recover in later, longer months (a day-31 recurrence becomes day-28 from February onward) — documented in the code, not fixed, since fixing it would require threading the original anchor day through separately.
+
 ```dart
 import '../../../core/database/database.dart';
 
+/// Advances [date] by one period of [frequency].
+///
+/// For [RecurrenceFrequency.monthly], the day-of-month is clamped to the
+/// target month's last valid day when it doesn't have enough days (e.g.
+/// Jan 31 -> Feb 28). Once a short month forces a clamp, the day-of-month
+/// does not recover in later, longer months (e.g. a day-31 recurrence
+/// becomes day-28 from February onward) — an accepted V1 limitation.
 DateTime nextOccurrence(DateTime date, RecurrenceFrequency frequency) {
   switch (frequency) {
     case RecurrenceFrequency.daily:
@@ -690,10 +719,20 @@ DateTime nextOccurrence(DateTime date, RecurrenceFrequency frequency) {
     case RecurrenceFrequency.weekly:
       return date.add(const Duration(days: 7));
     case RecurrenceFrequency.monthly:
-      return DateTime(date.year, date.month + 1, date.day);
+      return _clampedMonthlyOccurrence(date);
     case RecurrenceFrequency.yearly:
       return DateTime(date.year + 1, date.month, date.day);
   }
+}
+
+/// Advances one month, clamping to the last day of the target month when
+/// the current day-of-month doesn't exist there (e.g. Jan 31 -> Feb 28).
+DateTime _clampedMonthlyOccurrence(DateTime date) {
+  final firstOfNextMonth = DateTime(date.year, date.month + 1, 1);
+  final daysInNextMonth =
+      DateTime(firstOfNextMonth.year, firstOfNextMonth.month + 1, 0).day;
+  final day = date.day > daysInNextMonth ? daysInNextMonth : date.day;
+  return DateTime(firstOfNextMonth.year, firstOfNextMonth.month, day);
 }
 
 List<DateTime> dueOccurrences({
