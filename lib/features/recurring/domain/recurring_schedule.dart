@@ -1,5 +1,12 @@
 import '../../../core/database/database.dart';
 
+/// Advances [date] by one period of [frequency].
+///
+/// For [RecurrenceFrequency.monthly], the day-of-month is clamped to the
+/// target month's last valid day when it doesn't have enough days (e.g.
+/// Jan 31 -> Feb 28). Once a short month forces a clamp, the day-of-month
+/// does not recover in later, longer months (e.g. a day-31 recurrence
+/// becomes day-28 from February onward) — an accepted V1 limitation.
 DateTime nextOccurrence(DateTime date, RecurrenceFrequency frequency) {
   switch (frequency) {
     case RecurrenceFrequency.daily:
@@ -13,12 +20,6 @@ DateTime nextOccurrence(DateTime date, RecurrenceFrequency frequency) {
   }
 }
 
-/// Advances one month, clamping to the last day of the target month when
-/// the current day-of-month doesn't exist there (e.g. Jan 31 -> Feb 28).
-/// Note: once a short month forces a clamp, the day-of-month does not
-/// recover back to the original in later, longer months (e.g. a day-31
-/// recurrence becomes day-28 from February onward) — an accepted V1
-/// limitation rather than a bug to fix here.
 DateTime _clampedMonthlyOccurrence(DateTime date) {
   final firstOfNextMonth = DateTime(date.year, date.month + 1, 1);
   final daysInNextMonth = DateTime(

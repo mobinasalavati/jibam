@@ -30,17 +30,33 @@ void main() {
       ]);
     });
 
-    test('monthly: preserves day-of-month across month boundaries', () {
+    test('monthly: preserves day-of-month across month boundaries, clamping to the shorter month', () {
       final result = dueOccurrences(
         lastGeneratedDate: DateTime(2026, 1, 31),
         asOf: DateTime(2026, 4, 1),
         frequency: RecurrenceFrequency.monthly,
       );
-      // Dart's DateTime(year, month+1, 31) normalizes an invalid day (e.g.
-      // Feb 31) by rolling into the next month, which is accepted here.
-      expect(result.length, greaterThanOrEqualTo(2));
-      expect(result.first.isAfter(DateTime(2026, 1, 31)), isTrue);
-      expect(result.last.isAfter(DateTime(2026, 4, 1)), isFalse);
+      // Jan 31 clamps to Feb 28 (2026 is not a leap year), then to Mar 28
+      // (28 <= days in March), then Apr 28 is past asOf and excluded.
+      expect(result, [DateTime(2026, 2, 28), DateTime(2026, 3, 28)]);
+    });
+
+    test('monthly: clamps Jan 31 to Feb 29 in a leap year', () {
+      final result = dueOccurrences(
+        lastGeneratedDate: DateTime(2024, 1, 31),
+        asOf: DateTime(2024, 2, 29),
+        frequency: RecurrenceFrequency.monthly,
+      );
+      expect(result, [DateTime(2024, 2, 29)]);
+    });
+
+    test('monthly: rolls over a year boundary', () {
+      final result = dueOccurrences(
+        lastGeneratedDate: DateTime(2026, 12, 15),
+        asOf: DateTime(2027, 1, 15),
+        frequency: RecurrenceFrequency.monthly,
+      );
+      expect(result, [DateTime(2027, 1, 15)]);
     });
 
     test('yearly: steps by 1 year', () {
