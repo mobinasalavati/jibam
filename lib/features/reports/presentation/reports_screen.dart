@@ -28,7 +28,40 @@ class ReportsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('گزارش ${selectedMonth.year}/${selectedMonth.month}'),
+        title: Text(
+          'گزارش ${selectedMonth.year}/'
+          '${selectedMonth.month.toString().padLeft(2, '0')}',
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'ماه قبل',
+            icon: const Icon(Icons.chevron_right),
+            onPressed: () {
+              final previous = DateTime(
+                selectedMonth.year,
+                selectedMonth.month - 1,
+              );
+              ref
+                  .read(selectedReportMonthProvider.notifier)
+                  .state = SelectedReportMonth(
+                year: previous.year,
+                month: previous.month,
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'ماه بعد',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () {
+              final next = DateTime(
+                selectedMonth.year,
+                selectedMonth.month + 1,
+              );
+              ref.read(selectedReportMonthProvider.notifier).state =
+                  SelectedReportMonth(year: next.year, month: next.month);
+            },
+          ),
+        ],
       ),
       body: reportAsync.when(
         data: (report) {
