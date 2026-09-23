@@ -37,17 +37,22 @@ class CategoriesScreen extends ConsumerWidget {
         ),
         floatingActionButton: Builder(
           builder: (context) {
-            final tabIndex = DefaultTabController.of(context).index;
-            final kind = tabIndex == 0
-                ? CategoryKind.expense
-                : CategoryKind.income;
-            return FloatingActionButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => CategoryFormScreen(kind: kind),
-                ),
-              ),
-              child: const Icon(Icons.add),
+            final controller = DefaultTabController.of(context);
+            return AnimatedBuilder(
+              animation: controller,
+              builder: (context, _) {
+                final kind = controller.index == 0
+                    ? CategoryKind.expense
+                    : CategoryKind.income;
+                return FloatingActionButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => CategoryFormScreen(kind: kind),
+                    ),
+                  ),
+                  child: const Icon(Icons.add),
+                );
+              },
             );
           },
         ),
@@ -65,22 +70,27 @@ class _CategoryList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final categoriesAsync = ref.watch(kindProvider);
     return categoriesAsync.when(
-      data: (categories) => ListView.builder(
-        itemCount: categories.length,
-        itemBuilder: (context, index) {
-          final category = categories[index];
-          return ListTile(
-            leading: Icon(iconForCategory(category.icon)),
-            title: Text(category.name),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) =>
-                    CategoryFormScreen(kind: kind, category: category),
+      data: (categories) {
+        if (categories.isEmpty) {
+          return const Center(child: Text('هنوز دسته‌ای اضافه نکرده‌اید'));
+        }
+        return ListView.builder(
+          itemCount: categories.length,
+          itemBuilder: (context, index) {
+            final category = categories[index];
+            return ListTile(
+              leading: Icon(iconForCategory(category.icon)),
+              title: Text(category.name),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      CategoryFormScreen(kind: kind, category: category),
+                ),
               ),
-            ),
-          );
-        },
-      ),
+            );
+          },
+        );
+      },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => Center(child: Text('خطا: $error')),
     );
