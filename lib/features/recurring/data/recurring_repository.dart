@@ -40,6 +40,19 @@ class RecurringRepository {
   Future<void> update(RecurringTransaction recurring) =>
       _db.update(_db.recurringTransactions).replace(recurring);
 
+  Future<void> updateLastGeneratedDate({
+    required int id,
+    required DateTime lastGeneratedDate,
+  }) {
+    return (_db.update(
+      _db.recurringTransactions,
+    )..where((r) => r.id.equals(id))).write(
+      RecurringTransactionsCompanion(
+        lastGeneratedDate: Value(lastGeneratedDate),
+      ),
+    );
+  }
+
   Future<void> delete(int id) => (_db.delete(
     _db.recurringTransactions,
   )..where((r) => r.id.equals(id))).go();
