@@ -123,6 +123,40 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  Widget _dropdownField<T>({
+    required AsyncValue<List<T>> asyncItems,
+    required int Function(T) idOf,
+    required String Function(T) labelOf,
+    required String label,
+    required int? value,
+    required ValueChanged<int?> onChanged,
+    required String? Function(int?) validator,
+    required String loadErrorText,
+    bool Function(T)? exclude,
+  }) {
+    return asyncItems.when(
+      data: (items) {
+        final visible = exclude == null
+            ? items
+            : items.where((item) => !exclude(item));
+        return DropdownButtonFormField<int>(
+          initialValue: value,
+          decoration: InputDecoration(labelText: label),
+          items: visible.map((item) {
+            return DropdownMenuItem(
+              value: idOf(item),
+              child: Text(labelOf(item)),
+            );
+          }).toList(),
+          onChanged: onChanged,
+          validator: validator,
+        );
+      },
+      loading: () => const LinearProgressIndicator(),
+      error: (_, _) => Text(loadErrorText),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final accountsAsync = ref.watch(accountsProvider);
@@ -178,71 +212,60 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                 if (value == null || value.trim().isEmpty) {
                   return 'مبلغ را وارد کنید';
                 }
-                if (int.tryParse(normalizeDigits(value.trim())) == null) {
+                final amount = int.tryParse(normalizeDigits(value.trim()));
+                if (amount == null) {
                   return 'عدد معتبر وارد کنید';
+                }
+                if (amount <= 0) {
+                  return 'مبلغ باید بزرگتر از صفر باشد';
                 }
                 return null;
               },
             ),
             const SizedBox(height: 16),
-            accountsAsync.when(
-              data: (accounts) => DropdownButtonFormField<int>(
-                initialValue: _accountId,
-                decoration: InputDecoration(
-                  labelText: _type == TransactionType.transfer
-                      ? 'از حساب'
-                      : 'حساب',
-                ),
-                items: accounts
-                    .map(
-                      (a) => DropdownMenuItem(value: a.id, child: Text(a.name)),
-                    )
-                    .toList(),
-                onChanged: (value) => setState(() => _accountId = value),
-                validator: (value) =>
-                    value == null ? 'حساب را انتخاب کنید' : null,
-              ),
-              loading: () => const LinearProgressIndicator(),
-              error: (_, _) => const Text('خطا در بارگذاری حساب‌ها'),
+            _dropdownField<Account>(
+              asyncItems: accountsAsync,
+              idOf: (a) => a.id,
+              labelOf: (a) => a.name,
+              label: _type == TransactionType.transfer ? 'از حساب' : 'حساب',
+              value: _accountId,
+              onChanged: (value) => setState(() {
+                _accountId = value;
+                if (_toAccountId == value) _toAccountId = null;
+              }),
+              validator: (value) =>
+                  value == null ? 'حساب را انتخاب کنید' : null,
+              loadErrorText: 'خطا در بارگذاری حساب‌ها',
             ),
             if (_type == TransactionType.transfer) ...[
               const SizedBox(height: 16),
-              accountsAsync.when(
-                data: (accounts) => DropdownButtonFormField<int>(
-                  initialValue: _toAccountId,
-                  decoration: const InputDecoration(labelText: 'به حساب'),
-                  items: accounts
-                      .where((a) => a.id != _accountId)
-                      .map(
-                        (a) =>
-                            DropdownMenuItem(value: a.id, child: Text(a.name)),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(() => _toAccountId = value),
-                  validator: (value) =>
-                      value == null ? 'حساب مقصد را انتخاب کنید' : null,
-                ),
-                loading: () => const LinearProgressIndicator(),
-                error: (_, _) => const Text('خطا در بارگذاری حساب‌ها'),
+              _dropdownField<Account>(
+                asyncItems: accountsAsync,
+                idOf: (a) => a.id,
+                labelOf: (a) => a.name,
+                label: 'به حساب',
+                value: _toAccountId,
+                onChanged: (value) => setState(() => _toAccountId = value),
+                validator: (value) {
+                  if (value == null) return 'حساب مقصد را انتخاب کنید';
+                  if (value == _accountId) return 'دو حساب باید متفاوت باشند';
+                  return null;
+                },
+                loadErrorText: 'خطا در بارگذاری حساب‌ها',
+                exclude: (a) => a.id == _accountId,
               ),
             ] else ...[
               const SizedBox(height: 16),
-              categoriesAsync.when(
-                data: (categories) => DropdownButtonFormField<int>(
-                  initialValue: _categoryId,
-                  decoration: const InputDecoration(labelText: 'دسته'),
-                  items: categories
-                      .map(
-                        (c) =>
-                            DropdownMenuItem(value: c.id, child: Text(c.name)),
-                      )
-                      .toList(),
-                  onChanged: (value) => setState(() => _categoryId = value),
-                  validator: (value) =>
-                      value == null ? 'دسته را انتخاب کنید' : null,
-                ),
-                loading: () => const LinearProgressIndicator(),
-                error: (_, _) => const Text('خطا در بارگذاری دسته‌ها'),
+              _dropdownField<Category>(
+                asyncItems: categoriesAsync,
+                idOf: (c) => c.id,
+                labelOf: (c) => c.name,
+                label: 'دسته',
+                value: _categoryId,
+                onChanged: (value) => setState(() => _categoryId = value),
+                validator: (value) =>
+                    value == null ? 'دسته را انتخاب کنید' : null,
+                loadErrorText: 'خطا در بارگذاری دسته‌ها',
               ),
             ],
             const SizedBox(height: 16),
