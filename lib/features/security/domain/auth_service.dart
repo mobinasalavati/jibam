@@ -20,6 +20,7 @@ class AuthService {
         localizedReason: 'برای ورود به اپلیکیشن هویت خود را تایید کنید',
         biometricOnly: true,
         persistAcrossBackgrounding: true,
+        sensitiveTransaction: true,
       );
     } catch (_) {
       return false;
