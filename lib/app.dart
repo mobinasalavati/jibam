@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'features/security/presentation/lock_gate.dart';
 import 'features/shell/app_shell.dart';
 
 class FinanceApp extends StatelessWidget {
@@ -22,7 +23,7 @@ class FinanceApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         useMaterial3: true,
       ),
-      home: const AppShell(),
+      home: const LockGate(child: AppShell()),
     );
   }
 }
