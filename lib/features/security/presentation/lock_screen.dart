@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/digit_normalizer.dart';
 import 'providers/security_provider.dart';
 
 class LockScreen extends ConsumerStatefulWidget {
@@ -46,7 +47,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   Future<void> _submitPin() async {
     final valid = await ref
         .read(pinStorageProvider)
-        .verifyPin(_pinController.text.trim());
+        .verifyPin(normalizeDigits(_pinController.text.trim()));
     if (valid) {
       ref.read(isLockedProvider.notifier).state = false;
     } else {
