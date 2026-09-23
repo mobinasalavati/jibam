@@ -1,0 +1,44 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/database/database.dart';
+import '../../../../core/finance/finance_calculator.dart';
+import '../../../accounts/presentation/providers/accounts_provider.dart';
+import '../../../transactions/presentation/providers/transactions_provider.dart';
+
+class HomeDashboard {
+  const HomeDashboard({
+    required this.totalBalance,
+    required this.monthlySummary,
+    required this.recentTransactions,
+  });
+
+  final int totalBalance;
+  final MonthlySummary monthlySummary;
+  final List<TransactionEntry> recentTransactions;
+}
+
+final homeDashboardProvider = StreamProvider<HomeDashboard>((ref) async* {
+  final accountsAsync = ref.watch(accountsProvider);
+  final transactionsAsync = ref.watch(allTransactionsProvider);
+
+  final accounts = accountsAsync.value;
+  final transactions = transactionsAsync.value;
+  if (accounts == null || transactions == null) return;
+
+  final now = DateTime.now();
+  final sortedByDateDesc = [...transactions]
+    ..sort((a, b) => b.date.compareTo(a.date));
+
+  yield HomeDashboard(
+    totalBalance: calculateTotalBalance(
+      accounts: accounts,
+      transactions: transactions,
+    ),
+    monthlySummary: calculateMonthlySummary(
+      transactions: transactions,
+      year: now.year,
+      month: now.month,
+    ),
+    recentTransactions: sortedByDateDesc.take(5).toList(),
+  );
+});
