@@ -1,0 +1,79 @@
+import 'package:drift/drift.dart';
+
+import '../../../core/database/database.dart';
+
+class TransactionFilter {
+  const TransactionFilter({
+    this.accountId,
+    this.categoryId,
+    this.from,
+    this.to,
+  });
+  final int? accountId;
+  final int? categoryId;
+  final DateTime? from;
+  final DateTime? to;
+}
+
+class TransactionRepository {
+  TransactionRepository(this._db);
+  final AppDatabase _db;
+
+  Stream<List<TransactionEntry>> watchFiltered(TransactionFilter filter) {
+    final query = _db.select(_db.transactionEntries)
+      ..orderBy([(t) => OrderingTerm.desc(t.date)]);
+    if (filter.accountId != null) {
+      query.where((t) => t.accountId.equals(filter.accountId!));
+    }
+    if (filter.categoryId != null) {
+      query.where((t) => t.categoryId.equals(filter.categoryId!));
+    }
+    if (filter.from != null) {
+      query.where((t) => t.date.isBiggerOrEqualValue(filter.from!));
+    }
+    if (filter.to != null) {
+      query.where((t) => t.date.isSmallerOrEqualValue(filter.to!));
+    }
+    return query.watch();
+  }
+
+  Stream<List<TransactionEntry>> watchRecent(int limit) {
+    return (_db.select(_db.transactionEntries)
+          ..orderBy([(t) => OrderingTerm.desc(t.date)])
+          ..limit(limit))
+        .watch();
+  }
+
+  Stream<List<TransactionEntry>> watchAll() =>
+      _db.select(_db.transactionEntries).watch();
+
+  Future<int> add({
+    required int amount,
+    required DateTime date,
+    required int accountId,
+    int? categoryId,
+    String note = '',
+    required TransactionType type,
+    int? toAccountId,
+  }) {
+    return _db
+        .into(_db.transactionEntries)
+        .insert(
+          TransactionEntriesCompanion.insert(
+            amount: amount,
+            date: date,
+            accountId: accountId,
+            categoryId: Value(categoryId),
+            note: Value(note),
+            type: type,
+            toAccountId: Value(toAccountId),
+          ),
+        );
+  }
+
+  Future<void> update(TransactionEntry entry) =>
+      _db.update(_db.transactionEntries).replace(entry);
+
+  Future<void> delete(int id) =>
+      (_db.delete(_db.transactionEntries)..where((t) => t.id.equals(id))).go();
+}
