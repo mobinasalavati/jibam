@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
+import '../../../core/utils/transaction_display.dart';
 import '../../transactions/presentation/transaction_form_screen.dart';
 import 'providers/home_provider.dart';
 
@@ -68,7 +69,13 @@ class HomeScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text(formatDate(entry.date)),
                   subtitle: entry.note.isEmpty ? null : Text(entry.note),
-                  trailing: Text(formatToman(entry.amount)),
+                  trailing: Text(
+                    '${transactionAmountSign(entry.type)}${formatToman(entry.amount)}',
+                    style: TextStyle(
+                      color: transactionAmountColor(entry.type),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
           ],
@@ -108,7 +115,7 @@ class _SummaryCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               formatToman(amount),
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(color: color, fontWeight: FontWeight.bold),
             ),
           ],
         ),

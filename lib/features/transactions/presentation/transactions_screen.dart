@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
+import '../../../core/utils/transaction_display.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/transactions_provider.dart';
@@ -12,28 +13,6 @@ import 'transaction_form_screen.dart';
 
 class TransactionsScreen extends ConsumerWidget {
   const TransactionsScreen({super.key});
-
-  Color _amountColor(TransactionType type) {
-    switch (type) {
-      case TransactionType.income:
-        return Colors.green;
-      case TransactionType.expense:
-        return Colors.red;
-      case TransactionType.transfer:
-        return Colors.blueGrey;
-    }
-  }
-
-  String _sign(TransactionType type) {
-    switch (type) {
-      case TransactionType.income:
-        return '+';
-      case TransactionType.expense:
-        return '-';
-      case TransactionType.transfer:
-        return '';
-    }
-  }
 
   String _entryLocation(
     TransactionEntry entry,
@@ -115,9 +94,9 @@ class TransactionsScreen extends ConsumerWidget {
                 title: Text(formatDate(entry.date)),
                 subtitle: Text(subtitleLines.join('\n')),
                 trailing: Text(
-                  '${_sign(entry.type)}${formatToman(entry.amount)}',
+                  '${transactionAmountSign(entry.type)}${formatToman(entry.amount)}',
                   style: TextStyle(
-                    color: _amountColor(entry.type),
+                    color: transactionAmountColor(entry.type),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
