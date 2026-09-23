@@ -25,13 +25,19 @@ class PinStorage {
   }
 
   Future<bool> verifyPin(String pin) async {
-    final stored = await _storage.read(key: _credentialKey);
-    if (stored == null) return false;
-    final separator = stored.indexOf(':');
-    if (separator == -1) return false;
-    final salt = stored.substring(0, separator);
-    final storedHash = stored.substring(separator + 1);
-    return hashPin(pin, salt) == storedHash;
+    try {
+      final stored = await _storage.read(key: _credentialKey);
+      if (stored == null) return false;
+      final separator = stored.indexOf(':');
+      if (separator == -1) return false;
+      final salt = stored.substring(0, separator);
+      final storedHash = stored.substring(separator + 1);
+      return hashPin(pin, salt) == storedHash;
+    } catch (_) {
+      // Never grant access on doubt: a storage read failure denies
+      // verification instead of throwing out of the caller's UI.
+      return false;
+    }
   }
 
   Future<void> clearPin() async {

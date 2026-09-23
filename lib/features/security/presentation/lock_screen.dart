@@ -13,6 +13,7 @@ class LockScreen extends ConsumerStatefulWidget {
 class _LockScreenState extends ConsumerState<LockScreen> {
   final _pinController = TextEditingController();
   String? _error;
+  bool _isAuthenticating = false;
 
   @override
   void initState() {
@@ -27,12 +28,18 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _tryBiometric() async {
-    final authService = ref.read(authServiceProvider);
-    if (await authService.canUseBiometrics()) {
-      final success = await authService.authenticate();
-      if (success && mounted) {
-        ref.read(isLockedProvider.notifier).state = false;
+    if (_isAuthenticating) return;
+    _isAuthenticating = true;
+    try {
+      final authService = ref.read(authServiceProvider);
+      if (await authService.canUseBiometrics()) {
+        final success = await authService.authenticate();
+        if (success && mounted) {
+          ref.read(isLockedProvider.notifier).state = false;
+        }
       }
+    } finally {
+      _isAuthenticating = false;
     }
   }
 

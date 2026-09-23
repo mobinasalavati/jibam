@@ -42,8 +42,12 @@ class _LockGateState extends ConsumerState<LockGate>
         final locked = ref.watch(isLockedProvider);
         return locked ? const LockScreen() : widget.child;
       },
-      loading: () => const SizedBox.shrink(),
-      error: (_, _) => widget.child,
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      // Fail closed: if we can't determine whether a PIN is set, assume
+      // it might be and require unlocking, rather than silently granting
+      // access to financial data on a storage read error.
+      error: (_, _) => const LockScreen(),
     );
   }
 }
