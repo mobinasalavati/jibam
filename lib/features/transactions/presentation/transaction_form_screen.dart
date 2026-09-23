@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
+import '../../../core/utils/date_format.dart';
 import '../../../core/utils/digit_normalizer.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
@@ -272,7 +273,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('تاریخ'),
-              subtitle: Text('${_date.year}/${_date.month}/${_date.day}'),
+              subtitle: Text(formatDate(_date)),
               trailing: const Icon(Icons.calendar_today_outlined),
               onTap: _pickDate,
             ),

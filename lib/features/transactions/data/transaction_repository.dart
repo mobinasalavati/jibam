@@ -13,6 +13,20 @@ class TransactionFilter {
   final int? categoryId;
   final DateTime? from;
   final DateTime? to;
+
+  TransactionFilter copyWith({
+    Value<int?> accountId = const Value.absent(),
+    Value<int?> categoryId = const Value.absent(),
+    Value<DateTime?> from = const Value.absent(),
+    Value<DateTime?> to = const Value.absent(),
+  }) {
+    return TransactionFilter(
+      accountId: accountId.present ? accountId.value : this.accountId,
+      categoryId: categoryId.present ? categoryId.value : this.categoryId,
+      from: from.present ? from.value : this.from,
+      to: to.present ? to.value : this.to,
+    );
+  }
 }
 
 class TransactionRepository {

@@ -17,3 +17,7 @@ final expenseCategoriesProvider = StreamProvider<List<Category>>((ref) {
 final incomeCategoriesProvider = StreamProvider<List<Category>>((ref) {
   return ref.watch(categoryRepositoryProvider).watchByKind(CategoryKind.income);
 });
+
+final allCategoriesProvider = StreamProvider<List<Category>>((ref) {
+  return ref.watch(categoryRepositoryProvider).watchAll();
+});

@@ -1,10 +1,12 @@
+import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/utils/currency_format.dart';
+import '../../../core/utils/date_format.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
-import '../data/transaction_repository.dart';
+import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/transactions_provider.dart';
 import 'transaction_form_screen.dart';
 
@@ -33,11 +35,37 @@ class TransactionsScreen extends ConsumerWidget {
     }
   }
 
+  String _entryLocation(
+    TransactionEntry entry,
+    Map<int, String> accountNames,
+    Map<int, String> categoryNames,
+  ) {
+    final accountName = accountNames[entry.accountId] ?? '';
+    if (entry.type == TransactionType.transfer) {
+      final toAccountName = accountNames[entry.toAccountId] ?? '';
+      return '$accountName → $toAccountName';
+    }
+    final categoryName = entry.categoryId != null
+        ? categoryNames[entry.categoryId]
+        : null;
+    return categoryName != null ? '$accountName · $categoryName' : accountName;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final transactionsAsync = ref.watch(filteredTransactionsProvider);
     final accountsAsync = ref.watch(accountsProvider);
+    final categoriesAsync = ref.watch(allCategoriesProvider);
     final filter = ref.watch(transactionFilterProvider);
+
+    final accountNames = {
+      for (final account in accountsAsync.value ?? const <Account>[])
+        account.id: account.name,
+    };
+    final categoryNames = {
+      for (final category in categoriesAsync.value ?? const <Category>[])
+        category.id: category.name,
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -61,14 +89,8 @@ class TransactionsScreen extends ConsumerWidget {
                   ),
                 ],
                 onChanged: (value) =>
-                    ref
-                        .read(transactionFilterProvider.notifier)
-                        .state = TransactionFilter(
-                      accountId: value,
-                      categoryId: filter.categoryId,
-                      from: filter.from,
-                      to: filter.to,
-                    ),
+                    ref.read(transactionFilterProvider.notifier).state = filter
+                        .copyWith(accountId: Value(value)),
               ),
               loading: () => const SizedBox.shrink(),
               error: (_, _) => const SizedBox.shrink(),
@@ -85,11 +107,13 @@ class TransactionsScreen extends ConsumerWidget {
             itemCount: transactions.length,
             itemBuilder: (context, index) {
               final entry = transactions[index];
+              final subtitleLines = <String>[
+                _entryLocation(entry, accountNames, categoryNames),
+                if (entry.note.isNotEmpty) entry.note,
+              ];
               return ListTile(
-                title: Text(
-                  '${entry.date.year}/${entry.date.month}/${entry.date.day}',
-                ),
-                subtitle: entry.note.isEmpty ? null : Text(entry.note),
+                title: Text(formatDate(entry.date)),
+                subtitle: Text(subtitleLines.join('\n')),
                 trailing: Text(
                   '${_sign(entry.type)}${formatToman(entry.amount)}',
                   style: TextStyle(
