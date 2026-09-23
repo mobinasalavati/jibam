@@ -11,11 +11,17 @@ import 'features/transactions/data/transaction_repository.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = AppDatabase();
-  await RecurringGenerationService(
-    db,
-    RecurringRepository(db),
-    TransactionRepository(db),
-  ).generateDueTransactions();
+  try {
+    await RecurringGenerationService(
+      db,
+      RecurringRepository(db),
+      TransactionRepository(db),
+    ).generateDueTransactions();
+  } catch (_) {
+    // Recurring generation is a secondary feature; a failure here (e.g. a
+    // corrupted DB file or a locked file from a prior crash) shouldn't
+    // prevent the app from opening. It will be retried on the next launch.
+  }
 
   runApp(
     ProviderScope(
