@@ -1458,13 +1458,18 @@ class CategoriesScreen extends ConsumerWidget {
         ),
         floatingActionButton: Builder(
           builder: (context) {
-            final tabIndex = DefaultTabController.of(context).index;
-            final kind = tabIndex == 0 ? CategoryKind.expense : CategoryKind.income;
-            return FloatingActionButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => CategoryFormScreen(kind: kind)),
-              ),
-              child: const Icon(Icons.add),
+            final controller = DefaultTabController.of(context);
+            return AnimatedBuilder(
+              animation: controller,
+              builder: (context, _) {
+                final kind = controller.index == 0 ? CategoryKind.expense : CategoryKind.income;
+                return FloatingActionButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => CategoryFormScreen(kind: kind)),
+                  ),
+                  child: const Icon(Icons.add),
+                );
+              },
             );
           },
         ),
@@ -1472,6 +1477,7 @@ class CategoriesScreen extends ConsumerWidget {
     );
   }
 }
+```
 
 class _CategoryList extends ConsumerWidget {
   const _CategoryList({required this.kindProvider, required this.kind});
@@ -1482,25 +1488,32 @@ class _CategoryList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final categoriesAsync = ref.watch(kindProvider);
     return categoriesAsync.when(
-      data: (categories) => ListView.builder(
-        itemCount: categories.length,
-        itemBuilder: (context, index) {
-          final category = categories[index];
-          return ListTile(
-            leading: Icon(iconForCategory(category.icon)),
-            title: Text(category.name),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => CategoryFormScreen(kind: kind, category: category)),
-            ),
-          );
-        },
-      ),
+      data: (categories) {
+        if (categories.isEmpty) {
+          return const Center(child: Text('هنوز دسته‌ای اضافه نکرده‌اید'));
+        }
+        return ListView.builder(
+          itemCount: categories.length,
+          itemBuilder: (context, index) {
+            final category = categories[index];
+            return ListTile(
+              leading: Icon(iconForCategory(category.icon)),
+              title: Text(category.name),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => CategoryFormScreen(kind: kind, category: category)),
+              ),
+            );
+          },
+        );
+      },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => Center(child: Text('خطا: $error')),
     );
   }
 }
 ```
+
+**Corrections found during implementation:** (1) the FAB originally read `DefaultTabController.of(context).index` inside a plain `Builder`. `DefaultTabController` exposes its `TabController` via an `InheritedWidget`, but changing `TabController.index` (by tapping a tab or swiping) mutates that same controller object without changing the `InheritedWidget`'s identity — so nothing depending on it via `.of(context)` alone gets rebuilt; only `TabBar`/`TabBarView` update, since they subscribe directly via `addListener`. The FAB would silently keep using whichever tab was selected at first build. Fixed by wrapping the FAB in an `AnimatedBuilder` listening to the controller directly, as shown above. (2) Added an empty-state message to `_CategoryList` for parity with the accounts list screen's convention.
 
 - [ ] **Step 2: Commit**
 
