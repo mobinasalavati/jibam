@@ -21,6 +21,16 @@ final homeDashboardProvider = StreamProvider<HomeDashboard>((ref) async* {
   final accountsAsync = ref.watch(accountsProvider);
   final transactionsAsync = ref.watch(allTransactionsProvider);
 
+  if (accountsAsync.hasError) {
+    Error.throwWithStackTrace(accountsAsync.error!, accountsAsync.stackTrace!);
+  }
+  if (transactionsAsync.hasError) {
+    Error.throwWithStackTrace(
+      transactionsAsync.error!,
+      transactionsAsync.stackTrace!,
+    );
+  }
+
   final accounts = accountsAsync.value;
   final transactions = transactionsAsync.value;
   if (accounts == null || transactions == null) return;
