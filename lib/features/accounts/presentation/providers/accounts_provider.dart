@@ -13,7 +13,7 @@ final accountsProvider = StreamProvider<List<Account>>((ref) {
   return ref.watch(accountRepositoryProvider).watchAll();
 });
 
-final accountBalanceProvider = StreamProvider.family<int, Account>((
+final accountBalanceProvider = StreamProvider.autoDispose.family<int, Account>((
   ref,
   account,
 ) {

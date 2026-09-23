@@ -34,8 +34,20 @@ class AccountRepository {
     );
   }
 
-  Future<void> delete(int id) =>
-      (_db.delete(_db.accounts)..where((a) => a.id.equals(id))).go();
+  /// Throws a [StateError] if [id] has any transactions referencing it
+  /// (as either the source or destination account), since deleting the
+  /// account would otherwise violate the foreign key constraint.
+  Future<void> delete(int id) async {
+    final hasTransactions =
+        await (_db.select(_db.transactionEntries)
+              ..where((t) => t.accountId.equals(id) | t.toAccountId.equals(id)))
+            .get()
+            .then((rows) => rows.isNotEmpty);
+    if (hasTransactions) {
+      throw StateError('Cannot delete an account that has transactions.');
+    }
+    await (_db.delete(_db.accounts)..where((a) => a.id.equals(id))).go();
+  }
 
   Stream<List<TransactionEntry>> watchAccountTransactions(int accountId) {
     return (_db.select(_db.transactionEntries)..where(
