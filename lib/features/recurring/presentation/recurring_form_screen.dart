@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/utils/recurrence_frequency_labels.dart';
+import '../../../core/widgets/labeled_dropdown_field.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/recurring_provider.dart';
@@ -179,61 +181,41 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
               },
             ),
             const SizedBox(height: 16),
-            accountsAsync.when(
-              data: (accounts) => DropdownButtonFormField<int>(
-                initialValue: _accountId,
-                decoration: const InputDecoration(labelText: 'حساب'),
-                items: accounts
-                    .map(
-                      (a) => DropdownMenuItem(value: a.id, child: Text(a.name)),
-                    )
-                    .toList(),
-                onChanged: (value) => setState(() => _accountId = value),
-                validator: (value) =>
-                    value == null ? 'حساب را انتخاب کنید' : null,
-              ),
-              loading: () => const LinearProgressIndicator(),
-              error: (_, _) => const Text('خطا در بارگذاری حساب‌ها'),
+            labeledDropdownField<Account>(
+              asyncItems: accountsAsync,
+              idOf: (a) => a.id,
+              labelOf: (a) => a.name,
+              label: 'حساب',
+              value: _accountId,
+              onChanged: (value) => setState(() => _accountId = value),
+              validator: (value) =>
+                  value == null ? 'حساب را انتخاب کنید' : null,
+              loadErrorText: 'خطا در بارگذاری حساب‌ها',
             ),
             const SizedBox(height: 16),
-            categoriesAsync.when(
-              data: (categories) => DropdownButtonFormField<int>(
-                initialValue: _categoryId,
-                decoration: const InputDecoration(labelText: 'دسته'),
-                items: categories
-                    .map(
-                      (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
-                    )
-                    .toList(),
-                onChanged: (value) => setState(() => _categoryId = value),
-                validator: (value) =>
-                    value == null ? 'دسته را انتخاب کنید' : null,
-              ),
-              loading: () => const LinearProgressIndicator(),
-              error: (_, _) => const Text('خطا در بارگذاری دسته‌ها'),
+            labeledDropdownField<Category>(
+              asyncItems: categoriesAsync,
+              idOf: (c) => c.id,
+              labelOf: (c) => c.name,
+              label: 'دسته',
+              value: _categoryId,
+              onChanged: (value) => setState(() => _categoryId = value),
+              validator: (value) =>
+                  value == null ? 'دسته را انتخاب کنید' : null,
+              loadErrorText: 'خطا در بارگذاری دسته‌ها',
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<RecurrenceFrequency>(
               initialValue: _frequency,
               decoration: const InputDecoration(labelText: 'دوره تکرار'),
-              items: const [
-                DropdownMenuItem(
-                  value: RecurrenceFrequency.daily,
-                  child: Text('روزانه'),
-                ),
-                DropdownMenuItem(
-                  value: RecurrenceFrequency.weekly,
-                  child: Text('هفتگی'),
-                ),
-                DropdownMenuItem(
-                  value: RecurrenceFrequency.monthly,
-                  child: Text('ماهانه'),
-                ),
-                DropdownMenuItem(
-                  value: RecurrenceFrequency.yearly,
-                  child: Text('سالانه'),
-                ),
-              ],
+              items: recurrenceFrequencyLabels.entries
+                  .map(
+                    (entry) => DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ),
+                  )
+                  .toList(),
               onChanged: (value) => setState(() => _frequency = value!),
             ),
             const SizedBox(height: 16),

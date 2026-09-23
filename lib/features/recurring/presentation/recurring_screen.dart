@@ -3,22 +3,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/utils/currency_format.dart';
+import '../../../core/utils/recurrence_frequency_labels.dart';
+import '../../../core/utils/transaction_display.dart';
+import '../../accounts/presentation/providers/accounts_provider.dart';
+import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/recurring_provider.dart';
 import 'recurring_form_screen.dart';
-
-const _frequencyLabels = {
-  RecurrenceFrequency.daily: 'روزانه',
-  RecurrenceFrequency.weekly: 'هفتگی',
-  RecurrenceFrequency.monthly: 'ماهانه',
-  RecurrenceFrequency.yearly: 'سالانه',
-};
 
 class RecurringScreen extends ConsumerWidget {
   const RecurringScreen({super.key});
 
+  String _location(
+    RecurringTransaction item,
+    Map<int, String> accountNames,
+    Map<int, String> categoryNames,
+  ) {
+    final accountName = accountNames[item.accountId] ?? '';
+    final categoryName = item.categoryId != null
+        ? categoryNames[item.categoryId]
+        : null;
+    return categoryName != null ? '$accountName · $categoryName' : accountName;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final recurringAsync = ref.watch(recurringTransactionsProvider);
+    final accountsAsync = ref.watch(accountsProvider);
+    final categoriesAsync = ref.watch(allCategoriesProvider);
+
+    final accountNames = {
+      for (final account in accountsAsync.value ?? const <Account>[])
+        account.id: account.name,
+    };
+    final categoryNames = {
+      for (final category in categoriesAsync.value ?? const <Category>[])
+        category.id: category.name,
+    };
 
     return Scaffold(
       appBar: AppBar(title: const Text('تراکنش‌های تکراری')),
@@ -31,12 +51,20 @@ class RecurringScreen extends ConsumerWidget {
             itemCount: items.length,
             itemBuilder: (context, index) {
               final item = items[index];
+              final subtitleLines = <String>[
+                '${recurrenceFrequencyLabels[item.frequency]} · '
+                    '${_location(item, accountNames, categoryNames)}',
+                if (item.note.isNotEmpty) item.note,
+              ];
               return ListTile(
                 title: Text(
-                  item.note.isEmpty ? formatToman(item.amount) : item.note,
+                  '${transactionAmountSign(item.type)}${formatToman(item.amount)}',
+                  style: TextStyle(
+                    color: transactionAmountColor(item.type),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                subtitle: Text(_frequencyLabels[item.frequency]!),
-                trailing: Text(formatToman(item.amount)),
+                subtitle: Text(subtitleLines.join('\n')),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => RecurringFormScreen(recurring: item),

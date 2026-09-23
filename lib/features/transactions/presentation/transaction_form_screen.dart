@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/widgets/labeled_dropdown_field.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/transactions_provider.dart';
@@ -124,40 +125,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  Widget _dropdownField<T>({
-    required AsyncValue<List<T>> asyncItems,
-    required int Function(T) idOf,
-    required String Function(T) labelOf,
-    required String label,
-    required int? value,
-    required ValueChanged<int?> onChanged,
-    required String? Function(int?) validator,
-    required String loadErrorText,
-    bool Function(T)? exclude,
-  }) {
-    return asyncItems.when(
-      data: (items) {
-        final visible = exclude == null
-            ? items
-            : items.where((item) => !exclude(item));
-        return DropdownButtonFormField<int>(
-          initialValue: value,
-          decoration: InputDecoration(labelText: label),
-          items: visible.map((item) {
-            return DropdownMenuItem(
-              value: idOf(item),
-              child: Text(labelOf(item)),
-            );
-          }).toList(),
-          onChanged: onChanged,
-          validator: validator,
-        );
-      },
-      loading: () => const LinearProgressIndicator(),
-      error: (_, _) => Text(loadErrorText),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final accountsAsync = ref.watch(accountsProvider);
@@ -224,7 +191,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               },
             ),
             const SizedBox(height: 16),
-            _dropdownField<Account>(
+            labeledDropdownField<Account>(
               asyncItems: accountsAsync,
               idOf: (a) => a.id,
               labelOf: (a) => a.name,
@@ -240,7 +207,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             ),
             if (_type == TransactionType.transfer) ...[
               const SizedBox(height: 16),
-              _dropdownField<Account>(
+              labeledDropdownField<Account>(
                 asyncItems: accountsAsync,
                 idOf: (a) => a.id,
                 labelOf: (a) => a.name,
@@ -257,7 +224,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               ),
             ] else ...[
               const SizedBox(height: 16),
-              _dropdownField<Category>(
+              labeledDropdownField<Category>(
                 asyncItems: categoriesAsync,
                 idOf: (c) => c.id,
                 labelOf: (c) => c.name,
