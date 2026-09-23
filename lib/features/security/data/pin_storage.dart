@@ -8,27 +8,34 @@ class PinStorage {
   PinStorage(this._storage);
   final FlutterSecureStorage _storage;
 
-  static const _saltKey = 'pin_salt';
-  static const _hashKey = 'pin_hash';
+  static const _credentialKey = 'pin_credential';
 
-  Future<bool> isPinSet() async => (await _storage.read(key: _hashKey)) != null;
+  Future<bool> isPinSet() async =>
+      (await _storage.read(key: _credentialKey)) != null;
 
+  /// Stores the salt and hash as a single value under one key, so the
+  /// write is atomic: two concurrent [setPin] calls can't leave a salt
+  /// from one call paired with a hash from another.
   Future<void> setPin(String pin) async {
     final salt = _generateSalt();
-    await _storage.write(key: _saltKey, value: salt);
-    await _storage.write(key: _hashKey, value: hashPin(pin, salt));
+    await _storage.write(
+      key: _credentialKey,
+      value: '$salt:${hashPin(pin, salt)}',
+    );
   }
 
   Future<bool> verifyPin(String pin) async {
-    final salt = await _storage.read(key: _saltKey);
-    final storedHash = await _storage.read(key: _hashKey);
-    if (salt == null || storedHash == null) return false;
+    final stored = await _storage.read(key: _credentialKey);
+    if (stored == null) return false;
+    final separator = stored.indexOf(':');
+    if (separator == -1) return false;
+    final salt = stored.substring(0, separator);
+    final storedHash = stored.substring(separator + 1);
     return hashPin(pin, salt) == storedHash;
   }
 
   Future<void> clearPin() async {
-    await _storage.delete(key: _saltKey);
-    await _storage.delete(key: _hashKey);
+    await _storage.delete(key: _credentialKey);
   }
 
   String _generateSalt() {
