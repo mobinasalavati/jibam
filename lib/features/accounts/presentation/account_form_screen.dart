@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
+import '../../../core/utils/digit_normalizer.dart';
 import 'providers/accounts_provider.dart';
 
 class AccountFormScreen extends ConsumerStatefulWidget {
@@ -50,15 +51,44 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
       await repository.add(
         name: _nameController.text.trim(),
         type: _type,
-        openingBalance: int.parse(_openingBalanceController.text.trim()),
+        openingBalance: int.parse(
+          normalizeDigits(_openingBalanceController.text.trim()),
+        ),
       );
     }
     if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _delete() async {
-    await ref.read(accountRepositoryProvider).delete(widget.account!.id);
-    if (mounted) Navigator.of(context).pop();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف حساب'),
+        content: const Text('آیا از حذف این حساب مطمئن هستید؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('انصراف'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(accountRepositoryProvider).delete(widget.account!.id);
+      if (mounted) Navigator.of(context).pop();
+    } on StateError {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('حسابی که تراکنش دارد قابل حذف نیست.')),
+        );
+      }
+    }
   }
 
   @override
@@ -108,7 +138,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                 if (value == null || value.trim().isEmpty) {
                   return 'مبلغ را وارد کنید';
                 }
-                if (int.tryParse(value.trim()) == null) {
+                if (int.tryParse(normalizeDigits(value.trim())) == null) {
                   return 'عدد معتبر وارد کنید';
                 }
                 return null;
