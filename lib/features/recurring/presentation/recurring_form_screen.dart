@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/utils/date_format.dart';
 import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/widgets/form_widgets.dart';
 import '../../../core/utils/recurrence_frequency_labels.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
@@ -96,24 +96,12 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('حذف تراکنش تکراری'),
-        content: const Text('آیا از حذف این تراکنش تکراری مطمئن هستید؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('حذف'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDelete(
+      context,
+      title: 'حذف تراکنش تکراری',
+      message: 'آیا از حذف این تراکنش تکراری مطمئن هستید؟',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     await ref.read(recurringRepositoryProvider).delete(widget.recurring!.id);
     if (mounted) Navigator.of(context).pop();
@@ -128,114 +116,86 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
           : expenseCategoriesProvider,
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'ویرایش تراکنش تکراری' : 'تراکنش تکراری جدید'),
-        actions: [
-          if (_isEditing)
-            IconButton(
-              onPressed: _delete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-        ],
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            SegmentedButton<TransactionType>(
-              segments: const [
-                ButtonSegment(
-                  value: TransactionType.expense,
-                  label: Text('هزینه'),
-                ),
-                ButtonSegment(
-                  value: TransactionType.income,
-                  label: Text('درآمد'),
-                ),
-              ],
-              selected: {_type},
-              onSelectionChanged: (selection) => setState(() {
-                _type = selection.first;
-                _categoryId = null;
-              }),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _amountController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'مبلغ (تومان)'),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'مبلغ را وارد کنید';
-                }
-                final amount = int.tryParse(normalizeDigits(value.trim()));
-                if (amount == null) {
-                  return 'عدد معتبر وارد کنید';
-                }
-                if (amount <= 0) {
-                  return 'مبلغ باید بزرگتر از صفر باشد';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            labeledDropdownField<Account>(
-              asyncItems: accountsAsync,
-              idOf: (a) => a.id,
-              labelOf: (a) => a.name,
-              label: 'حساب',
-              value: _accountId,
-              onChanged: (value) => setState(() => _accountId = value),
-              validator: (value) =>
-                  value == null ? 'حساب را انتخاب کنید' : null,
-              loadErrorText: 'خطا در بارگذاری حساب‌ها',
-            ),
-            const SizedBox(height: 16),
-            labeledDropdownField<Category>(
-              asyncItems: categoriesAsync,
-              idOf: (c) => c.id,
-              labelOf: (c) => c.name,
-              label: 'دسته',
-              value: _categoryId,
-              onChanged: (value) => setState(() => _categoryId = value),
-              validator: (value) =>
-                  value == null ? 'دسته را انتخاب کنید' : null,
-              loadErrorText: 'خطا در بارگذاری دسته‌ها',
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<RecurrenceFrequency>(
-              initialValue: _frequency,
-              decoration: const InputDecoration(labelText: 'دوره تکرار'),
-              items: recurrenceFrequencyLabels.entries
-                  .map(
-                    (entry) => DropdownMenuItem(
-                      value: entry.key,
-                      child: Text(entry.value),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() => _frequency = value!),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('تاریخ شروع'),
-              subtitle: Text(formatDate(_startDate)),
-              trailing: const Icon(Icons.calendar_today_outlined),
-              onTap: _pickDate,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _noteController,
-              decoration: const InputDecoration(labelText: 'یادداشت (اختیاری)'),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: _save, child: const Text('ذخیره')),
+    return FormPage(
+      title: _isEditing ? 'ویرایش تراکنش تکراری' : 'تراکنش تکراری جدید',
+      formKey: _formKey,
+      onSave: _save,
+      onDelete: _isEditing ? _delete : null,
+      children: [
+        SegmentedButton<TransactionType>(
+          segments: const [
+            ButtonSegment(value: TransactionType.expense, label: Text('هزینه')),
+            ButtonSegment(value: TransactionType.income, label: Text('درآمد')),
           ],
+          selected: {_type},
+          onSelectionChanged: (selection) => setState(() {
+            _type = selection.first;
+            _categoryId = null;
+          }),
         ),
-      ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _amountController,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'مبلغ (تومان)'),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'مبلغ را وارد کنید';
+            }
+            final amount = int.tryParse(normalizeDigits(value.trim()));
+            if (amount == null) {
+              return 'عدد معتبر وارد کنید';
+            }
+            if (amount <= 0) {
+              return 'مبلغ باید بزرگتر از صفر باشد';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
+        labeledDropdownField<Account>(
+          asyncItems: accountsAsync,
+          idOf: (a) => a.id,
+          labelOf: (a) => a.name,
+          label: 'حساب',
+          value: _accountId,
+          onChanged: (value) => setState(() => _accountId = value),
+          validator: (value) => value == null ? 'حساب را انتخاب کنید' : null,
+          loadErrorText: 'خطا در بارگذاری حساب‌ها',
+        ),
+        const SizedBox(height: 16),
+        labeledDropdownField<Category>(
+          asyncItems: categoriesAsync,
+          idOf: (c) => c.id,
+          labelOf: (c) => c.name,
+          label: 'دسته',
+          value: _categoryId,
+          onChanged: (value) => setState(() => _categoryId = value),
+          validator: (value) => value == null ? 'دسته را انتخاب کنید' : null,
+          loadErrorText: 'خطا در بارگذاری دسته‌ها',
+        ),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<RecurrenceFrequency>(
+          initialValue: _frequency,
+          decoration: const InputDecoration(labelText: 'دوره تکرار'),
+          items: recurrenceFrequencyLabels.entries
+              .map(
+                (entry) => DropdownMenuItem(
+                  value: entry.key,
+                  child: Text(entry.value),
+                ),
+              )
+              .toList(),
+          onChanged: (value) => setState(() => _frequency = value!),
+        ),
+        const SizedBox(height: 16),
+        DateField(label: 'تاریخ شروع', date: _startDate, onTap: _pickDate),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _noteController,
+          decoration: const InputDecoration(labelText: 'یادداشت (اختیاری)'),
+        ),
+      ],
     );
   }
 }

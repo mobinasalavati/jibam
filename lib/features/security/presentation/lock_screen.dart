@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/icon_box.dart';
 import 'providers/security_provider.dart';
 
 class LockScreen extends ConsumerStatefulWidget {
@@ -57,36 +61,45 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppScaffold(
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.lock_outline, size: 48),
-              const SizedBox(height: 16),
-              const Text('برای ادامه رمز عبور را وارد کنید'),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _pinController,
-                obscureText: true,
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                decoration: InputDecoration(
-                  labelText: 'رمز عبور',
-                  errorText: _error,
+          child: AppCard(
+            radius: 24,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Center(child: IconBox(Icons.lock_outline, size: 68)),
+                const SizedBox(height: 16),
+                const Text(
+                  'برای ادامه رمز عبور را وارد کنید',
+                  textAlign: TextAlign.center,
                 ),
-                onSubmitted: (_) => _submitPin(),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: _submitPin, child: const Text('ورود')),
-              TextButton.icon(
-                onPressed: _tryBiometric,
-                icon: const Icon(Icons.fingerprint),
-                label: const Text('ورود با اثرانگشت/چهره'),
-              ),
-            ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _pinController,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  decoration: InputDecoration(
+                    labelText: 'رمز عبور',
+                    errorText: _error,
+                  ),
+                  onSubmitted: (_) => _submitPin(),
+                ),
+                const SizedBox(height: 16),
+                GradientButton(label: 'ورود', onPressed: _submitPin),
+                const SizedBox(height: 4),
+                TextButton.icon(
+                  onPressed: _tryBiometric,
+                  icon: const Icon(Icons.fingerprint),
+                  label: const Text('ورود با اثرانگشت/چهره'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

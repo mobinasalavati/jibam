@@ -3,6 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/icon_box.dart';
+import '../../../core/widgets/state_views.dart';
 import 'category_form_screen.dart';
 import 'providers/categories_provider.dart';
 
@@ -13,7 +18,7 @@ class CategoriesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
       length: 2,
-      child: Scaffold(
+      child: AppScaffold(
         appBar: AppBar(
           title: const Text('دسته‌ها'),
           bottom: const TabBar(
@@ -21,6 +26,22 @@ class CategoriesScreen extends ConsumerWidget {
               Tab(text: 'هزینه'),
               Tab(text: 'درآمد'),
             ],
+          ),
+        ),
+        bottomAction: Builder(
+          builder: (context) => GradientButton(
+            icon: Icons.add,
+            label: 'دسته جدید',
+            onPressed: () {
+              final kind = DefaultTabController.of(context).index == 0
+                  ? CategoryKind.expense
+                  : CategoryKind.income;
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CategoryFormScreen(kind: kind),
+                ),
+              );
+            },
           ),
         ),
         body: TabBarView(
@@ -34,27 +55,6 @@ class CategoriesScreen extends ConsumerWidget {
               kind: CategoryKind.income,
             ),
           ],
-        ),
-        floatingActionButton: Builder(
-          builder: (context) {
-            final controller = DefaultTabController.of(context);
-            return AnimatedBuilder(
-              animation: controller,
-              builder: (context, _) {
-                final kind = controller.index == 0
-                    ? CategoryKind.expense
-                    : CategoryKind.income;
-                return FloatingActionButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => CategoryFormScreen(kind: kind),
-                    ),
-                  ),
-                  child: const Icon(Icons.add),
-                );
-              },
-            );
-          },
         ),
       ),
     );
@@ -72,27 +72,36 @@ class _CategoryList extends ConsumerWidget {
     return categoriesAsync.when(
       data: (categories) {
         if (categories.isEmpty) {
-          return const Center(child: Text('هنوز دسته‌ای اضافه نکرده‌اید'));
+          return const EmptyState(
+            'هنوز دسته‌ای اضافه نکرده‌اید',
+            icon: Icons.category_outlined,
+          );
         }
-        return ListView.builder(
-          itemCount: categories.length,
-          itemBuilder: (context, index) {
-            final category = categories[index];
-            return ListTile(
-              leading: Icon(iconForCategory(category.icon)),
-              title: Text(category.name),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      CategoryFormScreen(kind: kind, category: category),
-                ),
-              ),
-            );
-          },
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          children: [
+            AppListCard(
+              children: [
+                for (final category in categories)
+                  ListTile(
+                    leading: kind == CategoryKind.income
+                        ? IconBox.income(iconForCategory(category.icon))
+                        : IconBox.expense(iconForCategory(category.icon)),
+                    title: Text(category.name),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            CategoryFormScreen(kind: kind, category: category),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(child: Text('خطا: $error')),
+      loading: () => const LoadingView(),
+      error: (error, _) => ErrorView(error),
     );
   }
 }

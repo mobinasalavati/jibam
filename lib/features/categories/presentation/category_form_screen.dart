@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/form_widgets.dart';
 import 'providers/categories_provider.dart';
 
 class CategoryFormScreen extends ConsumerStatefulWidget {
@@ -54,24 +56,12 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('حذف دسته'),
-        content: const Text('آیا از حذف این دسته مطمئن هستید؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('حذف'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDelete(
+      context,
+      title: 'حذف دسته',
+      message: 'آیا از حذف این دسته مطمئن هستید؟',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     try {
       await ref.read(categoryRepositoryProvider).delete(widget.category!.id);
@@ -89,46 +79,34 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'ویرایش دسته' : 'دسته جدید'),
-        actions: [
-          if (_isEditing && !(widget.category!.isDefault))
-            IconButton(
-              onPressed: _delete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-        ],
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: const InputDecoration(labelText: 'نام دسته'),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'نام را وارد کنید'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              children: categoryIconMap.entries.map((entry) {
-                final selected = entry.key == _icon;
-                return ChoiceChip(
-                  label: Icon(entry.value),
-                  selected: selected,
-                  onSelected: (_) => setState(() => _icon = entry.key),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: _save, child: const Text('ذخیره')),
-          ],
+    return FormPage(
+      title: _isEditing ? 'ویرایش دسته' : 'دسته جدید',
+      formKey: _formKey,
+      onSave: _save,
+      onDelete: _isEditing && !widget.category!.isDefault ? _delete : null,
+      children: [
+        TextFormField(
+          controller: _nameController,
+          decoration: const InputDecoration(labelText: 'نام دسته'),
+          validator: (value) => (value == null || value.trim().isEmpty)
+              ? 'نام را وارد کنید'
+              : null,
         ),
-      ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: categoryIconMap.entries.map((entry) {
+            final selected = entry.key == _icon;
+            return ChoiceChip(
+              label: Icon(entry.value, color: AppColors.primary),
+              showCheckmark: false,
+              selected: selected,
+              onSelected: (_) => setState(() => _icon = entry.key),
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 }

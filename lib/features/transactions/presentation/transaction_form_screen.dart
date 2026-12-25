@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/utils/date_format.dart';
 import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
@@ -102,24 +102,12 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('حذف تراکنش'),
-        content: const Text('آیا از حذف این تراکنش مطمئن هستید؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('حذف'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDelete(
+      context,
+      title: 'حذف تراکنش',
+      message: 'آیا از حذف این تراکنش مطمئن هستید؟',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     await ref.read(transactionRepositoryProvider).delete(widget.entry!.id);
     if (mounted) Navigator.of(context).pop();
@@ -134,126 +122,98 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           : expenseCategoriesProvider,
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'ویرایش تراکنش' : 'تراکنش جدید'),
-        actions: [
-          if (_isEditing)
-            IconButton(
-              onPressed: _delete,
-              icon: const Icon(Icons.delete_outline),
+    return FormPage(
+      title: _isEditing ? 'ویرایش تراکنش' : 'تراکنش جدید',
+      formKey: _formKey,
+      onSave: _save,
+      onDelete: _isEditing ? _delete : null,
+      children: [
+        SegmentedButton<TransactionType>(
+          segments: const [
+            ButtonSegment(value: TransactionType.expense, label: Text('هزینه')),
+            ButtonSegment(value: TransactionType.income, label: Text('درآمد')),
+            ButtonSegment(
+              value: TransactionType.transfer,
+              label: Text('انتقال'),
             ),
-        ],
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            SegmentedButton<TransactionType>(
-              segments: const [
-                ButtonSegment(
-                  value: TransactionType.expense,
-                  label: Text('هزینه'),
-                ),
-                ButtonSegment(
-                  value: TransactionType.income,
-                  label: Text('درآمد'),
-                ),
-                ButtonSegment(
-                  value: TransactionType.transfer,
-                  label: Text('انتقال'),
-                ),
-              ],
-              selected: {_type},
-              onSelectionChanged: (selection) => setState(() {
-                _type = selection.first;
-                _categoryId = null;
-              }),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _amountController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'مبلغ (تومان)'),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'مبلغ را وارد کنید';
-                }
-                final amount = int.tryParse(normalizeDigits(value.trim()));
-                if (amount == null) {
-                  return 'عدد معتبر وارد کنید';
-                }
-                if (amount <= 0) {
-                  return 'مبلغ باید بزرگتر از صفر باشد';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            labeledDropdownField<Account>(
-              asyncItems: accountsAsync,
-              idOf: (a) => a.id,
-              labelOf: (a) => a.name,
-              label: _type == TransactionType.transfer ? 'از حساب' : 'حساب',
-              value: _accountId,
-              onChanged: (value) => setState(() {
-                _accountId = value;
-                if (_toAccountId == value) _toAccountId = null;
-              }),
-              validator: (value) =>
-                  value == null ? 'حساب را انتخاب کنید' : null,
-              loadErrorText: 'خطا در بارگذاری حساب‌ها',
-            ),
-            if (_type == TransactionType.transfer) ...[
-              const SizedBox(height: 16),
-              labeledDropdownField<Account>(
-                asyncItems: accountsAsync,
-                idOf: (a) => a.id,
-                labelOf: (a) => a.name,
-                label: 'به حساب',
-                value: _toAccountId,
-                onChanged: (value) => setState(() => _toAccountId = value),
-                validator: (value) {
-                  if (value == null) return 'حساب مقصد را انتخاب کنید';
-                  if (value == _accountId) return 'دو حساب باید متفاوت باشند';
-                  return null;
-                },
-                loadErrorText: 'خطا در بارگذاری حساب‌ها',
-                exclude: (a) => a.id == _accountId,
-              ),
-            ] else ...[
-              const SizedBox(height: 16),
-              labeledDropdownField<Category>(
-                asyncItems: categoriesAsync,
-                idOf: (c) => c.id,
-                labelOf: (c) => c.name,
-                label: 'دسته',
-                value: _categoryId,
-                onChanged: (value) => setState(() => _categoryId = value),
-                validator: (value) =>
-                    value == null ? 'دسته را انتخاب کنید' : null,
-                loadErrorText: 'خطا در بارگذاری دسته‌ها',
-              ),
-            ],
-            const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('تاریخ'),
-              subtitle: Text(formatDate(_date)),
-              trailing: const Icon(Icons.calendar_today_outlined),
-              onTap: _pickDate,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _noteController,
-              decoration: const InputDecoration(labelText: 'یادداشت (اختیاری)'),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: _save, child: const Text('ذخیره')),
           ],
+          selected: {_type},
+          onSelectionChanged: (selection) => setState(() {
+            _type = selection.first;
+            _categoryId = null;
+          }),
         ),
-      ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _amountController,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'مبلغ (تومان)'),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'مبلغ را وارد کنید';
+            }
+            final amount = int.tryParse(normalizeDigits(value.trim()));
+            if (amount == null) {
+              return 'عدد معتبر وارد کنید';
+            }
+            if (amount <= 0) {
+              return 'مبلغ باید بزرگتر از صفر باشد';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
+        labeledDropdownField<Account>(
+          asyncItems: accountsAsync,
+          idOf: (a) => a.id,
+          labelOf: (a) => a.name,
+          label: _type == TransactionType.transfer ? 'از حساب' : 'حساب',
+          value: _accountId,
+          onChanged: (value) => setState(() {
+            _accountId = value;
+            if (_toAccountId == value) _toAccountId = null;
+          }),
+          validator: (value) => value == null ? 'حساب را انتخاب کنید' : null,
+          loadErrorText: 'خطا در بارگذاری حساب‌ها',
+        ),
+        if (_type == TransactionType.transfer) ...[
+          const SizedBox(height: 16),
+          labeledDropdownField<Account>(
+            asyncItems: accountsAsync,
+            idOf: (a) => a.id,
+            labelOf: (a) => a.name,
+            label: 'به حساب',
+            value: _toAccountId,
+            onChanged: (value) => setState(() => _toAccountId = value),
+            validator: (value) {
+              if (value == null) return 'حساب مقصد را انتخاب کنید';
+              if (value == _accountId) return 'دو حساب باید متفاوت باشند';
+              return null;
+            },
+            loadErrorText: 'خطا در بارگذاری حساب‌ها',
+            exclude: (a) => a.id == _accountId,
+          ),
+        ] else ...[
+          const SizedBox(height: 16),
+          labeledDropdownField<Category>(
+            asyncItems: categoriesAsync,
+            idOf: (c) => c.id,
+            labelOf: (c) => c.name,
+            label: 'دسته',
+            value: _categoryId,
+            onChanged: (value) => setState(() => _categoryId = value),
+            validator: (value) => value == null ? 'دسته را انتخاب کنید' : null,
+            loadErrorText: 'خطا در بارگذاری دسته‌ها',
+          ),
+        ],
+        const SizedBox(height: 16),
+        DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _noteController,
+          decoration: const InputDecoration(labelText: 'یادداشت (اختیاری)'),
+        ),
+      ],
     );
   }
 }

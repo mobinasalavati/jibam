@@ -1,0 +1,119 @@
+import 'package:financial_management/core/database/database.dart';
+import 'package:financial_management/core/theme/app_theme.dart';
+import 'package:financial_management/features/accounts/presentation/providers/accounts_provider.dart';
+import 'package:financial_management/features/categories/presentation/providers/categories_provider.dart';
+import 'package:financial_management/features/recurring/presentation/providers/recurring_provider.dart';
+import 'package:financial_management/features/security/presentation/providers/security_provider.dart';
+import 'package:financial_management/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const accounts = [
+  Account(id: 1, name: 'کیف پول', type: AccountType.cash, openingBalance: 0),
+  Account(
+    id: 2,
+    name: 'حساب پس‌انداز بلندمدت خانوادگی بانک ملی',
+    type: AccountType.bank,
+    openingBalance: 42000000,
+  ),
+];
+
+Category _category(int id, String name, String icon, CategoryKind kind) =>
+    Category(id: id, name: name, icon: icon, kind: kind, isDefault: false);
+
+final categories = [
+  _category(1, 'خوراکی', 'food', CategoryKind.expense),
+  _category(2, 'مسکن', 'housing', CategoryKind.expense),
+  _category(3, 'حمل‌ونقل', 'transport', CategoryKind.expense),
+  _category(4, 'متفرقه', 'other', CategoryKind.expense),
+  _category(5, 'حقوق', 'salary', CategoryKind.income),
+];
+
+TransactionEntry entry(
+  int id,
+  int amount,
+  TransactionType type, {
+  int? categoryId,
+  int daysAgo = 0,
+  String note = '',
+  int? toAccountId,
+}) {
+  final now = DateTime.now();
+  return TransactionEntry(
+    id: id,
+    amount: amount,
+    date: DateTime(now.year, now.month, now.day - daysAgo, 0, 0, 100 - id),
+    accountId: 1,
+    categoryId: categoryId,
+    note: note,
+    type: type,
+    toAccountId: toAccountId,
+  );
+}
+
+/// Newest first, as the repository returns them.
+final sampleEntries = [
+  entry(1, 250000, TransactionType.expense, categoryId: 1, note: 'کافه'),
+  entry(2, 18000000, TransactionType.income, categoryId: 5, daysAgo: 1),
+  entry(3, 840000, TransactionType.expense, categoryId: 4, daysAgo: 1),
+  entry(4, 500000, TransactionType.transfer, toAccountId: 2, daysAgo: 3),
+];
+
+/// Pumps [screen] as the app would show it, fed by fixed data.
+Future<void> pumpScreen(
+  WidgetTester tester,
+  Widget screen, {
+  Size size = const Size(360, 760),
+  double textScale = 1,
+  List<TransactionEntry>? entries,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final data = entries ?? sampleEntries;
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        accountsProvider.overrideWith((ref) => Stream.value(accounts)),
+        allCategoriesProvider.overrideWith((ref) => Stream.value(categories)),
+        expenseCategoriesProvider.overrideWith(
+          (ref) => Stream.value([
+            for (final c in categories)
+              if (c.kind == CategoryKind.expense) c,
+          ]),
+        ),
+        incomeCategoriesProvider.overrideWith(
+          (ref) => Stream.value([categories.last]),
+        ),
+        allTransactionsProvider.overrideWith((ref) => Stream.value(data)),
+        filteredTransactionsProvider.overrideWith((ref) => Stream.value(data)),
+        recurringTransactionsProvider.overrideWith((ref) => Stream.value([])),
+        accountBalanceProvider.overrideWith(
+          (ref, account) => Stream.value(account.openingBalance),
+        ),
+        securityEnabledProvider.overrideWith((ref) async => false),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
+        locale: const Locale('fa'),
+        supportedLocales: const [Locale('fa')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: screen,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}

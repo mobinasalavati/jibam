@@ -1,33 +1,36 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/utils/currency_format.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
-import '../../../core/utils/transaction_display.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import 'entry_tile.dart';
 import 'providers/transactions_provider.dart';
 import 'transaction_form_screen.dart';
 
 class TransactionsScreen extends ConsumerWidget {
   const TransactionsScreen({super.key});
 
-  String _entryLocation(
-    TransactionEntry entry,
-    Map<int, String> accountNames,
-    Map<int, String> categoryNames,
-  ) {
-    final accountName = accountNames[entry.accountId] ?? '';
-    if (entry.type == TransactionType.transfer) {
-      final toAccountName = accountNames[entry.toAccountId] ?? '';
-      return '$accountName → $toAccountName';
+  /// [entries] arrive newest first, so each day is one consecutive run.
+  List<List<TransactionEntry>> _groupByDay(List<TransactionEntry> entries) {
+    final groups = <List<TransactionEntry>>[];
+    for (final entry in entries) {
+      if (groups.isNotEmpty &&
+          DateUtils.isSameDay(groups.last.first.date, entry.date)) {
+        groups.last.add(entry);
+      } else {
+        groups.add([entry]);
+      }
     }
-    final categoryName = entry.categoryId != null
-        ? categoryNames[entry.categoryId]
-        : null;
-    return categoryName != null ? '$accountName · $categoryName' : accountName;
+    return groups;
   }
 
   @override
@@ -37,86 +40,128 @@ class TransactionsScreen extends ConsumerWidget {
     final categoriesAsync = ref.watch(allCategoriesProvider);
     final filter = ref.watch(transactionFilterProvider);
 
-    final accountNames = {
-      for (final account in accountsAsync.value ?? const <Account>[])
-        account.id: account.name,
-    };
-    final categoryNames = {
-      for (final category in categoriesAsync.value ?? const <Category>[])
-        category.id: category.name,
+    final accounts = accountsAsync.value ?? const <Account>[];
+    final accountNames = {for (final a in accounts) a.id: a.name};
+    final categories = {
+      for (final c in categoriesAsync.value ?? const <Category>[]) c.id: c,
     };
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('تراکنش‌ها'),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: accountsAsync.when(
-              data: (accounts) => DropdownButton<int?>(
-                isExpanded: true,
-                value: filter.accountId,
-                hint: const Text('همه حساب‌ها'),
-                items: [
-                  const DropdownMenuItem(
-                    value: null,
-                    child: Text('همه حساب‌ها'),
-                  ),
-                  ...accounts.map(
-                    (a) => DropdownMenuItem(value: a.id, child: Text(a.name)),
-                  ),
-                ],
-                onChanged: (value) =>
-                    ref.read(transactionFilterProvider.notifier).state = filter
-                        .copyWith(accountId: Value(value)),
-              ),
-              loading: () => const SizedBox.shrink(),
-              error: (_, _) => const SizedBox.shrink(),
-            ),
-          ),
-        ),
-      ),
-      body: transactionsAsync.when(
-        data: (transactions) {
-          if (transactions.isEmpty) {
-            return const Center(child: Text('تراکنشی ثبت نشده است'));
-          }
-          return ListView.builder(
-            itemCount: transactions.length,
-            itemBuilder: (context, index) {
-              final entry = transactions[index];
-              final subtitleLines = <String>[
-                _entryLocation(entry, accountNames, categoryNames),
-                if (entry.note.isNotEmpty) entry.note,
-              ];
-              return ListTile(
-                title: Text(formatDate(entry.date)),
-                subtitle: Text(subtitleLines.join('\n')),
-                trailing: Text(
-                  '${transactionAmountSign(entry.type)}${formatToman(entry.amount)}',
-                  style: TextStyle(
-                    color: transactionAmountColor(entry.type),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => TransactionFormScreen(entry: entry),
-                  ),
-                ),
-              );
-            },
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('خطا: $error')),
-      ),
-      floatingActionButton: FloatingActionButton(
+    return AppScaffold(
+      bottomAction: GradientButton(
+        icon: Icons.add,
+        label: 'تراکنش جدید',
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
         ),
-        child: const Icon(Icons.add),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Column(
+              children: [
+                const PageHeader(
+                  title: 'تراکنش‌ها',
+                  subtitle: 'مدیریت مالی',
+                  icon: Icons.receipt_long_outlined,
+                ),
+                AppCard(
+                  radius: 18,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 20,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<int?>(
+                            isExpanded: true,
+                            borderRadius: BorderRadius.circular(18),
+                            icon: const Icon(Icons.keyboard_arrow_down),
+                            value: accountNames.containsKey(filter.accountId)
+                                ? filter.accountId
+                                : null,
+                            items: [
+                              const DropdownMenuItem(
+                                value: null,
+                                child: Text('همه حساب‌ها'),
+                              ),
+                              for (final a in accounts)
+                                DropdownMenuItem(
+                                  value: a.id,
+                                  child: Text(
+                                    a.name,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (value) =>
+                                ref
+                                    .read(transactionFilterProvider.notifier)
+                                    .state = filter.copyWith(
+                                  accountId: Value(value),
+                                ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: transactionsAsync.when(
+              data: (transactions) {
+                if (transactions.isEmpty) {
+                  return const EmptyState(
+                    'تراکنشی ثبت نشده است',
+                    icon: Icons.receipt_long_outlined,
+                  );
+                }
+                final groups = _groupByDay(transactions);
+                return ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  itemCount: groups.length,
+                  itemBuilder: (context, index) {
+                    final group = groups[index];
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                          child: Text(
+                            formatDayLabel(group.first.date),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ),
+                        AppListCard(
+                          children: [
+                            for (final entry in group)
+                              EntryTile(
+                                entry: entry,
+                                accountNames: accountNames,
+                                categories: categories,
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+              loading: () => const LoadingView(),
+              error: (error, _) => ErrorView(error),
+            ),
+          ),
+        ],
       ),
     );
   }

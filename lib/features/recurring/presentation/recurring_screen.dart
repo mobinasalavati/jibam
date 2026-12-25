@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/recurrence_frequency_labels.dart';
-import '../../../core/utils/transaction_display.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/transaction_tile.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/recurring_provider.dart';
@@ -12,18 +15,6 @@ import 'recurring_form_screen.dart';
 
 class RecurringScreen extends ConsumerWidget {
   const RecurringScreen({super.key});
-
-  String _location(
-    RecurringTransaction item,
-    Map<int, String> accountNames,
-    Map<int, String> categoryNames,
-  ) {
-    final accountName = accountNames[item.accountId] ?? '';
-    final categoryName = item.categoryId != null
-        ? categoryNames[item.categoryId]
-        : null;
-    return categoryName != null ? '$accountName · $categoryName' : accountName;
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,53 +26,56 @@ class RecurringScreen extends ConsumerWidget {
       for (final account in accountsAsync.value ?? const <Account>[])
         account.id: account.name,
     };
-    final categoryNames = {
-      for (final category in categoriesAsync.value ?? const <Category>[])
-        category.id: category.name,
+    final categories = {
+      for (final c in categoriesAsync.value ?? const <Category>[]) c.id: c,
     };
 
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(title: const Text('تراکنش‌های تکراری')),
-      body: recurringAsync.when(
-        data: (items) {
-          if (items.isEmpty) {
-            return const Center(child: Text('تراکنش تکراری‌ای ثبت نشده است'));
-          }
-          return ListView.builder(
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              final subtitleLines = <String>[
-                '${recurrenceFrequencyLabels[item.frequency]} · '
-                    '${_location(item, accountNames, categoryNames)}',
-                if (item.note.isNotEmpty) item.note,
-              ];
-              return ListTile(
-                title: Text(
-                  '${transactionAmountSign(item.type)}${formatToman(item.amount)}',
-                  style: TextStyle(
-                    color: transactionAmountColor(item.type),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                subtitle: Text(subtitleLines.join('\n')),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => RecurringFormScreen(recurring: item),
-                  ),
-                ),
-              );
-            },
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('خطا: $error')),
-      ),
-      floatingActionButton: FloatingActionButton(
+      bottomAction: GradientButton(
+        icon: Icons.add,
+        label: 'تراکنش تکراری جدید',
         onPressed: () => Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const RecurringFormScreen())),
-        child: const Icon(Icons.add),
+      ),
+      body: recurringAsync.when(
+        data: (items) {
+          if (items.isEmpty) {
+            return const EmptyState(
+              'تراکنش تکراری‌ای ثبت نشده است',
+              icon: Icons.repeat,
+            );
+          }
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            children: [
+              AppListCard(
+                children: [
+                  for (final item in items)
+                    TransactionTile(
+                      type: item.type,
+                      amount: item.amount,
+                      iconKey: categories[item.categoryId]?.icon,
+                      title: categories[item.categoryId]?.name ?? 'بدون دسته',
+                      details: [
+                        '${recurrenceFrequencyLabels[item.frequency]} · '
+                            '${accountNames[item.accountId] ?? ''}',
+                        item.note,
+                      ],
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => RecurringFormScreen(recurring: item),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+        loading: () => const LoadingView(),
+        error: (error, _) => ErrorView(error),
       ),
     );
   }

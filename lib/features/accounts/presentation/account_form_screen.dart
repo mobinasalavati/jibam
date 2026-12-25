@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/widgets/form_widgets.dart';
 import 'providers/accounts_provider.dart';
 
 class AccountFormScreen extends ConsumerStatefulWidget {
@@ -60,24 +61,12 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('حذف حساب'),
-        content: const Text('آیا از حذف این حساب مطمئن هستید؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('انصراف'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('حذف'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDelete(
+      context,
+      title: 'حذف حساب',
+      message: 'آیا از حذف این حساب مطمئن هستید؟',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     try {
       await ref.read(accountRepositoryProvider).delete(widget.account!.id);
@@ -93,62 +82,46 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'ویرایش حساب' : 'حساب جدید'),
-        actions: [
-          if (_isEditing)
-            IconButton(
-              onPressed: _delete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-        ],
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: const InputDecoration(labelText: 'نام حساب'),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'نام را وارد کنید'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            SegmentedButton<AccountType>(
-              segments: const [
-                ButtonSegment(value: AccountType.cash, label: Text('نقدی')),
-                ButtonSegment(value: AccountType.bank, label: Text('بانکی')),
-              ],
-              selected: {_type},
-              onSelectionChanged: (selection) =>
-                  setState(() => _type = selection.first),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _openingBalanceController,
-              enabled: !_isEditing,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'موجودی اولیه (تومان)',
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'مبلغ را وارد کنید';
-                }
-                if (int.tryParse(normalizeDigits(value.trim())) == null) {
-                  return 'عدد معتبر وارد کنید';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: _save, child: const Text('ذخیره')),
-          ],
+    return FormPage(
+      title: _isEditing ? 'ویرایش حساب' : 'حساب جدید',
+      formKey: _formKey,
+      onSave: _save,
+      onDelete: _isEditing ? _delete : null,
+      children: [
+        TextFormField(
+          controller: _nameController,
+          decoration: const InputDecoration(labelText: 'نام حساب'),
+          validator: (value) => (value == null || value.trim().isEmpty)
+              ? 'نام را وارد کنید'
+              : null,
         ),
-      ),
+        const SizedBox(height: 16),
+        SegmentedButton<AccountType>(
+          segments: const [
+            ButtonSegment(value: AccountType.cash, label: Text('نقدی')),
+            ButtonSegment(value: AccountType.bank, label: Text('بانکی')),
+          ],
+          selected: {_type},
+          onSelectionChanged: (selection) =>
+              setState(() => _type = selection.first),
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _openingBalanceController,
+          enabled: !_isEditing,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'موجودی اولیه (تومان)'),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'مبلغ را وارد کنید';
+            }
+            if (int.tryParse(normalizeDigits(value.trim())) == null) {
+              return 'عدد معتبر وارد کنید';
+            }
+            return null;
+          },
+        ),
+      ],
     );
   }
 }

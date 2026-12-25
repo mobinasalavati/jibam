@@ -89,3 +89,21 @@ Map<int, int> calculateCategoryTotals({
   }
   return totals;
 }
+
+/// Each value's share of the sum as a whole percentage. The points lost to
+/// rounding down go to the largest remainders, so the shares add up to 100.
+List<int> calculatePercentages(List<int> values) {
+  final total = values.fold<int>(0, (sum, v) => sum + v);
+  if (total == 0) return List.filled(values.length, 0);
+  final shares = [for (final v in values) v * 100 ~/ total];
+  final byRemainder = List.generate(values.length, (i) => i)
+    ..sort((a, b) {
+      final diff = (values[b] * 100 % total) - (values[a] * 100 % total);
+      return diff != 0 ? diff : a - b;
+    });
+  final missing = 100 - shares.fold<int>(0, (sum, v) => sum + v);
+  for (final i in byRemainder.take(missing)) {
+    shares[i]++;
+  }
+  return shares;
+}

@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/icon_box.dart';
+import '../../../core/widgets/state_views.dart';
 import 'providers/security_provider.dart';
 
 class PinSetupScreen extends ConsumerStatefulWidget {
@@ -49,58 +54,60 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
   Widget build(BuildContext context) {
     final securityEnabledAsync = ref.watch(securityEnabledProvider);
 
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(title: const Text('قفل امنیتی')),
       body: securityEnabledAsync.when(
-        data: (enabled) {
-          if (enabled) {
-            return Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('قفل امنیتی فعال است'),
+        data: (enabled) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: AppCard(
+            radius: 22,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: IconBox(
+                    enabled ? Icons.lock_outline : Icons.lock_open_outlined,
+                    size: 64,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (enabled) ...[
+                  const Text(
+                    'قفل امنیتی فعال است',
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 16),
                   OutlinedButton(
                     onPressed: _disable,
                     child: const Text('غیرفعال کردن قفل'),
                   ),
-                ],
-              ),
-            );
-          }
-          return Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: _pinController,
-                  obscureText: true,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'رمز جدید'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _confirmController,
-                  obscureText: true,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: 'تکرار رمز',
-                    errorText: _error,
+                ] else ...[
+                  TextField(
+                    controller: _pinController,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'رمز جدید'),
                   ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _enable,
-                  child: const Text('فعال کردن قفل'),
-                ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _confirmController,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'تکرار رمز',
+                      errorText: _error,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  GradientButton(label: 'فعال کردن قفل', onPressed: _enable),
+                ],
               ],
             ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('خطا: $error')),
+          ),
+        ),
+        loading: () => const LoadingView(),
+        error: (error, _) => ErrorView(error),
       ),
     );
   }

@@ -24,11 +24,13 @@ Widget labeledDropdownField<T>({
           : items.where((item) => !exclude(item));
       return DropdownButtonFormField<int>(
         initialValue: value,
+        isExpanded: true,
+        borderRadius: BorderRadius.circular(16),
         decoration: InputDecoration(labelText: label),
         items: visible.map((item) {
           return DropdownMenuItem(
             value: idOf(item),
-            child: Text(labelOf(item)),
+            child: Text(labelOf(item), overflow: TextOverflow.ellipsis),
           );
         }).toList(),
         onChanged: onChanged,
