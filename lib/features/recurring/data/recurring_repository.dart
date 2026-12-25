@@ -12,6 +12,10 @@ class RecurringRepository {
   Future<List<RecurringTransaction>> getAll() =>
       _db.select(_db.recurringTransactions).get();
 
+  Future<RecurringTransaction?> getById(int id) => (_db.select(
+    _db.recurringTransactions,
+  )..where((r) => r.id.equals(id))).getSingleOrNull();
+
   Future<int> add({
     required int amount,
     required int accountId,

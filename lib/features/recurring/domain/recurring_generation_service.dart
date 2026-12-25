@@ -27,16 +27,21 @@ class RecurringGenerationService {
     final now = asOf ?? DateTime.now();
     final recurringList = await _recurringRepository.getAll();
 
-    for (final recurring in recurringList) {
-      final occurrences = dueOccurrences(
-        lastGeneratedDate: recurring.lastGeneratedDate,
-        asOf: now,
-        frequency: recurring.frequency,
-      );
-      if (occurrences.isEmpty) continue;
-
+    for (final listed in recurringList) {
       try {
         await _db.transaction(() async {
+          // Re-read inside the transaction: a concurrent run may have
+          // generated these occurrences since the list was read.
+          final recurring = await _recurringRepository.getById(listed.id);
+          if (recurring == null) return;
+          final occurrences = dueOccurrences(
+            lastGeneratedDate: recurring.lastGeneratedDate,
+            startDate: recurring.startDate,
+            asOf: now,
+            frequency: recurring.frequency,
+          );
+          if (occurrences.isEmpty) return;
+
           for (final date in occurrences) {
             await _transactionRepository.add(
               amount: recurring.amount,

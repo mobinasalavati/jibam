@@ -67,4 +67,22 @@ void main() {
     final transactions = await db.select(db.transactionEntries).get();
     expect(transactions.length, 2);
   });
+
+  test('two concurrent runs insert each occurrence once', () async {
+    await recurringRepository.add(
+      amount: 500,
+      accountId: accountId,
+      type: TransactionType.expense,
+      frequency: RecurrenceFrequency.daily,
+      startDate: DateTime(2026, 1, 1),
+    );
+
+    final asOf = DateTime(2026, 1, 3);
+    await Future.wait([
+      service.generateDueTransactions(asOf: asOf),
+      service.generateDueTransactions(asOf: asOf),
+    ]);
+
+    expect(await db.select(db.transactionEntries).get(), hasLength(2));
+  });
 }
