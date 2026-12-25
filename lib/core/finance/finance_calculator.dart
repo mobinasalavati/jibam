@@ -1,3 +1,4 @@
+import '../calendar/jalali_month.dart';
 import '../database/database.dart';
 
 int calculateAccountBalance({
@@ -45,15 +46,29 @@ class MonthlySummary {
   final int totalExpense;
 }
 
+/// The total balance counting only transactions dated before [before].
+int calculateBalanceBefore({
+  required List<Account> accounts,
+  required List<TransactionEntry> transactions,
+  required DateTime before,
+}) {
+  return calculateTotalBalance(
+    accounts: accounts,
+    transactions: [
+      for (final t in transactions)
+        if (t.date.isBefore(before)) t,
+    ],
+  );
+}
+
 MonthlySummary calculateMonthlySummary({
   required List<TransactionEntry> transactions,
-  required int year,
-  required int month,
+  required JalaliMonth month,
 }) {
   var income = 0;
   var expense = 0;
   for (final t in transactions) {
-    if (t.date.year != year || t.date.month != month) continue;
+    if (!month.contains(t.date)) continue;
     if (t.type == TransactionType.income) income += t.amount;
     if (t.type == TransactionType.expense) expense += t.amount;
   }
@@ -62,12 +77,11 @@ MonthlySummary calculateMonthlySummary({
 
 Map<int, int> calculateCategoryTotals({
   required List<TransactionEntry> transactions,
-  required int year,
-  required int month,
+  required JalaliMonth month,
 }) {
   final totals = <int, int>{};
   for (final t in transactions) {
-    if (t.date.year != year || t.date.month != month) continue;
+    if (!month.contains(t.date)) continue;
     if (t.type != TransactionType.expense) continue;
     final categoryId = t.categoryId;
     if (categoryId == null) continue;

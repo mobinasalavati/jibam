@@ -1,18 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import '../../../../core/calendar/jalali_month.dart';
 import '../../../../core/finance/finance_calculator.dart';
 import '../../../transactions/presentation/providers/transactions_provider.dart';
 
-class SelectedReportMonth {
-  const SelectedReportMonth({required this.year, required this.month});
-  final int year;
-  final int month;
-}
-
-final selectedReportMonthProvider = StateProvider<SelectedReportMonth>((ref) {
-  final now = DateTime.now();
-  return SelectedReportMonth(year: now.year, month: now.month);
+final selectedReportMonthProvider = StateProvider<JalaliMonth>((ref) {
+  return JalaliMonth.of(DateTime.now());
 });
 
 class ReportData {
@@ -29,13 +23,11 @@ final reportDataProvider = Provider<AsyncValue<ReportData>>((ref) {
     return ReportData(
       summary: calculateMonthlySummary(
         transactions: transactions,
-        year: selectedMonth.year,
-        month: selectedMonth.month,
+        month: selectedMonth,
       ),
       categoryTotals: calculateCategoryTotals(
         transactions: transactions,
-        year: selectedMonth.year,
-        month: selectedMonth.month,
+        month: selectedMonth,
       ),
     );
   });

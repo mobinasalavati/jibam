@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/calendar/jalali_month.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/finance/finance_calculator.dart';
 import '../../../accounts/presentation/providers/accounts_provider.dart';
@@ -46,8 +47,7 @@ final homeDashboardProvider = StreamProvider<HomeDashboard>((ref) async* {
     ),
     monthlySummary: calculateMonthlySummary(
       transactions: transactions,
-      year: now.year,
-      month: now.month,
+      month: JalaliMonth.of(now),
     ),
     recentTransactions: sortedByDateDesc.take(5).toList(),
   );

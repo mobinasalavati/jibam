@@ -1,3 +1,4 @@
+import 'package:financial_management/core/calendar/jalali_month.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/core/finance/finance_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,20 +150,20 @@ void main() {
             amount: 1000,
             type: TransactionType.income,
             accountId: 1,
-            date: DateTime(2026, 3, 5),
+            date: DateTime(2026, 3, 25),
           ),
           _tx(
             amount: 400,
             type: TransactionType.expense,
             accountId: 1,
-            date: DateTime(2026, 3, 20),
+            date: DateTime(2026, 4, 9),
           ),
           _tx(
             amount: 999,
             type: TransactionType.transfer,
             accountId: 1,
             toAccountId: 2,
-            date: DateTime(2026, 3, 20),
+            date: DateTime(2026, 4, 9),
           ),
           _tx(
             amount: 5000,
@@ -171,8 +172,7 @@ void main() {
             date: DateTime(2026, 2, 1),
           ),
         ],
-        year: 2026,
-        month: 3,
+        month: JalaliMonth(1405, 1),
       );
       expect(summary.totalIncome, 1000);
       expect(summary.totalExpense, 400);
@@ -181,8 +181,7 @@ void main() {
     test('returns zero income and expense when there are no transactions', () {
       final summary = calculateMonthlySummary(
         transactions: [],
-        year: 2026,
-        month: 3,
+        month: JalaliMonth(1405, 1),
       );
       expect(summary.totalIncome, 0);
       expect(summary.totalExpense, 0);
@@ -198,39 +197,38 @@ void main() {
             type: TransactionType.expense,
             accountId: 1,
             categoryId: 1,
-            date: DateTime(2026, 3, 1),
+            date: DateTime(2026, 3, 21),
           ),
           _tx(
             amount: 50,
             type: TransactionType.expense,
             accountId: 1,
             categoryId: 1,
-            date: DateTime(2026, 3, 2),
+            date: DateTime(2026, 3, 22),
           ),
           _tx(
             amount: 200,
             type: TransactionType.expense,
             accountId: 1,
             categoryId: 2,
-            date: DateTime(2026, 3, 3),
+            date: DateTime(2026, 3, 23),
           ),
           _tx(
             amount: 999,
             type: TransactionType.income,
             accountId: 1,
             categoryId: 3,
-            date: DateTime(2026, 3, 4),
+            date: DateTime(2026, 3, 24),
           ),
           _tx(
             amount: 999,
             type: TransactionType.expense,
             accountId: 1,
             categoryId: 1,
-            date: DateTime(2026, 4, 1),
+            date: DateTime(2026, 4, 21),
           ),
         ],
-        year: 2026,
-        month: 3,
+        month: JalaliMonth(1405, 1),
       );
       expect(totals, {1: 150, 2: 200});
     });
@@ -238,8 +236,7 @@ void main() {
     test('returns an empty map when there are no transactions', () {
       final totals = calculateCategoryTotals(
         transactions: [],
-        year: 2026,
-        month: 3,
+        month: JalaliMonth(1405, 1),
       );
       expect(totals, isEmpty);
     });
@@ -252,20 +249,43 @@ void main() {
             type: TransactionType.expense,
             accountId: 1,
             categoryId: null,
-            date: DateTime(2026, 3, 1),
+            date: DateTime(2026, 3, 21),
           ),
           _tx(
             amount: 200,
             type: TransactionType.expense,
             accountId: 1,
             categoryId: 1,
-            date: DateTime(2026, 3, 2),
+            date: DateTime(2026, 3, 22),
           ),
         ],
-        year: 2026,
-        month: 3,
+        month: JalaliMonth(1405, 1),
       );
       expect(totals, {1: 200});
     });
+  });
+
+  test('calculateBalanceBefore ignores entries on or after the cutoff', () {
+    final balance = calculateBalanceBefore(
+      accounts: [
+        Account(id: 1, name: 'a', type: AccountType.cash, openingBalance: 100),
+      ],
+      transactions: [
+        _tx(
+          amount: 10,
+          type: TransactionType.income,
+          accountId: 1,
+          date: DateTime(2027, 1, 20, 23, 59),
+        ),
+        _tx(
+          amount: 1000,
+          type: TransactionType.income,
+          accountId: 1,
+          date: DateTime(2027, 1, 21),
+        ),
+      ],
+      before: DateTime(2027, 1, 21),
+    );
+    expect(balance, 110);
   });
 }
