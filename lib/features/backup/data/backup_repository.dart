@@ -1,0 +1,37 @@
+import '../../../core/database/database.dart';
+import '../domain/backup_codec.dart';
+
+class BackupRepository {
+  BackupRepository(this._db);
+  final AppDatabase _db;
+
+  /// Reads all four tables in one transaction, so the file is consistent.
+  Future<BackupData> read() {
+    return _db.transaction(
+      () async => BackupData(
+        accounts: await _db.select(_db.accounts).get(),
+        categories: await _db.select(_db.categories).get(),
+        transactions: await _db.select(_db.transactionEntries).get(),
+        recurring: await _db.select(_db.recurringTransactions).get(),
+      ),
+    );
+  }
+
+  /// Replaces everything, including the seeded categories. Children are
+  /// deleted first and parents inserted first, because foreign keys are on.
+  Future<void> replaceAll(BackupData data) {
+    return _db.transaction(() async {
+      await _db.delete(_db.transactionEntries).go();
+      await _db.delete(_db.recurringTransactions).go();
+      await _db.delete(_db.categories).go();
+      await _db.delete(_db.accounts).go();
+
+      await _db.batch((batch) {
+        batch.insertAll(_db.accounts, data.accounts);
+        batch.insertAll(_db.categories, data.categories);
+        batch.insertAll(_db.recurringTransactions, data.recurring);
+        batch.insertAll(_db.transactionEntries, data.transactions);
+      });
+    });
+  }
+}
