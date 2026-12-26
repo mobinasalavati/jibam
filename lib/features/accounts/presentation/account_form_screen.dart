@@ -42,19 +42,22 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final repository = ref.read(accountRepositoryProvider);
+    final name = _nameController.text.trim();
+    final openingBalance = int.parse(
+      normalizeDigits(_openingBalanceController.text.trim()),
+    );
     if (_isEditing) {
-      await repository.updateNameAndType(
+      await repository.update(
         id: widget.account!.id,
-        name: _nameController.text.trim(),
+        name: name,
         type: _type,
+        openingBalance: openingBalance,
       );
     } else {
       await repository.add(
-        name: _nameController.text.trim(),
+        name: name,
         type: _type,
-        openingBalance: int.parse(
-          normalizeDigits(_openingBalanceController.text.trim()),
-        ),
+        openingBalance: openingBalance,
       );
     }
     if (mounted) Navigator.of(context).pop();
@@ -92,6 +95,12 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
       onSave: _save,
       onDelete: _isEditing ? _delete : null,
       children: [
+        const Text(
+          'حساب یعنی جایی که پولتان را نگه می‌دارید، مثل کارت بانکی یا '
+          'پول نقد. برنامه به بانک وصل نیست و موجودی را از روی چیزهایی که '
+          'ثبت می‌کنید حساب می‌کند.',
+        ),
+        const SizedBox(height: 16),
         TextFormField(
           controller: _nameController,
           decoration: const InputDecoration(labelText: 'نام حساب'),
@@ -112,9 +121,13 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
         const SizedBox(height: 16),
         TextFormField(
           controller: _openingBalanceController,
-          enabled: !_isEditing,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'موجودی اولیه (تومان)'),
+          decoration: const InputDecoration(
+            labelText: 'موجودی اولیه (تومان)',
+            helperText:
+                'پولی که پیش از اولین تراکنش داشتید. بعداً هم قابل اصلاح است.',
+            helperMaxLines: 3,
+          ),
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
               return 'مبلغ را وارد کنید';

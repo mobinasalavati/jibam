@@ -24,13 +24,18 @@ class AccountRepository {
         );
   }
 
-  Future<void> updateNameAndType({
+  Future<void> update({
     required int id,
     required String name,
     required AccountType type,
+    required int openingBalance,
   }) {
     return (_db.update(_db.accounts)..where((a) => a.id.equals(id))).write(
-      AccountsCompanion(name: Value(name), type: Value(type)),
+      AccountsCompanion(
+        name: Value(name),
+        type: Value(type),
+        openingBalance: Value(openingBalance),
+      ),
     );
   }
 
