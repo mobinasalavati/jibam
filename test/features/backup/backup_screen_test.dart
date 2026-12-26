@@ -1,0 +1,177 @@
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
+import 'package:financial_management/core/database/database.dart';
+import 'package:financial_management/core/database/database_provider.dart';
+import 'package:financial_management/features/backup/data/backup_file_service.dart';
+import 'package:financial_management/features/backup/domain/backup_codec.dart';
+import 'package:financial_management/features/backup/presentation/backup_screen.dart';
+import 'package:financial_management/features/backup/presentation/providers/backup_provider.dart';
+import 'package:financial_management/features/transactions/data/transaction_repository.dart';
+import 'package:financial_management/features/transactions/presentation/providers/transactions_provider.dart';
+import 'package:financial_management/features/transactions/presentation/transactions_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'sample_backup.dart';
+
+class FakeFiles implements BackupFileService {
+  String? picked;
+  String? exported;
+  String? exportedName;
+
+  @override
+  Future<bool> export(String json, String fileName) async {
+    exported = json;
+    exportedName = fileName;
+    return true;
+  }
+
+  @override
+  Future<String?> pick() async => picked;
+}
+
+void main() {
+  late AppDatabase db;
+  late FakeFiles files;
+  late ProviderContainer container;
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    files = FakeFiles();
+  });
+  tearDown(() => db.close());
+
+  Future<void> pump(WidgetTester tester, Widget screen) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProviderOverride(db),
+          backupFileServiceProvider.overrideWithValue(files),
+        ],
+        child: MaterialApp(home: screen),
+      ),
+    );
+    await tester.pumpAndSettle();
+    container = ProviderScope.containerOf(
+      tester.element(find.byType(screen.runtimeType)),
+    );
+  }
+
+  Future<List<String>> accountNames() async => [
+    for (final a in await db.select(db.accounts).get()) a.name,
+  ];
+
+  Future<void> restore(WidgetTester tester, {required String answer}) async {
+    await tester.tap(find.text('بازیابی از فایل'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(answer));
+    await tester.pumpAndSettle();
+  }
+
+  String sampleFile() =>
+      encodeBackup(sampleBackup(), createdAt: DateTime(2026, 12, 20));
+
+  testWidgets('export writes a dated file and remembers when', (tester) async {
+    await pump(tester, const BackupScreen());
+    expect(find.text('هنوز پشتیبان نگرفته‌اید'), findsOneWidget);
+
+    await tester.tap(find.text('گرفتن پشتیبان'));
+    await tester.pumpAndSettle();
+
+    expect(files.exportedName, startsWith('finance-backup-'));
+    expect(files.exportedName, endsWith('.json'));
+    expect(decodeBackup(files.exported!).categories, isNotEmpty);
+    expect(await SharedPreferencesAsync().getInt('last_backup_at'), isNotNull);
+    expect(find.text('هنوز پشتیبان نگرفته‌اید'), findsNothing);
+  });
+
+  testWidgets('cancel leaves data', (tester) async {
+    files.picked = sampleFile();
+    await pump(tester, const BackupScreen());
+
+    await restore(tester, answer: 'انصراف');
+
+    expect(await accountNames(), isEmpty);
+  });
+
+  testWidgets('confirm replaces data and resets the filter', (tester) async {
+    files.picked = sampleFile();
+    await pump(tester, const BackupScreen());
+    container.read(transactionFilterProvider.notifier).state =
+        const TransactionFilter(accountId: 99);
+
+    await restore(tester, answer: 'بازیابی');
+
+    expect(await accountNames(), ['نقدی', 'بانک']);
+    expect(container.read(transactionFilterProvider).accountId, isNull);
+  });
+
+  testWidgets('a restore runs recurring generation', (tester) async {
+    final data = sampleBackup();
+    final rule = data.recurring.single.copyWith(
+      frequency: RecurrenceFrequency.daily,
+      startDate: DateTime.now().subtract(const Duration(days: 10)),
+      lastGeneratedDate: DateTime.now().subtract(const Duration(days: 3)),
+    );
+    files.picked = encodeBackup(
+      BackupData(
+        accounts: data.accounts,
+        categories: data.categories,
+        transactions: const [],
+        recurring: [rule],
+      ),
+      createdAt: DateTime.now(),
+    );
+    await pump(tester, const BackupScreen());
+
+    await restore(tester, answer: 'بازیابی');
+
+    expect(await db.select(db.transactionEntries).get(), isNotEmpty);
+  });
+
+  testWidgets('invalid file shows a message', (tester) async {
+    files.picked = '{';
+    await pump(tester, const BackupScreen());
+
+    await tester.tap(find.text('بازیابی از فایل'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('این فایل پشتیبان معتبر نیست'), findsOneWidget);
+  });
+
+  testWidgets('a filter on a removed account does not crash the list', (
+    tester,
+  ) async {
+    await pump(tester, const TransactionsScreen());
+    container.read(transactionFilterProvider.notifier).state =
+        const TransactionFilter(accountId: 99);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a backup older than 30 days shows how old it is', (
+    tester,
+  ) async {
+    await SharedPreferencesAsync().setInt(
+      'last_backup_at',
+      DateTime.now()
+          .subtract(const Duration(days: 45))
+          .millisecondsSinceEpoch,
+    );
+    await pump(tester, const BackupScreen());
+
+    expect(find.textContaining('45 روز'), findsOneWidget);
+  });
+}

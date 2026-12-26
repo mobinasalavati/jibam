@@ -8,6 +8,7 @@ import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../accounts/presentation/accounts_screen.dart';
+import '../../backup/presentation/backup_screen.dart';
 import '../../categories/presentation/categories_screen.dart';
 import '../../recurring/presentation/recurring_screen.dart';
 import '../../security/presentation/pin_setup_screen.dart';
@@ -50,6 +51,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               item(Icons.repeat, 'تراکنش‌های تکراری', const RecurringScreen()),
               item(Icons.lock_outline, 'قفل امنیتی', const PinSetupScreen()),
+              item(Icons.save_alt, 'پشتیبان‌گیری', const BackupScreen()),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
