@@ -6,7 +6,8 @@ import 'package:crypto/crypto.dart';
 
 import 'service_worker.dart';
 
-/// Debug symbols and the renderers of a `--wasm` build are never requested.
+/// Debug symbols and unused renderers are never requested: `flutter_bootstrap.js`
+/// picks the full CanvasKit, and the others belong to other builds.
 bool _isNeeded(String path) =>
     path != 'sw.js' &&
     path != 'flutter_service_worker.js' &&
@@ -14,6 +15,8 @@ bool _isNeeded(String path) =>
     path != '.last_build_id' &&
     !path.endsWith('.symbols') &&
     !path.endsWith('.map') &&
+    !path.startsWith('canvaskit/chromium/') &&
+    !path.startsWith('canvaskit/webparagraph/') &&
     !path.startsWith('canvaskit/skwasm') &&
     !path.startsWith('canvaskit/wimp');
 
