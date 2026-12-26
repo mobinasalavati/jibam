@@ -74,7 +74,11 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
     } on StateError {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('حسابی که تراکنش دارد قابل حذف نیست.')),
+          const SnackBar(
+            content: Text(
+              'حسابی که تراکنش یا تراکنش تکرارشونده دارد قابل حذف نیست.',
+            ),
+          ),
         );
       }
     }
