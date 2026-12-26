@@ -1,9 +1,6 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+
+import 'connection/connection.dart';
 
 part 'database.g.dart';
 
@@ -69,7 +66,7 @@ class RecurringTransactions extends Table {
   tables: [Accounts, Categories, TransactionEntries, RecurringTransactions],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
   int get schemaVersion => 1;
@@ -122,13 +119,5 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
     }
-  }
-
-  static LazyDatabase _openConnection() {
-    return LazyDatabase(() async {
-      final dbFolder = await getApplicationDocumentsDirectory();
-      final file = File(p.join(dbFolder.path, 'app.sqlite'));
-      return NativeDatabase.createInBackground(file);
-    });
   }
 }
