@@ -63,10 +63,14 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
-  testWidgets('one chat connects, starting from the month before now', (
+  testWidgets('even a single chat is confirmed before connecting', (
     tester,
   ) async {
     await pumpScreen(tester, [(7, 'سارا')]);
+    expect(await store().read(), isNull);
+
+    await tester.tap(find.text('سارا'));
+    await tester.pumpAndSettle();
 
     final settings = (await store().read())!;
     final previous = JalaliMonth.of(DateTime.now()).previous;
@@ -87,6 +91,16 @@ void main() {
     expect((await store().read())!.chatId, 8);
   });
 
+  testWidgets('the token that found the chat is the one saved', (tester) async {
+    await pumpScreen(tester, [(7, 'سارا')]);
+    await tester.enterText(find.byType(TextField), '99:zz');
+
+    await tester.tap(find.text('سارا'));
+    await tester.pumpAndSettle();
+
+    expect((await store().read())!.token, '12:ab');
+  });
+
   testWidgets('no chat asks to press Start again', (tester) async {
     await pumpScreen(tester, []);
 
@@ -96,6 +110,8 @@ void main() {
 
   testWidgets('disconnecting forgets the token', (tester) async {
     await pumpScreen(tester, [(7, 'سارا')]);
+    await tester.tap(find.text('سارا'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('قطع اتصال'));
     await tester.pumpAndSettle();

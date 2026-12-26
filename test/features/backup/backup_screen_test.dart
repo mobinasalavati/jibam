@@ -23,11 +23,13 @@ class FakeFiles implements BackupFileService {
   String? exported;
   String? exportedName;
 
+  ExportResult result = ExportResult.saved;
+
   @override
-  Future<bool> export(String json, String fileName) async {
+  Future<ExportResult> export(String json, String fileName) async {
     exported = json;
     exportedName = fileName;
-    return true;
+    return result;
   }
 
   @override
@@ -95,6 +97,21 @@ void main() {
     expect(await SharedPreferencesAsync().getInt('last_backup_at'), isNotNull);
     expect(find.text('هنوز پشتیبان نگرفته‌اید'), findsNothing);
   });
+
+  for (final (answer, recorded) in [('بله', true), ('خیر', false)]) {
+    testWidgets('an unconfirmed export asks, answer $answer', (tester) async {
+      files.result = ExportResult.unconfirmed;
+      await pump(tester, const BackupScreen());
+
+      await tester.tap(find.text('گرفتن پشتیبان'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+
+      final stored = await SharedPreferencesAsync().getInt('last_backup_at');
+      expect(stored != null, recorded);
+    });
+  }
 
   testWidgets('cancel leaves data', (tester) async {
     files.picked = sampleFile();

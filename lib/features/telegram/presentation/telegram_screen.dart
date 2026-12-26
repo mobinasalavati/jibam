@@ -22,6 +22,9 @@ class TelegramScreen extends ConsumerStatefulWidget {
 class _TelegramScreenState extends ConsumerState<TelegramScreen> {
   final _tokenController = TextEditingController();
   List<TelegramChat> _choices = const [];
+
+  /// The token [_choices] were found with; the field may be edited afterwards.
+  String _foundToken = '';
   String? _message;
   bool _busy = false;
 
@@ -60,22 +63,19 @@ class _TelegramScreenState extends ConsumerState<TelegramScreen> {
       return 'پیامی پیدا نشد. در گفتگوی ربات دوباره Start بزنید و دوباره '
           'امتحان کنید';
     }
-    if (chats.length == 1) {
-      await _connect(chats.single);
-    } else {
-      setState(() => _choices = chats);
-    }
+    // Even a single chat is shown first: it may be a stranger who wrote to the
+    // bot, and the backup goes to whoever is chosen.
+    setState(() {
+      _choices = chats;
+      _foundToken = token;
+    });
     return null;
   });
 
   Future<void> _connect(TelegramChat chat) async {
     await ref
         .read(telegramStoreProvider)
-        .connect(
-          normalizeToken(_tokenController.text),
-          chat,
-          DateTime.now(),
-        );
+        .connect(_foundToken, chat, DateTime.now());
     if (!mounted) return;
     _tokenController.clear();
     setState(() => _choices = const []);
@@ -135,6 +135,14 @@ class _TelegramScreenState extends ConsumerState<TelegramScreen> {
     ),
     const SizedBox(height: 16),
     GradientButton(label: 'پیدا کردن گفتگو', onPressed: _find),
+    if (_choices.isNotEmpty) ...[
+      const SizedBox(height: 12),
+      const Text(
+        'گزارش و پشتیبان به این گفتگو فرستاده می‌شود؛ برای تأیید روی نام '
+        'خودتان بزنید.',
+        textAlign: TextAlign.center,
+      ),
+    ],
     for (final chat in _choices)
       ListTile(
         leading: const Icon(Icons.person_outline),

@@ -11,6 +11,7 @@ import '../../recurring/domain/recurring_generation_service.dart';
 import '../../recurring/presentation/providers/recurring_provider.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/presentation/providers/transactions_provider.dart';
+import '../data/backup_file_service.dart';
 import '../domain/backup_codec.dart';
 import 'providers/backup_provider.dart';
 
@@ -48,16 +49,38 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final now = DateTime.now();
     final data = await ref.read(backupRepositoryProvider).read();
     String two(int value) => value.toString().padLeft(2, '0');
-    final saved = await ref
+    final result = await ref
         .read(backupFileServiceProvider)
         .export(
           encodeBackup(data, createdAt: now),
           'finance-backup-${now.year}-${two(now.month)}-${two(now.day)}.json',
         );
-    if (!saved) return;
+    if (result == ExportResult.dismissed) return;
+    if (result == ExportResult.unconfirmed && !await _confirmSaved()) return;
     await rememberBackup(now);
     if (mounted) ref.invalidate(lastBackupAtProvider);
   }, 'ذخیره‌ی پشتیبان انجام نشد');
+
+  Future<bool> _confirmSaved() async {
+    if (!mounted) return false;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('فایل پشتیبان ذخیره شد؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('خیر'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('بله'),
+          ),
+        ],
+      ),
+    );
+    return saved == true;
+  }
 
   Future<void> _restore() => _run(() async {
     final source = await ref.read(backupFileServiceProvider).pick();

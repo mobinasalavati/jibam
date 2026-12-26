@@ -39,7 +39,15 @@ class _FinanceAppState extends ConsumerState<FinanceApp>
     if (state == AppLifecycleState.resumed) _refresh();
   }
 
-  void _refresh() => ref.read(refreshCoordinatorProvider).run();
+  void _refresh() {
+    // Where nothing is kept the database is empty: sending it would deliver an
+    // empty report and backup, and mark the month as sent.
+    if (isIosBrowserNotInstalled ||
+        ref.read(storageStatusProvider) == StorageStatus.memoryOnly) {
+      return;
+    }
+    ref.read(refreshCoordinatorProvider).run();
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -5,10 +5,20 @@ import 'package:share_plus/share_plus.dart';
 
 import '../domain/backup_codec.dart';
 
+enum ExportResult {
+  saved,
+
+  /// The user closed the share sheet without choosing anything.
+  dismissed,
+
+  /// Handed over, but the platform does not say whether it was kept. The web
+  /// reports this even when it only tried to download the file.
+  unconfirmed,
+}
+
 /// Moves backup files in and out of the app.
 abstract class BackupFileService {
-  /// False when the user closed the share sheet without choosing anything.
-  Future<bool> export(String json, String fileName);
+  Future<ExportResult> export(String json, String fileName);
 
   /// The chosen file's text, or null when nothing was chosen.
   Future<String?> pick();
@@ -18,7 +28,7 @@ class PlatformBackupFileService implements BackupFileService {
   const PlatformBackupFileService();
 
   @override
-  Future<bool> export(String json, String fileName) async {
+  Future<ExportResult> export(String json, String fileName) async {
     final result = await SharePlus.instance.share(
       // Where sharing files is not possible, the file is downloaded instead.
       ShareParams(
@@ -28,7 +38,11 @@ class PlatformBackupFileService implements BackupFileService {
         fileNameOverrides: [fileName],
       ),
     );
-    return result.status != ShareResultStatus.dismissed;
+    return switch (result.status) {
+      ShareResultStatus.success => ExportResult.saved,
+      ShareResultStatus.dismissed => ExportResult.dismissed,
+      ShareResultStatus.unavailable => ExportResult.unconfirmed,
+    };
   }
 
   @override

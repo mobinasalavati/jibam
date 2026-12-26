@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The preferences hold the flag that a PIN is set;
+     the PIN itself cannot move to another phone. -->
+<full-backup-content>
+    <exclude domain="file" path="datastore/" />
+</full-backup-content>
