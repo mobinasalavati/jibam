@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/database/storage_status.dart';
+import 'core/platform/web_env.dart';
 import 'core/theme/app_font.dart';
 import 'core/theme/app_theme.dart';
+import 'features/install/presentation/install_gate.dart';
 import 'features/security/presentation/lock_gate.dart';
 import 'features/shell/app_shell.dart';
 
@@ -23,7 +26,11 @@ class FinanceApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       theme: buildAppTheme(ref.watch(fontProvider).family),
-      builder: (context, child) => LockGate(child: child!),
+      builder: (context, child) => InstallGate(
+        blocked: isIosBrowserNotInstalled,
+        status: ref.watch(storageStatusProvider),
+        child: LockGate(child: child!),
+      ),
       home: const AppShell(),
     );
   }
