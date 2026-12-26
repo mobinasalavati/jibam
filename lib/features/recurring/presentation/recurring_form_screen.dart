@@ -11,6 +11,7 @@ import '../../../core/widgets/labeled_dropdown_field.dart';
 import '../../accounts/presentation/add_account_prompt.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import '../../import/data/import_repository.dart';
 import 'providers/recurring_provider.dart';
 
 class RecurringFormScreen extends ConsumerStatefulWidget {
@@ -113,6 +114,10 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
           : expenseCategoriesProvider,
     );
 
+    // Imported history is not an account to spend from.
+    bool isHistory(Account a) =>
+        a.name == historyAccountName && a.id != widget.recurring?.accountId;
+
     return FormPage(
       title: _isEditing ? 'ویرایش تراکنش تکراری' : 'تراکنش تکراری جدید',
       formKey: _formKey,
@@ -159,8 +164,9 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
           onChanged: (value) => setState(() => _accountId = value),
           validator: (value) => value == null ? 'حساب را انتخاب کنید' : null,
           loadErrorText: 'خطا در بارگذاری حساب‌ها',
+          exclude: isHistory,
         ),
-        if (accountsAsync.value?.isEmpty ?? false)
+        if (accountsAsync.value?.every(isHistory) ?? false)
           const AddAccountPrompt(message: 'هنوز حسابی نساخته‌اید.'),
         const SizedBox(height: 16),
         labeledDropdownField<Category>(

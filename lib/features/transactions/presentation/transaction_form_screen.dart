@@ -16,6 +16,7 @@ import '../../budget/domain/budget_status.dart';
 import '../../budget/domain/goal_math.dart';
 import '../../budget/presentation/providers/budget_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import '../../import/data/import_repository.dart';
 import 'providers/transactions_provider.dart';
 
 class TransactionFormScreen extends ConsumerStatefulWidget {
@@ -179,6 +180,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           : expenseCategoriesProvider,
     );
 
+    // The account of imported history is kept only on the entries it holds.
+    bool isHistory(Account a) =>
+        a.name == historyAccountName &&
+        a.id != widget.entry?.accountId &&
+        a.id != widget.entry?.toAccountId;
+    final usableAccounts = accountsAsync.value?.where((a) => !isHistory(a));
+
     return FormPage(
       title: _isEditing ? 'ویرایش تراکنش' : 'تراکنش جدید',
       formKey: _formKey,
@@ -232,8 +240,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           }),
           validator: (value) => value == null ? 'حساب را انتخاب کنید' : null,
           loadErrorText: 'خطا در بارگذاری حساب‌ها',
+          exclude: isHistory,
         ),
-        if (accountsAsync.value?.isEmpty ?? false)
+        if (usableAccounts?.isEmpty ?? false)
           const AddAccountPrompt(message: 'هنوز حسابی نساخته‌اید.'),
         if (_type == TransactionType.transfer) ...[
           const SizedBox(height: 16),
@@ -250,9 +259,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               return null;
             },
             loadErrorText: 'خطا در بارگذاری حساب‌ها',
-            exclude: (a) => a.id == _accountId,
+            exclude: (a) => a.id == _accountId || isHistory(a),
           ),
-          if (accountsAsync.value?.length == 1)
+          if (usableAccounts?.length == 1)
             const AddAccountPrompt(
               message: 'برای انتقال، حساب دومی لازم است.',
             ),

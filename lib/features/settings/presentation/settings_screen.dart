@@ -11,6 +11,7 @@ import '../../../core/widgets/page_header.dart';
 import '../../accounts/presentation/accounts_screen.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../categories/presentation/categories_screen.dart';
+import '../../import/presentation/import_screen.dart';
 import '../../recurring/presentation/recurring_screen.dart';
 import '../../security/presentation/pin_setup_screen.dart';
 import '../../telegram/presentation/telegram_screen.dart';
@@ -53,6 +54,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               item(Icons.repeat, 'تراکنش‌های تکراری', const RecurringScreen()),
               item(Icons.lock_outline, 'قفل امنیتی', const PinSetupScreen()),
+              item(Icons.upload_file, 'ورود از اکسل', const ImportScreen()),
               item(Icons.save_alt, 'پشتیبان‌گیری', const BackupScreen()),
               if (kIsWeb)
                 item(

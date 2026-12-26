@@ -54,6 +54,9 @@ dependencies:
   http: ^1.7.0
   file_picker: 13.6.3
   share_plus: 13.3.1
+  pdf: ^3.14.0
+  archive: ^4.8.1
+  xml: ^7.1.0
 
 dev_dependencies:
   flutter_test:
@@ -102,6 +105,7 @@ flutter:
     - assets/fonts/OFL.txt
     - assets/fonts/Estedad-OFL.txt
     - assets/fonts/Sahel-LICENSE.txt
+    - assets/templates/expenses-template.xlsx
 
   # To add assets to your application, add an assets section, like this:
   # assets:
