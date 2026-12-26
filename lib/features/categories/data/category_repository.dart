@@ -37,20 +37,25 @@ class CategoryRepository {
   /// Throws a [StateError] if [id] has any transactions or recurring
   /// transactions referencing it, since deleting the category would
   /// otherwise violate the foreign key constraint.
-  Future<void> delete(int id) async {
-    final hasTransactions =
-        await (_db.select(_db.transactionEntries)
-              ..where((t) => t.categoryId.equals(id)))
-            .get()
-            .then((rows) => rows.isNotEmpty);
-    final hasRecurring =
-        await (_db.select(_db.recurringTransactions)
-              ..where((t) => t.categoryId.equals(id)))
-            .get()
-            .then((rows) => rows.isNotEmpty);
-    if (hasTransactions || hasRecurring) {
-      throw StateError('Cannot delete a category that has transactions.');
-    }
-    await (_db.delete(_db.categories)..where((c) => c.id.equals(id))).go();
+  Future<void> delete(int id) {
+    // One transaction, so the budget only goes if the category does.
+    return _db.transaction(() async {
+      final hasTransactions =
+          await (_db.select(_db.transactionEntries)
+                ..where((t) => t.categoryId.equals(id)))
+              .get()
+              .then((rows) => rows.isNotEmpty);
+      final hasRecurring =
+          await (_db.select(_db.recurringTransactions)
+                ..where((t) => t.categoryId.equals(id)))
+              .get()
+              .then((rows) => rows.isNotEmpty);
+      if (hasTransactions || hasRecurring) {
+        throw StateError('Cannot delete a category that has transactions.');
+      }
+      await (_db.delete(_db.budgets)..where((b) => b.categoryId.equals(id)))
+          .go();
+      await (_db.delete(_db.categories)..where((c) => c.id.equals(id))).go();
+    });
   }
 }

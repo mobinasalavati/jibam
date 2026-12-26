@@ -62,20 +62,54 @@ class RecurringTransactions extends Table {
   DateTimeColumn get lastGeneratedDate => dateTime()();
 }
 
+/// The monthly limit of an expense category. A row without a limit only
+/// marks the category as fixed.
+class Budgets extends Table {
+  IntColumn get categoryId => integer().references(Categories, #id)();
+  IntColumn get monthlyLimit => integer().nullable()();
+
+  /// A cost such as rent: no early notice, and never cut by a suggestion.
+  BoolColumn get isFixed => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {categoryId};
+}
+
+class Goals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  IntColumn get targetAmount => integer()();
+  IntColumn get savedAmount => integer().withDefault(const Constant(0))();
+  DateTimeColumn get targetDate => dateTime()();
+}
+
 @DriftDatabase(
-  tables: [Accounts, Categories, TransactionEntries, RecurringTransactions],
+  tables: [
+    Accounts,
+    Categories,
+    TransactionEntries,
+    RecurringTransactions,
+    Budgets,
+    Goals,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await _seedDefaultCategories();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(budgets);
+            await m.createTable(goals);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
