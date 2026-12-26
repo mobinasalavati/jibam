@@ -105,6 +105,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
+    // An earlier warning may no longer be true after this save.
+    messenger.clearSnackBars();
     if (warning != null) {
       messenger.showSnackBar(
         SnackBar(content: Text(warning), duration: const Duration(seconds: 6)),

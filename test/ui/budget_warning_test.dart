@@ -165,6 +165,22 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('correcting the amount takes the old warning away', (
+    tester,
+  ) async {
+    final entry = await addExpense(500, DateTime.now());
+    await editAmount(tester, entry, '1500');
+    expect(find.byType(SnackBar), findsOneWidget);
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '100');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('income and transfers never warn', (tester) async {
     await addExpense(1500, DateTime.now());
     final id = await db

@@ -46,6 +46,8 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
       body: dashboardAsync.when(
+        // A reload (new data, or coming back) must not throw the list away.
+        skipLoadingOnReload: true,
         data: (dashboard) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
           children: [
