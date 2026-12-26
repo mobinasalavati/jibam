@@ -48,9 +48,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }, 'این فایل خوانده نشد. فایل الگوی اکسل را پر کنید و انتخاب کنید.');
 
   Future<void> _save() => _run(() async {
-    final added = await ImportRepository(
-      ref.read(databaseProvider),
-    ).import(_parsed!.rows);
+    final added = await ImportRepository(ref.read(databaseProvider))
+        .import(_parsed!.rows);
     final skipped = _parsed!.rows.length - added;
     if (!mounted) return;
     setState(() {
@@ -75,8 +74,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         children: [
           const Text(
             'هزینه‌های قبلی را در فایل الگو بنویسید و همین‌جا انتخاب کنید. '
-            'در حساب «$historyAccountName» ثبت می‌شوند و موجودی شما را '
-            'تغییر نمی‌دهند.',
+            'این‌ها در «مانده» حساب نمی‌شوند، ولی در فهرست و گزارش می‌آیند.',
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(

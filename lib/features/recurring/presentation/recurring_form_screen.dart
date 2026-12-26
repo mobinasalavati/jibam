@@ -3,15 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/utils/currency_format.dart';
+import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/utils/recurrence_frequency_labels.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
-import '../../accounts/presentation/add_account_prompt.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
-import '../../import/data/import_repository.dart';
 import 'providers/recurring_provider.dart';
 
 class RecurringFormScreen extends ConsumerStatefulWidget {
@@ -30,7 +29,6 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
   late TransactionType _type;
   late RecurrenceFrequency _frequency;
   late DateTime _startDate;
-  int? _accountId;
   int? _categoryId;
 
   bool get _isEditing => widget.recurring != null;
@@ -40,13 +38,12 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
     super.initState();
     final recurring = widget.recurring;
     _amountController = TextEditingController(
-      text: recurring?.amount.toString() ?? '',
+      text: recurring == null ? '' : formatNumber(recurring.amount),
     );
     _noteController = TextEditingController(text: recurring?.note ?? '');
     _type = recurring?.type ?? TransactionType.expense;
     _frequency = recurring?.frequency ?? RecurrenceFrequency.monthly;
     _startDate = recurring?.startDate ?? DateTime.now();
-    _accountId = recurring?.accountId;
     _categoryId = recurring?.categoryId;
   }
 
@@ -63,15 +60,14 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate() || _accountId == null) return;
+    if (!_formKey.currentState!.validate()) return;
     final repository = ref.read(recurringRepositoryProvider);
-    final amount = int.parse(normalizeDigits(_amountController.text.trim()));
+    final amount = parseAmount(_amountController.text)!;
 
     if (_isEditing) {
       await repository.update(
         widget.recurring!.copyWith(
           amount: amount,
-          accountId: _accountId!,
           categoryId: Value(_categoryId),
           note: _noteController.text.trim(),
           type: _type,
@@ -82,7 +78,7 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
     } else {
       await repository.add(
         amount: amount,
-        accountId: _accountId!,
+        accountId: await ref.read(accountRepositoryProvider).mainAccountId(),
         categoryId: _categoryId,
         note: _noteController.text.trim(),
         type: _type,
@@ -107,16 +103,11 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accountsAsync = ref.watch(accountsProvider);
     final categoriesAsync = ref.watch(
       _type == TransactionType.income
           ? incomeCategoriesProvider
           : expenseCategoriesProvider,
     );
-
-    // Imported history is not an account to spend from.
-    bool isHistory(Account a) =>
-        a.name == historyAccountName && a.id != widget.recurring?.accountId;
 
     return FormPage(
       title: _isEditing ? 'ویرایش تراکنش تکراری' : 'تراکنش تکراری جدید',
@@ -136,15 +127,14 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
           }),
         ),
         const SizedBox(height: 16),
-        TextFormField(
+        AmountField(
           controller: _amountController,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'مبلغ (تومان)'),
+          label: 'مبلغ',
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
               return 'مبلغ را وارد کنید';
             }
-            final amount = int.tryParse(normalizeDigits(value.trim()));
+            final amount = parseAmount(value);
             if (amount == null) {
               return 'عدد معتبر وارد کنید';
             }
@@ -154,20 +144,6 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
             return null;
           },
         ),
-        const SizedBox(height: 16),
-        labeledDropdownField<Account>(
-          asyncItems: accountsAsync,
-          idOf: (a) => a.id,
-          labelOf: (a) => a.name,
-          label: 'حساب',
-          value: _accountId,
-          onChanged: (value) => setState(() => _accountId = value),
-          validator: (value) => value == null ? 'حساب را انتخاب کنید' : null,
-          loadErrorText: 'خطا در بارگذاری حساب‌ها',
-          exclude: isHistory,
-        ),
-        if (accountsAsync.value?.every(isHistory) ?? false)
-          const AddAccountPrompt(message: 'هنوز حسابی نساخته‌اید.'),
         const SizedBox(height: 16),
         labeledDropdownField<Category>(
           asyncItems: categoriesAsync,

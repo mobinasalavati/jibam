@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/category_icons.dart';
-import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/utils/currency_format.dart';
+import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../budget/presentation/providers/budget_provider.dart';
 import 'providers/categories_provider.dart';
@@ -45,7 +46,10 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
             .firstOrNull;
         setState(() {
           _budgetLoaded = true;
-          _limitController.text = budget?.monthlyLimit?.toString() ?? '';
+          _limitController.text = switch (budget?.monthlyLimit) {
+            null => '',
+            final limit => formatNumber(limit),
+          };
           _isFixed = budget?.isFixed ?? false;
         });
       }, fireImmediately: true);
@@ -63,7 +67,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     final repository = ref.read(categoryRepositoryProvider);
     final budgets = ref.read(budgetRepositoryProvider);
-    final limit = int.tryParse(normalizeDigits(_limitController.text.trim()));
+    final limit = parseAmount(_limitController.text);
     final int id;
     if (_isEditing) {
       id = widget.category!.id;
@@ -124,17 +128,14 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
         ),
         if (_hasBudget) ...[
           const SizedBox(height: 16),
-          TextFormField(
+          AmountField(
             controller: _limitController,
             enabled: _budgetLoaded,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'سقف ماهانه (تومان) — اختیاری',
-            ),
+            label: 'سقف ماهانه — اختیاری',
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty) return null;
-              final amount = int.tryParse(normalizeDigits(text));
+              final amount = parseAmount(text);
               if (amount == null) return 'عدد معتبر وارد کنید';
               return amount <= 0 ? 'مبلغ باید بزرگتر از صفر باشد' : null;
             },

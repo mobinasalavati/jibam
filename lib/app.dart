@@ -52,7 +52,7 @@ class _FinanceAppState extends ConsumerState<FinanceApp>
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'مدیریت مالی',
+      title: 'Jibam',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa'),
       supportedLocales: const [Locale('fa')],

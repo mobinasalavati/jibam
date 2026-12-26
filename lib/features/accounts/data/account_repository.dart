@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/database.dart';
+import '../../import/data/import_repository.dart';
 
 class AccountRepository {
   AccountRepository(this._db);
@@ -38,6 +39,19 @@ class AccountRepository {
       ),
     );
   }
+
+  /// The account new entries go into. The user is not asked for one, so it is
+  /// made on first use.
+  Future<int> mainAccountId() => _db.transaction(() async {
+    final account =
+        await (_db.select(_db.accounts)
+              ..where((a) => a.name.equals(historyAccountName).not())
+              ..orderBy([(a) => OrderingTerm(expression: a.id)])
+              ..limit(1))
+            .getSingleOrNull();
+    return account?.id ??
+        await add(name: 'کیف پول', type: AccountType.cash, openingBalance: 0);
+  });
 
   /// Throws a [StateError] if a transaction (as source or destination) or a
   /// recurring rule refers to [id], since deleting the account would otherwise

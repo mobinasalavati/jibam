@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _limit = 'سقف ماهانه (تومان) — اختیاری';
+const _limit = 'سقف ماهانه — اختیاری';
 const _fixed = 'مبلغ ثابت (مثل اجاره)';
 
 void main() {

@@ -97,9 +97,6 @@ Future<void> pumpScreen(
         allTransactionsProvider.overrideWith((ref) => Stream.value(data)),
         filteredTransactionsProvider.overrideWith((ref) => Stream.value(data)),
         recurringTransactionsProvider.overrideWith((ref) => Stream.value([])),
-        accountBalanceProvider.overrideWith(
-          (ref, account) => Stream.value(account.openingBalance),
-        ),
         budgetsProvider.overrideWith((ref) => Stream.value(budgets)),
         goalsProvider.overrideWith((ref) => Stream.value(goals)),
         if (now != null) nowProvider.overrideWith((ref) => now),

@@ -85,7 +85,7 @@ void main() {
     expect(client.sent, hasLength(3));
     expect(client.sent[0], startsWith('گزارش آبان 1405'));
     expect(client.sent[1], startsWith('گزارش آذر 1405'));
-    expect(client.sent[2], 'file finance-backup-2026-12-26.json');
+    expect(client.sent[2], 'file Jibam-backup-2026-12-26.json');
     final settings = (await store.read())!;
     expect(settings.lastSummaryMonth, azar);
     expect(settings.lastFileMonth, azar);
@@ -120,7 +120,7 @@ void main() {
 
     await service.sendDue(now);
 
-    expect(client.sent, ['file finance-backup-2026-12-26.json']);
+    expect(client.sent, ['file Jibam-backup-2026-12-26.json']);
   });
 
   test('send now sends this month to date and changes no month', () async {

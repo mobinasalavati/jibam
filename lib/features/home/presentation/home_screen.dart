@@ -15,7 +15,6 @@ import '../../../core/widgets/summary_cards.dart';
 import '../../../core/widgets/wallet_art.dart';
 import '../../budget/presentation/budget_banner.dart';
 import '../../budget/presentation/budget_screen.dart';
-import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../transactions/presentation/entry_tile.dart';
 import '../../transactions/presentation/transaction_form_screen.dart';
@@ -30,10 +29,8 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboardAsync = ref.watch(homeDashboardProvider);
-    final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
     final categories =
         ref.watch(allCategoriesProvider).value ?? const <Category>[];
-    final accountNames = {for (final a in accounts) a.id: a.name};
     final categoryById = {for (final c in categories) c.id: c};
 
     return AppScaffold(
@@ -97,7 +94,6 @@ class HomeScreen extends ConsumerWidget {
                   for (final entry in dashboard.recentTransactions)
                     EntryTile(
                       entry: entry,
-                      accountNames: accountNames,
                       categories: categoryById,
                       dayLabel: formatDayLabel(entry.date),
                     ),
@@ -144,7 +140,7 @@ class _BalanceCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'موجودی کل',
+                    'مانده',
                     style: TextStyle(color: soft, fontSize: 13),
                   ),
                   const SizedBox(height: 36),
@@ -160,9 +156,11 @@ class _BalanceCard extends StatelessWidget {
                         color: soft,
                       ),
                       SizedBox(width: 7),
-                      Text(
-                        'مجموع حساب‌ها',
-                        style: TextStyle(color: soft, fontSize: 12),
+                      Flexible(
+                        child: Text(
+                          'درآمد منهای هزینه',
+                          style: TextStyle(color: soft, fontSize: 12),
+                        ),
                       ),
                     ],
                   ),

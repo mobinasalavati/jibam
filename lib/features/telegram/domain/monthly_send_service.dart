@@ -88,7 +88,7 @@ class MonthlySendService {
     await _client.sendDocument(
       token,
       chatId,
-      'finance-report-${month.year}-$number.pdf',
+      'Jibam-report-${month.year}-$number.pdf',
       await _render(month: month, data: data, until: until),
     );
   }
@@ -103,7 +103,7 @@ class MonthlySendService {
     return _client.sendDocument(
       token,
       chatId,
-      'finance-backup-${now.year}-${two(now.month)}-${two(now.day)}.json',
+      'Jibam-backup-${now.year}-${two(now.month)}-${two(now.day)}.json',
       utf8.encode(encodeBackup(data, createdAt: now)),
     );
   }

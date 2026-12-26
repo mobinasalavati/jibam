@@ -8,7 +8,6 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/page_header.dart';
-import '../../accounts/presentation/accounts_screen.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../categories/presentation/categories_screen.dart';
 import '../../import/presentation/import_screen.dart';
@@ -42,11 +41,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
           AppListCard(
             children: [
-              item(
-                Icons.account_balance_wallet_outlined,
-                'حساب‌ها',
-                const AccountsScreen(),
-              ),
               item(
                 Icons.category_outlined,
                 'دسته‌ها',

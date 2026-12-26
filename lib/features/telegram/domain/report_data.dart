@@ -82,7 +82,7 @@ ReportData buildReportData({
       transactions: transactions,
       before: month.endExclusive,
     ),
-    balanceLabel: until == null ? 'موجودی کل پایان ماه' : 'موجودی کل',
+    balanceLabel: until == null ? 'مانده در پایان ماه' : 'مانده',
     categories: [
       for (var i = 0; i < totals.length; i++)
         ReportCategory(names[totals[i].key]!, totals[i].value, percents[i]),

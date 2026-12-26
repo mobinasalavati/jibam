@@ -5,18 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
 import '../../../core/time/now_provider.dart';
-import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/utils/currency_format.dart';
+import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
-import '../../accounts/presentation/add_account_prompt.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../budget/domain/budget_messages.dart';
 import '../../budget/domain/budget_status.dart';
 import '../../budget/domain/goal_math.dart';
 import '../../budget/presentation/providers/budget_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
-import '../../import/data/import_repository.dart';
 import 'providers/transactions_provider.dart';
 
 class TransactionFormScreen extends ConsumerStatefulWidget {
@@ -34,9 +33,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   late final TextEditingController _noteController;
   late TransactionType _type;
   late DateTime _date;
-  int? _accountId;
   int? _categoryId;
-  int? _toAccountId;
 
   bool get _isEditing => widget.entry != null;
 
@@ -45,14 +42,12 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     super.initState();
     final entry = widget.entry;
     _amountController = TextEditingController(
-      text: entry?.amount.toString() ?? '',
+      text: entry == null ? '' : formatNumber(entry.amount),
     );
     _noteController = TextEditingController(text: entry?.note ?? '');
     _type = entry?.type ?? TransactionType.expense;
     _date = entry?.date ?? DateTime.now();
-    _accountId = entry?.accountId;
     _categoryId = entry?.categoryId;
-    _toAccountId = entry?.toAccountId;
   }
 
   @override
@@ -69,37 +64,30 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_accountId == null) return;
-    if (_type == TransactionType.transfer && _toAccountId == null) return;
 
     final repository = ref.read(transactionRepositoryProvider);
-    final amount = int.parse(normalizeDigits(_amountController.text.trim()));
+    final amount = parseAmount(_amountController.text)!;
 
     if (_isEditing) {
       await repository.update(
         widget.entry!.copyWith(
           amount: amount,
           date: _date,
-          accountId: _accountId!,
           categoryId: Value(
             _type == TransactionType.transfer ? null : _categoryId,
           ),
           note: _noteController.text.trim(),
           type: _type,
-          toAccountId: Value(
-            _type == TransactionType.transfer ? _toAccountId : null,
-          ),
         ),
       );
     } else {
       await repository.add(
         amount: amount,
         date: _date,
-        accountId: _accountId!,
+        accountId: await ref.read(accountRepositoryProvider).mainAccountId(),
         categoryId: _type == TransactionType.transfer ? null : _categoryId,
         note: _noteController.text.trim(),
         type: _type,
-        toAccountId: _type == TransactionType.transfer ? _toAccountId : null,
       );
     }
     if (!mounted) return;
@@ -173,19 +161,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accountsAsync = ref.watch(accountsProvider);
     final categoriesAsync = ref.watch(
       _type == TransactionType.income
           ? incomeCategoriesProvider
           : expenseCategoriesProvider,
     );
-
-    // The account of imported history is kept only on the entries it holds.
-    bool isHistory(Account a) =>
-        a.name == historyAccountName &&
-        a.id != widget.entry?.accountId &&
-        a.id != widget.entry?.toAccountId;
-    final usableAccounts = accountsAsync.value?.where((a) => !isHistory(a));
 
     return FormPage(
       title: _isEditing ? 'ویرایش تراکنش' : 'تراکنش جدید',
@@ -193,31 +173,34 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       onSave: _save,
       onDelete: _isEditing ? _delete : null,
       children: [
-        SegmentedButton<TransactionType>(
-          segments: const [
-            ButtonSegment(value: TransactionType.expense, label: Text('هزینه')),
-            ButtonSegment(value: TransactionType.income, label: Text('درآمد')),
-            ButtonSegment(
-              value: TransactionType.transfer,
-              label: Text('انتقال'),
-            ),
-          ],
-          selected: {_type},
-          onSelectionChanged: (selection) => setState(() {
-            _type = selection.first;
-            _categoryId = null;
-          }),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
+        if (_type != TransactionType.transfer) ...[
+          SegmentedButton<TransactionType>(
+            segments: const [
+              ButtonSegment(
+                value: TransactionType.expense,
+                label: Text('هزینه'),
+              ),
+              ButtonSegment(
+                value: TransactionType.income,
+                label: Text('درآمد'),
+              ),
+            ],
+            selected: {_type},
+            onSelectionChanged: (selection) => setState(() {
+              _type = selection.first;
+              _categoryId = null;
+            }),
+          ),
+          const SizedBox(height: 16),
+        ],
+        AmountField(
           controller: _amountController,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'مبلغ (تومان)'),
+          label: 'مبلغ',
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
               return 'مبلغ را وارد کنید';
             }
-            final amount = int.tryParse(normalizeDigits(value.trim()));
+            final amount = parseAmount(value);
             if (amount == null) {
               return 'عدد معتبر وارد کنید';
             }
@@ -227,45 +210,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             return null;
           },
         ),
-        const SizedBox(height: 16),
-        labeledDropdownField<Account>(
-          asyncItems: accountsAsync,
-          idOf: (a) => a.id,
-          labelOf: (a) => a.name,
-          label: _type == TransactionType.transfer ? 'از حساب' : 'حساب',
-          value: _accountId,
-          onChanged: (value) => setState(() {
-            _accountId = value;
-            if (_toAccountId == value) _toAccountId = null;
-          }),
-          validator: (value) => value == null ? 'حساب را انتخاب کنید' : null,
-          loadErrorText: 'خطا در بارگذاری حساب‌ها',
-          exclude: isHistory,
-        ),
-        if (usableAccounts?.isEmpty ?? false)
-          const AddAccountPrompt(message: 'هنوز حسابی نساخته‌اید.'),
-        if (_type == TransactionType.transfer) ...[
-          const SizedBox(height: 16),
-          labeledDropdownField<Account>(
-            asyncItems: accountsAsync,
-            idOf: (a) => a.id,
-            labelOf: (a) => a.name,
-            label: 'به حساب',
-            value: _toAccountId,
-            onChanged: (value) => setState(() => _toAccountId = value),
-            validator: (value) {
-              if (value == null) return 'حساب مقصد را انتخاب کنید';
-              if (value == _accountId) return 'دو حساب باید متفاوت باشند';
-              return null;
-            },
-            loadErrorText: 'خطا در بارگذاری حساب‌ها',
-            exclude: (a) => a.id == _accountId || isHistory(a),
-          ),
-          if (usableAccounts?.length == 1)
-            const AddAccountPrompt(
-              message: 'برای انتقال، حساب دومی لازم است.',
-            ),
-        ] else ...[
+        if (_type != TransactionType.transfer) ...[
           const SizedBox(height: 16),
           labeledDropdownField<Category>(
             asyncItems: categoriesAsync,

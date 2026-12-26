@@ -11,7 +11,6 @@ import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
-import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../data/transaction_repository.dart';
 import 'entry_tile.dart';
@@ -38,12 +37,9 @@ class TransactionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final transactionsAsync = ref.watch(filteredTransactionsProvider);
-    final accountsAsync = ref.watch(accountsProvider);
     final categoriesAsync = ref.watch(allCategoriesProvider);
     final filter = ref.watch(transactionFilterProvider);
 
-    final accounts = accountsAsync.value ?? const <Account>[];
-    final accountNames = {for (final a in accounts) a.id: a.name};
     final categories = {
       for (final c in categoriesAsync.value ?? const <Category>[]) c.id: c,
     };
@@ -67,53 +63,6 @@ class TransactionsScreen extends ConsumerWidget {
                   subtitle: 'مدیریت مالی',
                   icon: Icons.receipt_long_outlined,
                 ),
-                AppCard(
-                  radius: 18,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.account_balance_wallet_outlined,
-                        size: 20,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<int?>(
-                            isExpanded: true,
-                            borderRadius: BorderRadius.circular(18),
-                            icon: const Icon(Icons.keyboard_arrow_down),
-                            value: accountNames.containsKey(filter.accountId)
-                                ? filter.accountId
-                                : null,
-                            items: [
-                              const DropdownMenuItem(
-                                value: null,
-                                child: Text('همه حساب‌ها'),
-                              ),
-                              for (final a in accounts)
-                                DropdownMenuItem(
-                                  value: a.id,
-                                  child: Text(
-                                    a.name,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                            ],
-                            onChanged: (value) =>
-                                ref
-                                    .read(transactionFilterProvider.notifier)
-                                    .state = filter.copyWith(
-                                  accountId: Value(value),
-                                ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
                 _DateRangeRow(filter: filter),
               ],
             ),
@@ -149,11 +98,7 @@ class TransactionsScreen extends ConsumerWidget {
                         AppListCard(
                           children: [
                             for (final entry in group)
-                              EntryTile(
-                                entry: entry,
-                                accountNames: accountNames,
-                                categories: categories,
-                              ),
+                              EntryTile(entry: entry, categories: categories),
                           ],
                         ),
                       ],
@@ -187,7 +132,11 @@ class _DateRangeRow extends ConsumerWidget {
     void apply(TransactionFilter next) =>
         ref.read(transactionFilterProvider.notifier).state = next;
 
-    Widget button(String label, DateTime? value, ValueChanged<DateTime> onPick) {
+    Widget button(
+      String label,
+      DateTime? value,
+      ValueChanged<DateTime> onPick,
+    ) {
       return Expanded(
         child: OutlinedButton(
           onPressed: () async {

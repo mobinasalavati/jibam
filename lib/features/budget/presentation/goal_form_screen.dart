@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/utils/currency_format.dart';
+import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import 'providers/budget_provider.dart';
@@ -29,8 +30,15 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
     super.initState();
     final goal = widget.goal;
     _name = TextEditingController(text: goal?.name ?? '');
-    _target = TextEditingController(text: goal?.targetAmount.toString() ?? '');
-    _saved = TextEditingController(text: goal?.savedAmount.toString() ?? '');
+    _target = TextEditingController(
+      text: goal == null ? '' : formatNumber(goal.targetAmount),
+    );
+    _saved = TextEditingController(
+      text: switch (goal?.savedAmount) {
+        null || 0 => '',
+        final saved => formatNumber(saved),
+      },
+    );
     final now = DateTime.now();
     _date = goal?.targetDate ?? DateTime(now.year + 1, now.month, now.day);
   }
@@ -44,7 +52,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   }
 
   int? _amount(TextEditingController controller) =>
-      int.tryParse(normalizeDigits(controller.text.trim()));
+      parseAmount(controller.text);
 
   Future<void> _pickDate() async {
     final picked = await pickJalaliDate(context, _date);
@@ -104,10 +112,9 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
               : null,
         ),
         const SizedBox(height: 16),
-        TextFormField(
+        AmountField(
           controller: _target,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'مبلغ هدف (تومان)'),
+          label: 'مبلغ هدف',
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
               return 'مبلغ را وارد کنید';
@@ -118,10 +125,9 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
           },
         ),
         const SizedBox(height: 16),
-        TextFormField(
+        AmountField(
           controller: _saved,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'پس‌انداز شده (تومان)'),
+          label: 'پس‌انداز شده',
           validator: (value) {
             if (value == null || value.trim().isEmpty) return null;
             final amount = _amount(_saved);

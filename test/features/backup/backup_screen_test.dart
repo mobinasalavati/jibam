@@ -91,7 +91,7 @@ void main() {
     await tester.tap(find.text('گرفتن پشتیبان'));
     await tester.pumpAndSettle();
 
-    expect(files.exportedName, startsWith('finance-backup-'));
+    expect(files.exportedName, startsWith('Jibam-backup-'));
     expect(files.exportedName, endsWith('.json'));
     expect(decodeBackup(files.exported!).categories, isNotEmpty);
     expect(await SharedPreferencesAsync().getInt('last_backup_at'), isNotNull);

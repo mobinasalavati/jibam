@@ -53,7 +53,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         .read(backupFileServiceProvider)
         .export(
           encodeBackup(data, createdAt: now),
-          'finance-backup-${now.year}-${two(now.month)}-${two(now.day)}.json',
+          'Jibam-backup-${now.year}-${two(now.month)}-${two(now.day)}.json',
         );
     if (result == ExportResult.dismissed) return;
     if (result == ExportResult.unconfirmed && !await _confirmSaved()) return;

@@ -28,7 +28,7 @@ class PlatformImportFileService implements ImportFileService {
                 '.spreadsheetml.sheet',
           ),
         ],
-        fileNameOverrides: ['expenses.xlsx'],
+        fileNameOverrides: ['Jibam.xlsx'],
       ),
     );
   }

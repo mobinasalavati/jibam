@@ -1,6 +1,4 @@
 import 'package:financial_management/core/database/database.dart';
-import 'package:financial_management/features/accounts/presentation/account_form_screen.dart';
-import 'package:financial_management/features/accounts/presentation/accounts_screen.dart';
 import 'package:financial_management/features/categories/presentation/categories_screen.dart';
 import 'package:financial_management/features/categories/presentation/category_form_screen.dart';
 import 'package:financial_management/features/home/presentation/home_screen.dart';
@@ -22,12 +20,10 @@ void main() {
     'transactions': const TransactionsScreen(),
     'reports': const ReportsScreen(),
     'settings': const SettingsScreen(),
-    'accounts': const AccountsScreen(),
     'categories': const CategoriesScreen(),
     'recurring': const RecurringScreen(),
     'pin setup': const PinSetupScreen(),
     'transaction form': const TransactionFormScreen(),
-    'account form': const AccountFormScreen(),
     'category form': const CategoryFormScreen(kind: CategoryKind.expense),
     'recurring form': const RecurringFormScreen(),
   };
@@ -56,7 +52,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, const HomeScreen());
-    expect(find.text('موجودی کل'), findsOneWidget);
+    expect(find.text('مانده'), findsOneWidget);
     // 42,000,000 opening + 18,000,000 - 250,000 - 840,000.
     expect(find.text('58,910,000'), findsOneWidget);
     expect(find.text('خوراکی'), findsOneWidget);
@@ -90,7 +86,6 @@ void main() {
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
     expect(find.text('مبلغ را وارد کنید'), findsOneWidget);
-    expect(find.text('حساب را انتخاب کنید'), findsOneWidget);
     expect(find.text('دسته را انتخاب کنید'), findsOneWidget);
   });
 }
