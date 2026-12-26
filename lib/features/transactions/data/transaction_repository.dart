@@ -7,24 +7,26 @@ class TransactionFilter {
     this.accountId,
     this.categoryId,
     this.from,
-    this.to,
+    this.before,
   });
   final int? accountId;
   final int? categoryId;
   final DateTime? from;
-  final DateTime? to;
+
+  /// Exclusive: entries on or after this moment are left out.
+  final DateTime? before;
 
   TransactionFilter copyWith({
     Value<int?> accountId = const Value.absent(),
     Value<int?> categoryId = const Value.absent(),
     Value<DateTime?> from = const Value.absent(),
-    Value<DateTime?> to = const Value.absent(),
+    Value<DateTime?> before = const Value.absent(),
   }) {
     return TransactionFilter(
       accountId: accountId.present ? accountId.value : this.accountId,
       categoryId: categoryId.present ? categoryId.value : this.categoryId,
       from: from.present ? from.value : this.from,
-      to: to.present ? to.value : this.to,
+      before: before.present ? before.value : this.before,
     );
   }
 }
@@ -45,8 +47,8 @@ class TransactionRepository {
     if (filter.from != null) {
       query.where((t) => t.date.isBiggerOrEqualValue(filter.from!));
     }
-    if (filter.to != null) {
-      query.where((t) => t.date.isSmallerOrEqualValue(filter.to!));
+    if (filter.before != null) {
+      query.where((t) => t.date.isSmallerThanValue(filter.before!));
     }
     return query.watch();
   }

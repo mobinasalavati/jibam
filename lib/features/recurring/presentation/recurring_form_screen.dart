@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database.dart';
 import '../../../core/utils/digit_normalizer.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/utils/recurrence_frequency_labels.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
@@ -55,12 +56,7 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _startDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
+    final picked = await pickJalaliDate(context, _startDate);
     if (picked != null) setState(() => _startDate = picked);
   }
 

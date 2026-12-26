@@ -8,10 +8,12 @@ import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import '../data/transaction_repository.dart';
 import 'entry_tile.dart';
 import 'providers/transactions_provider.dart';
 import 'transaction_form_screen.dart';
@@ -111,6 +113,8 @@ class TransactionsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                const SizedBox(height: 8),
+                _DateRangeRow(filter: filter),
               ],
             ),
           ),
@@ -163,6 +167,75 @@ class TransactionsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DateRangeRow extends ConsumerWidget {
+  const _DateRangeRow({required this.filter});
+  final TransactionFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final from = filter.from;
+    final before = filter.before;
+    // The user picks the last day to include; the filter keeps the day after.
+    final to = before == null
+        ? null
+        : DateTime(before.year, before.month, before.day - 1);
+
+    void apply(TransactionFilter next) =>
+        ref.read(transactionFilterProvider.notifier).state = next;
+
+    Widget button(String label, DateTime? value, ValueChanged<DateTime> onPick) {
+      return Expanded(
+        child: OutlinedButton(
+          onPressed: () async {
+            final picked = await pickJalaliDate(
+              context,
+              value ?? DateTime.now(),
+            );
+            if (picked != null) onPick(picked);
+          },
+          child: Text(
+            value == null ? label : '$label ${formatJalaliDate(value)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        button(
+          'از تاریخ',
+          from,
+          (day) => apply(filter.copyWith(from: Value(day))),
+        ),
+        const SizedBox(width: 8),
+        button(
+          'تا تاریخ',
+          to,
+          (day) => apply(
+            filter.copyWith(
+              before: Value(DateTime(day.year, day.month, day.day + 1)),
+            ),
+          ),
+        ),
+        if (from != null || before != null)
+          IconButton(
+            tooltip: 'حذف بازه‌ی تاریخ',
+            icon: const Icon(Icons.close),
+            onPressed: () => apply(
+              filter.copyWith(
+                from: const Value(null),
+                before: const Value(null),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
