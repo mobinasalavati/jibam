@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/category_icons.dart';
+import '../../../core/utils/digit_normalizer.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../budget/presentation/providers/budget_provider.dart';
 import 'providers/categories_provider.dart';
 
 class CategoryFormScreen extends ConsumerStatefulWidget {
@@ -19,38 +21,66 @@ class CategoryFormScreen extends ConsumerStatefulWidget {
 class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  final _limitController = TextEditingController();
   late String _icon;
+  var _isFixed = false;
+
+  /// Until the stored budget has been read, saving must not replace it.
+  late bool _budgetLoaded = !_isEditing;
 
   bool get _isEditing => widget.category != null;
+  bool get _hasBudget => widget.kind == CategoryKind.expense;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.category?.name ?? '');
     _icon = widget.category?.icon ?? categoryIconMap.keys.first;
+    if (_hasBudget && _isEditing) {
+      ref.listenManual(budgetsProvider, (_, budgets) {
+        final list = budgets.value;
+        if (_budgetLoaded || list == null) return;
+        final budget = list
+            .where((b) => b.categoryId == widget.category!.id)
+            .firstOrNull;
+        setState(() {
+          _budgetLoaded = true;
+          _limitController.text = budget?.monthlyLimit?.toString() ?? '';
+          _isFixed = budget?.isFixed ?? false;
+        });
+      }, fireImmediately: true);
+    }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _limitController.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final repository = ref.read(categoryRepositoryProvider);
+    final budgets = ref.read(budgetRepositoryProvider);
+    final limit = int.tryParse(normalizeDigits(_limitController.text.trim()));
+    final int id;
     if (_isEditing) {
+      id = widget.category!.id;
       await repository.update(
-        id: widget.category!.id,
+        id: id,
         name: _nameController.text.trim(),
         icon: _icon,
       );
     } else {
-      await repository.add(
+      id = await repository.add(
         name: _nameController.text.trim(),
         icon: _icon,
         kind: widget.kind,
       );
+    }
+    if (_hasBudget && _budgetLoaded) {
+      await budgets.save(id, monthlyLimit: limit, isFixed: _isFixed);
     }
     if (mounted) Navigator.of(context).pop();
   }
@@ -92,6 +122,32 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
               ? 'نام را وارد کنید'
               : null,
         ),
+        if (_hasBudget) ...[
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _limitController,
+            enabled: _budgetLoaded,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'سقف ماهانه (تومان) — اختیاری',
+            ),
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) return null;
+              final amount = int.tryParse(normalizeDigits(text));
+              if (amount == null) return 'عدد معتبر وارد کنید';
+              return amount <= 0 ? 'مبلغ باید بزرگتر از صفر باشد' : null;
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('مبلغ ثابت (مثل اجاره)'),
+            value: _isFixed,
+            onChanged: _budgetLoaded
+                ? (value) => setState(() => _isFixed = value)
+                : null,
+          ),
+        ],
         const SizedBox(height: 16),
         Wrap(
           spacing: 10,

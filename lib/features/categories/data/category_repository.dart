@@ -55,8 +55,9 @@ class CategoryRepository {
       if (hasTransactions || hasRecurring) {
         throw StateError('Cannot delete a category that has transactions.');
       }
-      await (_db.delete(_db.budgets)..where((b) => b.categoryId.equals(id)))
-          .go();
+      await (_db.delete(
+        _db.budgets,
+      )..where((b) => b.categoryId.equals(id))).go();
       await (_db.delete(_db.categories)..where((c) => c.id.equals(id))).go();
     });
   }
