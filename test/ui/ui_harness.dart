@@ -1,5 +1,6 @@
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/core/theme/app_theme.dart';
+import 'package:financial_management/core/time/now_provider.dart';
 import 'package:financial_management/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:financial_management/features/budget/presentation/providers/budget_provider.dart';
 import 'package:financial_management/features/categories/presentation/providers/categories_provider.dart';
@@ -71,6 +72,7 @@ Future<void> pumpScreen(
   List<TransactionEntry>? entries,
   List<Budget> budgets = const [],
   List<Goal> goals = const [],
+  DateTime? now,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -99,6 +101,7 @@ Future<void> pumpScreen(
         ),
         budgetsProvider.overrideWith((ref) => Stream.value(budgets)),
         goalsProvider.overrideWith((ref) => Stream.value(goals)),
+        if (now != null) nowProvider.overrideWith((ref) => now),
         securityEnabledProvider.overrideWith((ref) async => false),
       ],
       child: MaterialApp(

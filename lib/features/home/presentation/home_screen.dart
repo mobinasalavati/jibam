@@ -8,11 +8,13 @@ import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_cards.dart';
 import '../../../core/widgets/wallet_art.dart';
 import '../../budget/presentation/budget_banner.dart';
+import '../../budget/presentation/budget_screen.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../transactions/presentation/entry_tile.dart';
@@ -60,6 +62,18 @@ class HomeScreen extends ConsumerWidget {
               expenseLabel: 'هزینه این ماه',
               income: dashboard.monthlySummary.totalIncome,
               expense: dashboard.monthlySummary.totalExpense,
+            ),
+            const SizedBox(height: 12),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: const IconBox(Icons.flag_outlined),
+                title: const Text('بودجه و هدف'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const BudgetScreen())),
+              ),
             ),
             SectionTitle(
               'آخرین تراکنش‌ها',
