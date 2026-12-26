@@ -14,14 +14,14 @@ void main() {
   });
 
   test(
-    'seeds 8 default expense categories and 3 default income categories',
+    'seeds 18 default expense categories and 3 default income categories',
     () async {
       final allCategories = await db.select(db.categories).get();
 
-      expect(allCategories.length, 11);
+      expect(allCategories.length, 21);
       expect(
         allCategories.where((c) => c.kind == CategoryKind.expense).length,
-        8,
+        18,
       );
       expect(
         allCategories.where((c) => c.kind == CategoryKind.income).length,

@@ -48,13 +48,11 @@ void main() {
     });
   }
 
-  testWidgets('home shows the balance, month totals and recent entries', (
+  testWidgets('home shows this month, today, the week and recent entries', (
     tester,
   ) async {
     await pumpScreen(tester, const HomeScreen());
-    expect(find.text('مانده'), findsOneWidget);
-    // 42,000,000 opening + 18,000,000 - 250,000 - 840,000.
-    expect(find.text('58,910,000'), findsOneWidget);
+    expect(find.text('خرج این ماه'), findsOneWidget);
     expect(find.text('خوراکی'), findsOneWidget);
     expect(find.text('تراکنش جدید'), findsOneWidget);
   });

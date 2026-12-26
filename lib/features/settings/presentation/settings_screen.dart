@@ -37,7 +37,6 @@ class SettingsScreen extends ConsumerWidget {
           const PageHeader(
             title: 'تنظیمات',
             subtitle: 'مدیریت مالی',
-            icon: Icons.settings_outlined,
           ),
           AppListCard(
             children: [

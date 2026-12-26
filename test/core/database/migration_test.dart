@@ -35,7 +35,35 @@ void main() {
       db.into(db.budgets).insert(BudgetsCompanion.insert(categoryId: const Value(99))),
       throwsA(anything),
     );
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
+  });
+
+  test('upgrading renames the old default categories and adds new ones', () async {
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          for (final statement in v1Schema) {
+            raw.execute(statement);
+          }
+          raw
+            ..execute("INSERT INTO categories VALUES (1, 'خوراکی', 'food', 1, 1)")
+            ..execute("INSERT INTO categories VALUES (2, 'متفرقه', 'other', 1, 1)")
+            ..execute("INSERT INTO categories VALUES (3, 'لیزر', 'other', 1, 0)")
+            ..execute('PRAGMA user_version = 1');
+        },
+      ),
+    );
+    addTearDown(db.close);
+
+    final all = await db.select(db.categories).get();
+    final expenses = [
+      for (final c in all)
+        if (c.kind == CategoryKind.expense) c.name,
+    ];
+    expect(all.firstWhere((c) => c.id == 1).name, 'خوراک و کافه');
+    expect(all.firstWhere((c) => c.id == 2).name, 'سایر');
+    expect(expenses.where((n) => n == 'لیزر'), hasLength(1));
+    expect(expenses, containsAll(['آرایشی و بهداشتی', 'آرایشگاه', 'اقساط']));
   });
 
   test('a fresh database has budgets and goals', () async {

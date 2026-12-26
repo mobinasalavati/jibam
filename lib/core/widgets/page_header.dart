@@ -8,12 +8,18 @@ class PageHeader extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
-    required this.icon,
+    this.icon,
+    this.tooltip,
+    this.onPressed,
   });
 
   final String title;
   final String subtitle;
-  final IconData icon;
+
+  /// The button beside the title; none without an icon.
+  final IconData? icon;
+  final String? tooltip;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -42,27 +48,33 @@ class PageHeader extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [Colors.white, Color(0xFFD3E7FF)],
-              ),
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: const Color(0xFFC6DDFA)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1B5386C4),
-                  blurRadius: 7,
-                  offset: Offset(0, 3),
+          if (icon != null)
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Colors.white, Color(0xFFD3E7FF)],
                 ),
-              ],
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: const Color(0xFFC6DDFA)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x1B5386C4),
+                    blurRadius: 7,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                tooltip: tooltip,
+                onPressed: onPressed,
+                icon: Icon(icon, color: AppColors.primary, size: 23),
+              ),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 23),
-          ),
         ],
       ),
     );

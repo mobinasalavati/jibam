@@ -1,11 +1,12 @@
-import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
-import '../../../core/finance/finance_calculator.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/time/now_provider.dart';
+import '../../../core/utils/currency_format.dart';
+import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
@@ -13,38 +14,102 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_cards.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import '../../telegram/data/telegram_client.dart';
+import '../../telegram/presentation/providers/telegram_provider.dart';
+import '../../telegram/presentation/telegram_screen.dart';
+import '../../transactions/presentation/entry_tile.dart';
+import '../domain/period_report.dart';
+import '../domain/report_period.dart';
 import 'providers/reports_provider.dart';
+import 'report_charts.dart';
 
-class ReportsScreen extends ConsumerWidget {
+enum ChartKind { donut, bar, line }
+
+class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final reportAsync = ref.watch(reportDataProvider);
-    final categoriesAsync = ref.watch(expenseCategoriesProvider);
-    final month = ref.watch(selectedReportMonthProvider);
+  ConsumerState<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+class _ReportsScreenState extends ConsumerState<ReportsScreen> {
+  ChartKind _chart = ChartKind.donut;
+
+  /// The touched slice or bar.
+  int? _selected;
+  bool _sending = false;
+
+  Future<void> _send() async {
+    if (_sending) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String text) =>
+        messenger.showSnackBar(SnackBar(content: Text(text)));
+
+    _sending = true;
+    try {
+      if (await ref.read(telegramStoreProvider).read() == null) {
+        await navigator.push(
+          MaterialPageRoute(builder: (_) => const TelegramScreen()),
+        );
+        return;
+      }
+      final report = ref.read(periodReportProvider).value;
+      if (report == null) return;
+      say('در حال ارسال گزارش…');
+      await ref.read(monthlySendServiceProvider).sendPeriod(
+        report.period,
+        ref.read(nowProvider),
+        withoutGold: ref.read(reportWithoutGoldProvider),
+      );
+      ref.invalidate(telegramSettingsProvider);
+      say('گزارش به تلگرام فرستاده شد');
+    } on TelegramException catch (error) {
+      say(telegramErrorText(error.kind));
+    } catch (_) {
+      say('انجام نشد؛ دوباره امتحان کنید');
+    } finally {
+      _sending = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // A change of what is shown leaves the old touch meaning nothing.
+    void forget() => setState(() => _selected = null);
+    ref.listen(reportKindProvider, (_, _) => forget());
+    ref.listen(reportDayProvider, (_, _) => forget());
+    ref.listen(reportTypeProvider, (_, _) => forget());
+    ref.listen(reportWithoutGoldProvider, (_, _) => forget());
+
+    final reportAsync = ref.watch(periodReportProvider);
+    final kind = ref.watch(reportKindProvider);
 
     return AppScaffold(
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
         children: [
-          const PageHeader(
+          PageHeader(
             title: 'گزارش',
-            subtitle: 'خلاصه ماهانه',
-            icon: Icons.pie_chart_outline,
+            subtitle: 'خلاصه و نمودار',
+            icon: kIsWeb ? Icons.send_outlined : null,
+            tooltip: 'ارسال این گزارش به تلگرام',
+            onPressed: _send,
           ),
-          _MonthSelector(
-            month: month,
-            onChanged: (value) =>
-                ref.read(selectedReportMonthProvider.notifier).state = value,
+          SegmentedButton<PeriodKind>(
+            showSelectedIcon: false,
+            segments: [
+              for (final kind in PeriodKind.values)
+                ButtonSegment(value: kind, label: Text(periodNames[kind]!)),
+            ],
+            selected: {kind},
+            onSelectionChanged: (value) =>
+                ref.read(reportKindProvider.notifier).state = value.single,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           ...reportAsync.when(
-            data: (report) => categoriesAsync.when(
-              data: (categories) => _report(report, categories),
-              loading: () => const [LoadingView()],
-              error: (error, _) => [ErrorView(error)],
-            ),
+            skipLoadingOnReload: true,
+            data: _report,
             loading: () => const [LoadingView()],
             error: (error, _) => [ErrorView(error)],
           ),
@@ -53,47 +118,282 @@ class ReportsScreen extends ConsumerWidget {
     );
   }
 
-  List<Widget> _report(ReportData report, List<Category> categories) {
-    final names = {for (final c in categories) c.id: c.name};
-    final entries = report.categoryTotals.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+  List<Widget> _report(PeriodReport report) {
+    final expense = report.type == TransactionType.expense;
+    final word = expense ? 'هزینه' : 'درآمد';
+    final withoutGold = ref.watch(reportWithoutGoldProvider);
+    final categories = {
+      for (final c
+          in ref.watch(allCategoriesProvider).value ?? const <Category>[])
+        c.id: c,
+    };
+    // A day has no run of time to draw.
+    final hasTrend = report.buckets.isNotEmpty;
+    final chart = !hasTrend && _chart == ChartKind.line
+        ? ChartKind.bar
+        : _chart;
+    final change = changePercent(report.total, report.previousTotal);
+
+    Widget entries(List<TransactionEntry> list) => AppListCard(
+      children: [
+        for (final entry in list)
+          EntryTile(
+            entry: entry,
+            categories: categories,
+            dayLabel: formatJalaliDate(entry.date),
+          ),
+      ],
+    );
 
     return [
+      _PeriodSelector(
+        period: report.period,
+        onChanged: (day) => ref.read(reportDayProvider.notifier).state = day,
+      ),
+      const SizedBox(height: 12),
       SummaryCards(
         incomeLabel: 'درآمد',
         expenseLabel: 'هزینه',
-        income: report.summary.totalIncome,
-        expense: report.summary.totalExpense,
+        income: report.income,
+        expense: report.expense,
       ),
-      const SectionTitle('دسته‌بندی هزینه‌ها'),
-      if (entries.isEmpty)
-        const AppCard(
-          padding: EdgeInsets.all(28),
+      const SizedBox(height: 10),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              change == null
+                  ? 'دوره‌ی قبل $word ثبت‌شده‌ای ندارد'
+                  : change == 0
+                  ? '$word مثل دوره‌ی قبل است'
+                  : '$word ${change.abs()}٪ ${change > 0 ? 'بیشتر' : 'کمتر'} '
+                        'از دوره‌ی قبل (${formatToman(report.previousTotal)})',
+              style: const TextStyle(fontSize: 13),
+            ),
+            if (report.period.kind != PeriodKind.day)
+              Text(
+                'میانگین روزانه: ${formatToman(report.dailyAverage)}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 10),
+      SegmentedButton<TransactionType>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: TransactionType.expense, label: Text('هزینه')),
+          ButtonSegment(value: TransactionType.income, label: Text('درآمد')),
+        ],
+        selected: {report.type},
+        onSelectionChanged: (value) =>
+            ref.read(reportTypeProvider.notifier).state = value.single,
+      ),
+      if (expense && report.hasGold)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilterChip(
+            label: const Text('بدون طلا'),
+            selected: withoutGold,
+            onSelected: (value) =>
+                ref.read(reportWithoutGoldProvider.notifier).state = value,
+          ),
+        ),
+      const SizedBox(height: 10),
+      if (report.total == 0)
+        AppCard(
+          padding: const EdgeInsets.all(28),
           child: Text(
-            'هزینه‌ای در این ماه ثبت نشده است',
+            '$word در این دوره ثبت نشده است',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textMuted),
+            style: const TextStyle(color: AppColors.textMuted),
           ),
         )
-      else
-        _CategoryBreakdown(
-          total: report.summary.totalExpense,
-          names: [for (final e in entries) names[e.key] ?? '؟'],
-          amounts: [for (final e in entries) e.value],
+      else ...[
+        SegmentedButton<ChartKind>(
+          showSelectedIcon: false,
+          segments: [
+            const ButtonSegment(value: ChartKind.donut, label: Text('دوناتی')),
+            const ButtonSegment(value: ChartKind.bar, label: Text('میله‌ای')),
+            if (hasTrend)
+              const ButtonSegment(value: ChartKind.line, label: Text('خطی')),
+          ],
+          selected: {chart},
+          onSelectionChanged: (value) => setState(() {
+            _chart = value.single;
+            _selected = null;
+          }),
         ),
+        const SizedBox(height: 10),
+        ..._chartSection(report, chart, entries),
+        const SectionTitle('دسته‌بندی'),
+        _CategoryList(report: report),
+        const SectionTitle('بزرگ‌ترین‌ها'),
+        entries(report.largest),
+      ],
+    ];
+  }
+
+  List<Widget> _chartSection(
+    PeriodReport report,
+    ChartKind chart,
+    Widget Function(List<TransactionEntry>) entries,
+  ) {
+    final byCategory = chart == ChartKind.donut || report.buckets.isEmpty;
+    final count = byCategory ? report.categories.length : report.buckets.length;
+    final selected = _selected != null && _selected! < count ? _selected : null;
+    void select(int index) => setState(() => _selected = index);
+
+    String? title;
+    var amount = 0;
+    var inside = const <TransactionEntry>[];
+    if (selected != null) {
+      if (byCategory) {
+        final category = report.categories[selected];
+        title = '${category.name} · ${category.percent}٪';
+        amount = category.amount;
+        inside = [
+          for (final t in report.entries)
+            if (t.categoryId == category.id) t,
+        ];
+      } else {
+        final total = report.buckets[selected];
+        title = total.bucket.title;
+        amount = total.amount;
+        inside = total.entries;
+      }
+    }
+
+    return [
+      AppCard(
+        padding: const EdgeInsets.fromLTRB(10, 18, 10, 12),
+        child: Column(
+          children: [
+            if (chart == ChartKind.donut)
+              DonutChart(
+                amounts: [for (final c in report.categories) c.amount],
+                total: report.total,
+                totalLabel: report.type == TransactionType.expense
+                    ? 'کل هزینه'
+                    : 'کل درآمد',
+                selected: selected,
+                onSelected: select,
+              )
+            else
+              TrendChart(
+                labels: byCategory
+                    ? [for (final c in report.categories) c.name]
+                    : [for (final b in report.buckets) b.bucket.label],
+                values: byCategory
+                    ? [for (final c in report.categories) c.amount]
+                    : [for (final b in report.buckets) b.amount],
+                line: chart == ChartKind.line,
+                selected: selected,
+                onSelected: select,
+              ),
+            const SizedBox(height: 8),
+            if (title == null)
+              const Text(
+                'برای دیدن عدد، روی نمودار بزنید',
+                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+              )
+            else ...[
+              Text(title, style: const TextStyle(fontSize: 13)),
+              AmountText(amount, fontSize: 18, alignment: Alignment.center),
+            ],
+          ],
+        ),
+      ),
+      if (inside.isNotEmpty) ...[const SizedBox(height: 8), entries(inside)],
     ];
   }
 }
 
-class _MonthSelector extends StatelessWidget {
-  const _MonthSelector({required this.month, required this.onChanged});
-  final JalaliMonth month;
-  final ValueChanged<JalaliMonth> onChanged;
+class _CategoryList extends StatelessWidget {
+  const _CategoryList({required this.report});
+  final PeriodReport report;
 
   @override
   Widget build(BuildContext context) {
-    // `دی 1405 · Dec 2026 – Jan 2027`: one calendar per line.
-    final parts = month.label.split(' · ');
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Column(
+        children: [
+          for (final (i, category) in report.categories.indexed) ...[
+            if (i > 0) const Divider(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: chartColor(i),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          category.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        Text(
+                          _detail(category, report.previousTotal),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: AmountText(
+                      category.amount,
+                      fontSize: 13,
+                      alignment: AlignmentDirectional.centerEnd,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _detail(CategoryShare category, int previousTotal) {
+    final change = changePercent(category.amount, category.previous);
+    final share = '${category.percent}٪ از کل';
+    if (previousTotal == 0) return share;
+    if (change == null) return '$share · تازه';
+    if (change == 0) return '$share · مثل قبل';
+    return '$share · ${change.abs()}٪ ${change > 0 ? 'بیشتر' : 'کمتر'}';
+  }
+}
+
+class _PeriodSelector extends StatelessWidget {
+  const _PeriodSelector({required this.period, required this.onChanged});
+  final ReportPeriod period;
+  final ValueChanged<DateTime> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
     return AppCard(
       radius: 18,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
@@ -102,22 +402,23 @@ class _MonthSelector extends StatelessWidget {
           // In right-to-left layout the first child is on the right, and
           // "back" points that way.
           IconButton(
-            tooltip: 'ماه قبل',
+            tooltip: 'دوره‌ی قبل',
             icon: const Icon(Icons.chevron_left),
-            onPressed: () => onChanged(month.previous),
+            onPressed: () => onChanged(period.previous.start),
           ),
           Expanded(
             child: Column(
               children: [
                 Text(
-                  parts.first,
+                  period.label,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
-                  parts.last,
+                  period.gregorian,
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -129,134 +430,10 @@ class _MonthSelector extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'ماه بعد',
+            tooltip: 'دوره‌ی بعد',
             icon: const Icon(Icons.chevron_right),
-            onPressed: () => onChanged(month.next),
+            onPressed: () => onChanged(period.next.start),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryBreakdown extends StatelessWidget {
-  const _CategoryBreakdown({
-    required this.total,
-    required this.names,
-    required this.amounts,
-  });
-
-  final int total;
-  final List<String> names;
-  final List<int> amounts;
-
-  Color _color(int i) => AppColors.chart[i % AppColors.chart.length];
-
-  @override
-  Widget build(BuildContext context) {
-    final percentages = calculatePercentages(amounts);
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(14, 20, 14, 8),
-      child: Column(
-        children: [
-          SizedBox(
-            height: 188,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                PieChart(
-                  PieChartData(
-                    startDegreeOffset: -90,
-                    sectionsSpace: 2,
-                    centerSpaceRadius: 62,
-                    sections: [
-                      for (var i = 0; i < amounts.length; i++)
-                        PieChartSectionData(
-                          value: amounts[i].toDouble(),
-                          color: _color(i),
-                          radius: 28,
-                          showTitle: false,
-                        ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  width: 104,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'کل هزینه',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      AmountText(
-                        total,
-                        fontSize: 16,
-                        showUnit: false,
-                        alignment: Alignment.center,
-                      ),
-                      const Text(
-                        'تومان',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          for (var i = 0; i < amounts.length; i++) ...[
-            if (i > 0) const Divider(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Row(
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: _color(i),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      names[i],
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                  Text(
-                    '${percentages[i]}%',
-                    textDirection: TextDirection.ltr,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 3,
-                    child: AmountText(
-                      amounts[i],
-                      fontSize: 13,
-                      alignment: AlignmentDirectional.centerEnd,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );

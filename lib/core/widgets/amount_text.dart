@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/currency_format.dart';
+import 'hidden_amounts.dart';
 
 /// A Toman amount on one line that shrinks rather than wraps or clips.
 /// The signed number is laid out left-to-right so the sign stays in front of
@@ -27,6 +28,7 @@ class AmountText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hidden = HiddenAmounts.of(context);
     final prefix = amount < 0 ? '-' : sign;
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -37,7 +39,7 @@ class AmountText extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         children: [
           Text(
-            '$prefix${formatNumber(amount.abs())}',
+            hidden ? HiddenAmounts.mask : '$prefix${formatNumber(amount.abs())}',
             textDirection: TextDirection.ltr,
             style: TextStyle(
               color: color,

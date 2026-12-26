@@ -97,7 +97,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -110,48 +110,86 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(budgets);
             await m.createTable(goals);
           }
+          if (from < 3) await _updateDefaultCategories();
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
         },
       );
 
-  Future<void> _seedDefaultCategories() async {
-    const expenseCategories = [
-      ('خوراکی', 'food'),
-      ('حمل‌ونقل', 'transport'),
-      ('قبض', 'bills'),
-      ('مسکن', 'housing'),
-      ('سرگرمی', 'entertainment'),
-      ('سلامت', 'health'),
-      ('خرید', 'shopping'),
-      ('متفرقه', 'other'),
-    ];
-    const incomeCategories = [
-      ('حقوق', 'salary'),
-      ('هدیه', 'gift'),
-      ('متفرقه', 'other'),
-    ];
+  static const _expenseCategories = [
+    ('خوراک و کافه', 'food'),
+    ('حمل‌ونقل', 'transport'),
+    ('خرید و لوازم', 'shopping'),
+    ('آرایشی و بهداشتی', 'cosmetics'),
+    ('لیزر', 'laser'),
+    ('آرایشگاه', 'salon'),
+    ('پزشک و درمان', 'health'),
+    ('ورزش', 'sport'),
+    ('آموزش و فرهنگ', 'education'),
+    ('اینترنت و اشتراک', 'internet'),
+    ('اقساط', 'installments'),
+    ('طلا و زیورآلات', 'gold'),
+    ('هدیه', 'gift'),
+    ('کمک و خیریه', 'charity'),
+    ('قبض', 'bills'),
+    ('مسکن', 'housing'),
+    ('سرگرمی', 'entertainment'),
+    ('سایر', 'other'),
+  ];
+  static const _incomeCategories = [
+    ('حقوق', 'salary'),
+    ('هدیه', 'gift'),
+    ('سایر', 'other'),
+  ];
 
-    for (final (name, icon) in expenseCategories) {
-      await into(categories).insert(
+  Future<void> _seedDefaultCategories() async {
+    for (final (name, icon) in _expenseCategories) {
+      await _addDefaultCategory(name, icon, CategoryKind.expense);
+    }
+    for (final (name, icon) in _incomeCategories) {
+      await _addDefaultCategory(name, icon, CategoryKind.income);
+    }
+  }
+
+  Future<void> _addDefaultCategory(String name, String icon, CategoryKind kind) =>
+      into(categories).insert(
         CategoriesCompanion.insert(
           name: name,
           icon: icon,
-          kind: CategoryKind.expense,
+          kind: kind,
           isDefault: const Value(true),
         ),
+      );
+
+  /// Brings the default categories of schema 2 up to the current list. Those
+  /// the user made or renamed are left alone.
+  Future<void> _updateDefaultCategories() async {
+    const renamed = {
+      'خوراکی': 'خوراک و کافه',
+      'سلامت': 'پزشک و درمان',
+      'خرید': 'خرید و لوازم',
+      'متفرقه': 'سایر',
+    };
+    var all = await select(categories).get();
+    if (!all.any((c) => c.isDefault)) return;
+    bool taken(String name, CategoryKind kind) =>
+        all.any((c) => c.name == name && c.kind == kind);
+
+    for (final category in all) {
+      final name = renamed[category.name];
+      if (!category.isDefault || name == null || taken(name, category.kind)) {
+        continue;
+      }
+      await (update(categories)..where((c) => c.id.equals(category.id))).write(
+        CategoriesCompanion(name: Value(name)),
       );
     }
-    for (final (name, icon) in incomeCategories) {
-      await into(categories).insert(
-        CategoriesCompanion.insert(
-          name: name,
-          icon: icon,
-          kind: CategoryKind.income,
-          isDefault: const Value(true),
-        ),
-      );
+    all = await select(categories).get();
+    for (final (name, icon) in _expenseCategories) {
+      if (!taken(name, CategoryKind.expense)) {
+        await _addDefaultCategory(name, icon, CategoryKind.expense);
+      }
     }
   }
 }

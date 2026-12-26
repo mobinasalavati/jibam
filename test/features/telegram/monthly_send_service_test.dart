@@ -4,7 +4,7 @@ import 'package:financial_management/core/calendar/jalali_month.dart';
 import 'package:financial_management/features/telegram/data/telegram_client.dart';
 import 'package:financial_management/features/telegram/data/telegram_settings_store.dart';
 import 'package:financial_management/features/telegram/domain/monthly_send_service.dart';
-import 'package:financial_management/features/telegram/domain/report_data.dart';
+import 'package:financial_management/features/reports/domain/report_period.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,9 +67,9 @@ void main() {
       client,
       store,
       () async => sampleBackup(),
-      render: ({required month, required data, until}) async => utf8.encode(
-        buildReportData(month: month, data: data, until: until).title,
-      ),
+      render: ({required period, required data, required now,
+              withoutGold = false}) async =>
+          utf8.encode('${period.label}${withoutGold ? ' بدون طلا' : ''}'),
     );
     // Connecting in Aban marks Mehr as already sent.
     await store.connect(
@@ -83,11 +83,11 @@ void main() {
     await service.sendDue(now);
 
     expect(client.sent, hasLength(3));
-    expect(client.sent[0], startsWith('گزارش آبان 1405'));
-    expect(client.sent[1], startsWith('گزارش آذر 1405'));
+    expect(client.sent[0], 'آبان 1405');
+    expect(client.sent[1], 'آذر 1405');
     expect(client.sent[2], 'file Jibam-backup-2026-12-26.json');
     final settings = (await store.read())!;
-    expect(settings.lastSummaryMonth, azar);
+    expect(settings.sentUntil, azar.endExclusive);
     expect(settings.lastFileMonth, azar);
     expect(settings.lastSuccessAt, now);
   });
@@ -107,7 +107,7 @@ void main() {
     await expectLater(service.sendDue(now), throwsA(isA<TelegramException>()));
 
     final settings = (await store.read())!;
-    expect(settings.lastSummaryMonth, const JalaliMonth(1405, 8));
+    expect(settings.sentUntil, const JalaliMonth(1405, 8).endExclusive);
     expect(settings.lastFileMonth, mehr);
   });
 
@@ -127,11 +127,30 @@ void main() {
     await service.sendNow(now);
 
     expect(client.sent, hasLength(2));
-    expect(client.sent[0], contains('(تا 1405/10/05)'));
+    expect(client.sent[0], 'دی 1405');
     final settings = (await store.read())!;
-    expect(settings.lastSummaryMonth, mehr);
+    expect(settings.sentUntil, mehr.endExclusive);
     expect(settings.lastFileMonth, mehr);
     expect(settings.lastSuccessAt, now);
+  });
+
+  test('a weekly schedule starts with the week it was chosen in', () async {
+    await store.setFrequency(PeriodKind.week, now);
+    await service.sendDue(DateTime(2027, 1, 2));
+
+    expect(client.sent.first, '1405/10/05 تا 1405/10/11');
+    expect((await store.read())!.sentUntil, DateTime(2027, 1, 2));
+  });
+
+  test('sends a chosen period without moving the schedule', () async {
+    await service.sendPeriod(
+      ReportPeriod.of(PeriodKind.year, now),
+      now,
+      withoutGold: true,
+    );
+
+    expect(client.sent, ['سال 1405 بدون طلا']);
+    expect((await store.read())!.sentUntil, mehr.endExclusive);
   });
 
   test('an unreadable token asks to connect again', () async {

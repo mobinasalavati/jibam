@@ -1,34 +1,50 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
-import '../../../../core/calendar/jalali_month.dart';
-import '../../../../core/finance/finance_calculator.dart';
+import '../../../../core/database/database.dart';
+import '../../../../core/time/now_provider.dart';
+import '../../../categories/presentation/providers/categories_provider.dart';
 import '../../../transactions/presentation/providers/transactions_provider.dart';
+import '../../domain/period_report.dart';
+import '../../domain/report_period.dart';
 
-final selectedReportMonthProvider = StateProvider<JalaliMonth>((ref) {
-  return JalaliMonth.of(DateTime.now());
-});
+final reportKindProvider = StateProvider<PeriodKind>((ref) => PeriodKind.month);
 
-class ReportData {
-  const ReportData({required this.summary, required this.categoryTotals});
-  final MonthlySummary summary;
-  final Map<int, int> categoryTotals;
-}
+/// A day inside the period shown; null follows today.
+final reportDayProvider = StateProvider<DateTime?>((ref) => null);
 
-final reportDataProvider = Provider<AsyncValue<ReportData>>((ref) {
+final reportTypeProvider = StateProvider<TransactionType>(
+  (ref) => TransactionType.expense,
+);
+
+final reportWithoutGoldProvider = StateProvider<bool>((ref) => false);
+
+final periodReportProvider = Provider<AsyncValue<PeriodReport>>((ref) {
   final transactionsAsync = ref.watch(allTransactionsProvider);
-  final selectedMonth = ref.watch(selectedReportMonthProvider);
+  final categoriesAsync = ref.watch(allCategoriesProvider);
+  final kind = ref.watch(reportKindProvider);
+  final day = ref.watch(reportDayProvider);
+  final type = ref.watch(reportTypeProvider);
+  final withoutGold = ref.watch(reportWithoutGoldProvider);
+  final now = ref.watch(nowProvider);
 
-  return transactionsAsync.whenData((transactions) {
-    return ReportData(
-      summary: calculateMonthlySummary(
-        transactions: transactions,
-        month: selectedMonth,
-      ),
-      categoryTotals: calculateCategoryTotals(
-        transactions: transactions,
-        month: selectedMonth,
-      ),
+  if (categoriesAsync.hasError) {
+    return AsyncValue.error(
+      categoriesAsync.error!,
+      categoriesAsync.stackTrace!,
     );
-  });
+  }
+  final categories = categoriesAsync.value;
+  if (categories == null) return const AsyncValue.loading();
+
+  return transactionsAsync.whenData(
+    (transactions) => buildPeriodReport(
+      period: ReportPeriod.of(kind, day ?? now),
+      now: now,
+      transactions: transactions,
+      categories: categories,
+      type: type,
+      withoutGold: withoutGold && type == TransactionType.expense,
+    ),
+  );
 });

@@ -1,9 +1,8 @@
 import 'dart:convert';
 
-import 'package:financial_management/core/calendar/jalali_month.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/backup/domain/backup_codec.dart';
-import 'package:financial_management/features/telegram/domain/report_data.dart';
+import 'package:financial_management/features/reports/domain/report_period.dart';
 import 'package:financial_management/features/telegram/domain/report_pdf.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,32 +47,27 @@ void main() {
     ],
     recurring: const [],
   );
-  const dey = JalaliMonth(1405, 10);
+  final now = DateTime(2027, 3, 1);
+  final dey = ReportPeriod.of(PeriodKind.month, DateTime(2026, 12, 23));
 
-  test('summarises a month, largest category first', () {
-    final report = buildReportData(month: dey, data: data);
+  ReportDocument document(ReportPeriod period, BackupData from, {DateTime? at}) =>
+      ReportDocument(period: period, data: from, now: at ?? now);
 
-    expect(report.title, 'گزارش دی 1405');
-    expect((report.income, report.expense, report.balance), (5000, 1500, 4500));
-    expect(
-      [for (final c in report.categories) (c.name, c.amount, c.percent)],
-      [('مسکن', 1200, 80), ('خوراکی', 300, 20)],
-    );
-    expect([for (final e in report.expenses) e.amount], [300, 1200]);
+  test('holds the period, its totals and every entry', () {
+    final report = document(dey, data);
+
+    expect((report.title, report.subtitle), ('گزارش دی 1405', ''));
+    expect((report.report.income, report.report.expense), (5000, 1500));
+    expect([for (final e in report.entries) e.amount], [5000, 300, 1200]);
   });
 
-  test('a month to date stops at the given moment', () {
-    final report = buildReportData(
-      month: dey,
-      data: data,
-      until: DateTime(2026, 12, 26),
-    );
+  test('a running period says how far it goes', () {
+    final report = document(dey, data, at: DateTime(2026, 12, 26));
 
-    expect(report.title, 'گزارش دی 1405 (تا 1405/10/05)');
-    expect((report.expense, report.balance), (300, 5700));
+    expect(report.subtitle, 'تا 1405/10/05');
   });
 
-  test('a long month runs over several pages', () async {
+  test('a long period runs over several pages', () async {
     final many = BackupData(
       accounts: data.accounts,
       categories: data.categories,
@@ -84,18 +78,14 @@ void main() {
       recurring: const [],
     );
 
-    expect(
-      drawReport(buildReportData(month: dey, data: many)).length,
-      greaterThan(2),
-    );
-    final bytes = await buildReportPdf(month: dey, data: data);
+    expect(drawReport(document(dey, many)).length, greaterThan(2));
+    final bytes = await buildReportPdf(period: dey, data: data, now: now);
     expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
   });
 
-  test('an empty month is still reported', () async {
-    final report = buildReportData(month: const JalaliMonth(1405, 1), data: data);
+  test('an empty period is still reported', () {
+    final empty = ReportPeriod.of(PeriodKind.year, DateTime(2020));
 
-    expect(report.expense, 0);
-    expect(drawReport(report), hasLength(1));
+    expect(drawReport(document(empty, data)), hasLength(1));
   });
 }

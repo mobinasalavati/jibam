@@ -34,7 +34,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).first, amount);
       await tester.tap(find.byType(DropdownButtonFormField<int>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('خوراکی').last);
+      await tester.tap(find.text('خوراک و کافه').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('ذخیره'));
       await tester.pumpAndSettle();

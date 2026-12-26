@@ -3,21 +3,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
+import '../../../core/time/now_provider.dart';
+import '../../../core/calendar/jalali_month.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/hidden_amounts.dart';
 import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
-import '../../../core/widgets/summary_cards.dart';
 import '../../../core/widgets/wallet_art.dart';
 import '../../budget/presentation/budget_banner.dart';
 import '../../budget/presentation/budget_screen.dart';
+import '../../budget/domain/budget_status.dart';
+import '../../budget/presentation/providers/budget_provider.dart';
+import '../../reports/domain/period_report.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../transactions/presentation/entry_tile.dart';
+import '../../transactions/presentation/providers/transactions_provider.dart';
 import '../../transactions/presentation/transaction_form_screen.dart';
+import 'providers/hide_amounts_provider.dart';
 import 'providers/home_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -32,6 +40,7 @@ class HomeScreen extends ConsumerWidget {
     final categories =
         ref.watch(allCategoriesProvider).value ?? const <Category>[];
     final categoryById = {for (final c in categories) c.id: c};
+    final hidden = ref.watch(hideAmountsProvider);
 
     return AppScaffold(
       floatingActionButton: GradientButton(
@@ -42,26 +51,35 @@ class HomeScreen extends ConsumerWidget {
           MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
         ),
       ),
-      body: dashboardAsync.when(
+      body: HiddenAmounts(
+        hidden: hidden,
+        child: dashboardAsync.when(
         // A reload (new data, or coming back) must not throw the list away.
         skipLoadingOnReload: true,
         data: (dashboard) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
           children: [
-            const PageHeader(
+            PageHeader(
               title: 'خانه',
               subtitle: 'مدیریت مالی',
-              icon: Icons.account_balance_wallet_outlined,
+              icon: hidden
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              tooltip: hidden ? 'نمایش مبلغ‌ها' : 'پنهان کردن مبلغ‌ها',
+              onPressed: ref.read(hideAmountsProvider.notifier).toggle,
             ),
-            const BudgetBanner(),
-            _BalanceCard(balance: dashboard.totalBalance),
+            // Its messages spell out amounts.
+            if (!hidden) const BudgetBanner(),
+            _MonthCard(report: dashboard.month),
             const SizedBox(height: 12),
-            SummaryCards(
-              incomeLabel: 'درآمد این ماه',
-              expenseLabel: 'هزینه این ماه',
-              income: dashboard.monthlySummary.totalIncome,
-              expense: dashboard.monthlySummary.totalExpense,
+            Row(
+              children: [
+                Expanded(child: _SpendCard('خرج امروز', dashboard.today)),
+                const SizedBox(width: 10),
+                Expanded(child: _SpendCard('خرج این هفته', dashboard.week)),
+              ],
             ),
+            if (!hidden) const _LimitsLeft(),
             const SizedBox(height: 12),
             AppCard(
               padding: EdgeInsets.zero,
@@ -103,14 +121,15 @@ class HomeScreen extends ConsumerWidget {
         ),
         loading: () => const LoadingView(),
         error: (error, _) => ErrorView(error),
+        ),
       ),
     );
   }
 }
 
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balance});
-  final int balance;
+class _MonthCard extends StatelessWidget {
+  const _MonthCard({required this.report});
+  final PeriodReport report;
 
   @override
   Widget build(BuildContext context) {
@@ -140,30 +159,23 @@ class _BalanceCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'مانده',
+                    'خرج این ماه',
                     style: TextStyle(color: soft, fontSize: 13),
                   ),
                   const SizedBox(height: 36),
-                  AmountText(balance, color: Colors.white, fontSize: 30),
+                  AmountText(report.expense, color: Colors.white, fontSize: 30),
                   const SizedBox(height: 10),
                   const Divider(color: Color(0x40FFFFFF)),
                   const SizedBox(height: 10),
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.account_balance_wallet_outlined,
-                        size: 16,
-                        color: soft,
-                      ),
-                      SizedBox(width: 7),
-                      Flexible(
-                        child: Text(
-                          'درآمد منهای هزینه',
-                          style: TextStyle(color: soft, fontSize: 12),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    _comparison(context),
+                    style: const TextStyle(color: soft, fontSize: 12),
                   ),
+                  if (report.income > 0)
+                    Text(
+                      'درآمد این ماه: ${_amount(context, report.income)}',
+                      style: const TextStyle(color: soft, fontSize: 12),
+                    ),
                 ],
               ),
             ),
@@ -172,6 +184,79 @@ class _BalanceCard extends StatelessWidget {
       ),
     );
   }
+
+  String _amount(BuildContext context, int value) =>
+      HiddenAmounts.of(context) ? HiddenAmounts.mask : formatToman(value);
+
+  String _comparison(BuildContext context) {
+    final change = changePercent(report.expense, report.previousTotal);
+    if (change == null) return 'ماه قبل تا این روز خرجی ثبت نشده';
+    if (change == 0) return 'مثل ماه قبل تا همین روز';
+    return '${change.abs()}٪ ${change > 0 ? 'بیشتر' : 'کمتر'} '
+        'از ماه قبل تا همین روز';
+  }
+}
+
+/// What is left of each monthly limit not yet passed.
+class _LimitsLeft extends ConsumerWidget {
+  const _LimitsLeft();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final names = {
+      for (final c
+          in ref.watch(allCategoriesProvider).value ?? const <Category>[])
+        c.id: c.name,
+    };
+    final left = budgetStatuses(
+      budgets: ref.watch(budgetsProvider).value ?? const [],
+      transactions: ref.watch(allTransactionsProvider).value ?? const [],
+      month: JalaliMonth.of(ref.watch(nowProvider)),
+    ).where((s) => s.spent <= s.limit && names[s.categoryId] != null);
+    if (left.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final status in left)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text(
+                  'از سقف ${names[status.categoryId]}: '
+                  '${formatToman(status.limit - status.spent)} مانده',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SpendCard extends StatelessWidget {
+  const _SpendCard(this.label, this.amount);
+  final String label;
+  final int amount;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    radius: 18,
+    padding: const EdgeInsets.all(12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+        ),
+        AmountText(amount, color: AppColors.expense, fontSize: 17),
+      ],
+    ),
+  );
 }
 
 class _RingsPainter extends CustomPainter {

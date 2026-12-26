@@ -7,10 +7,13 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../core/calendar/jalali_month.dart';
+import '../../../core/database/database.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../backup/domain/backup_codec.dart';
-import 'report_data.dart';
+import '../../budget/domain/budget_status.dart';
+import '../../reports/domain/period_report.dart';
+import '../../reports/domain/report_period.dart';
 
 /// Pages are drawn as pictures: Flutter shapes Persian text correctly, which
 /// PDF libraries do not reliably do. An A4 page at about 120 dpi.
@@ -103,84 +106,311 @@ class _Pages {
   );
 }
 
+/// Everything the file says: the expenses of the period, its income, and how
+/// limits and goals stand.
+class ReportDocument {
+  ReportDocument({
+    required ReportPeriod period,
+    required this.data,
+    required DateTime now,
+    bool withoutGold = false,
+  }) : running = period.contains(now),
+       report = buildPeriodReport(
+         period: period,
+         now: now,
+         transactions: data.transactions,
+         categories: data.categories,
+         withoutGold: withoutGold,
+       ),
+       title =
+           'گزارش ${period.kind == PeriodKind.day ? 'روز' : ''}'
+                   '${period.kind == PeriodKind.week ? 'هفته‌ی' : ''} '
+                   '${period.label}'
+               .replaceAll('  ', ' '),
+       subtitle = [
+         if (period.contains(now)) 'تا ${formatJalaliDate(now)}',
+         if (withoutGold) 'بدون طلا',
+       ].join(' · ');
+
+  final BackupData data;
+  final PeriodReport report;
+  final bool running;
+  final String title;
+  final String subtitle;
+
+  late final Map<int, String> names = {
+    for (final c in data.categories) c.id: c.name,
+  };
+
+  /// Every entry of the period that the report counts, oldest first.
+  late final List<TransactionEntry> entries = () {
+    final gold = {
+      if (subtitle.contains('بدون طلا'))
+        for (final c in data.categories)
+          if (c.icon == goldIcon) c.id,
+    };
+    return [
+      for (final t in data.transactions)
+        if (report.period.contains(t.date) &&
+            t.type != TransactionType.transfer &&
+            !gold.contains(t.categoryId))
+          t,
+    ]..sort((a, b) => a.date.compareTo(b.date));
+  }();
+
+  /// Limits are monthly, so they are told for a month only.
+  late final List<BudgetStatus> limits = report.period.kind != PeriodKind.month
+      ? const []
+      : budgetStatuses(
+          budgets: data.budgets,
+          transactions: data.transactions,
+          month: JalaliMonth.of(report.period.start),
+        );
+}
+
 /// The pages of the report, drawn but not yet turned into pixels.
-List<ui.Picture> drawReport(ReportData report) {
+List<ui.Picture> drawReport(ReportDocument document) {
   final pages = _Pages();
   const right = _width - _margin;
+  final report = document.report;
 
-  pages.text(report.title, right: right, size: 40, bold: true);
-  pages.y += 90;
-  for (final (label, amount) in [
-    ('درآمد', report.income),
-    ('هزینه', report.expense),
-    (report.balanceLabel, report.balance),
-  ]) {
-    pages.text(label, right: right, color: _muted);
-    pages.text(formatToman(amount), right: right - 320, bold: true);
-    pages.y += 46;
+  void heading(String text, {double room = 140}) {
+    pages.y += 24;
+    pages.ensure(room);
+    pages.text(text, right: right, size: 30, bold: true);
+    pages.y += 62;
   }
-  pages.y += 16;
+
+  void line(String label, String value, {Color color = _ink}) {
+    pages.ensure(44);
+    pages.text(label, right: right, color: _muted, maxWidth: 420);
+    pages.text(value, right: right - 440, bold: true, color: color);
+    pages.y += 44;
+  }
+
+  pages.text(document.title, right: right, size: 40, bold: true);
+  pages.y += 60;
+  if (document.subtitle.isNotEmpty) {
+    pages.text(document.subtitle, right: right, color: _muted, size: 20);
+  }
+  pages.y += 40;
+
+  line('درآمد', formatToman(report.income));
+  line('هزینه', formatToman(report.expense));
+  line('میانگین هزینه‌ی روزانه', formatToman(report.dailyAverage));
+  final change = changePercent(report.expense, report.previousTotal);
+  line(
+    'هزینه‌ی دوره‌ی قبل',
+    change == null
+        ? 'ثبت نشده'
+        : '${formatToman(report.previousTotal)} '
+              '(${change.abs()}٪ ${change < 0 ? 'کمتر' : 'بیشتر'} شده)',
+  );
   pages.rule();
-  pages.y += 30;
 
   if (report.categories.isEmpty) {
-    pages.text('در این ماه هزینه‌ای ثبت نشده است.', right: right);
-    pages.finish();
-    return pages.pictures;
+    pages.y += 30;
+    pages.text('در این دوره هزینه‌ای ثبت نشده است.', right: right);
+  } else {
+    heading('سهم هر دسته', room: 500);
+    _donut(pages, report);
+    for (var i = 0; i < report.categories.length; i++) {
+      final category = report.categories[i];
+      pages.ensure(46);
+      pages.canvas.drawRRect(
+        RRect.fromLTRBR(
+          right - 22,
+          pages.y + 9,
+          right,
+          pages.y + 31,
+          const Radius.circular(5),
+        ),
+        Paint()..color = _colour(i),
+      );
+      pages.text(category.name, right: right - 36, maxWidth: 320);
+      pages.text(formatToman(category.amount), right: 500);
+      final moved = changePercent(category.amount, category.previous);
+      pages.text(
+        '${category.percent}٪',
+        right: 220,
+        color: _muted,
+      );
+      pages.text(
+        report.previousTotal == 0
+            ? ''
+            : moved == null
+            ? 'تازه'
+            : '${moved < 0 ? '↓' : '↑'} ${moved.abs()}٪',
+        right: _margin + 80,
+        color: _muted,
+        size: 20,
+      );
+      pages.y += 46;
+    }
+
+    heading('مقایسه‌ی دسته‌ها', room: 420);
+    _bars(pages, [for (final c in report.categories) c.name], [
+      for (final c in report.categories) c.amount,
+    ]);
+
+    if (report.buckets.isNotEmpty) {
+      heading('روند هزینه', room: 420);
+      _trend(pages, [for (final b in report.buckets) b.bucket.label], [
+        for (final b in report.buckets) b.amount,
+      ]);
+    }
+
+    heading('بزرگ‌ترین خرج‌ها');
+    for (final t in report.largest) {
+      line(
+        '${formatJalaliDate(t.date)}  ${document.names[t.categoryId] ?? ''}'
+        '${t.note.isEmpty ? '' : ' · ${t.note}'}',
+        formatToman(t.amount),
+      );
+    }
   }
 
-  pages.text('هزینه به تفکیک دسته', right: right, size: 30, bold: true);
-  pages.y += 64;
-  _donut(pages, report);
-
-  const percentRight = _margin + 110;
-  for (var i = 0; i < report.categories.length; i++) {
-    final category = report.categories[i];
-    pages.ensure(46);
-    pages.canvas.drawRRect(
-      RRect.fromLTRBR(
-        right - 22,
-        pages.y + 9,
-        right,
-        pages.y + 31,
-        const Radius.circular(5),
-      ),
-      Paint()..color = _colour(i),
-    );
-    pages.text(category.name, right: right - 36, maxWidth: 400);
-    pages.text(formatToman(category.amount), right: 430);
-    pages.text('${category.percent}٪', right: percentRight, color: _muted);
-    pages.y += 46;
+  if (document.limits.isNotEmpty) {
+    heading('سقف دسته‌ها');
+    for (final status in document.limits) {
+      final left = status.limit - status.spent;
+      line(
+        '${document.names[status.categoryId] ?? ''}'
+        ' (سقف ${formatNumber(status.limit)})',
+        left < 0
+            ? '${formatToman(-left)} بیشتر از سقف'
+            : '${formatToman(left)} مانده',
+        color: left < 0 ? const Color(0xFFB34D58) : _ink,
+      );
+    }
   }
 
-  void header() {
-    pages.text('تاریخ', right: right, color: _muted, size: 20);
-    pages.text('دسته', right: right - 170, color: _muted, size: 20);
-    pages.text('یادداشت', right: right - 370, color: _muted, size: 20);
-    pages.text('مبلغ', right: 280, color: _muted, size: 20);
-    pages.y += 38;
-    pages.rule();
-    pages.y += 8;
+  if (document.data.goals.isNotEmpty) {
+    heading('هدف‌ها');
+    for (final goal in document.data.goals) {
+      line(
+        goal.name,
+        '${formatNumber(goal.savedAmount)} از '
+        '${formatToman(goal.targetAmount)}',
+      );
+    }
   }
 
-  pages.y += 30;
-  pages.ensure(160);
-  pages.text('فهرست هزینه‌ها', right: right, size: 30, bold: true);
-  pages.y += 60;
-  header();
-  for (final expense in report.expenses) {
-    if (pages.ensure(40)) header();
-    pages.text(formatJalaliDate(expense.date), right: right, size: 20);
-    pages.text(expense.category, right: right - 170, size: 20, maxWidth: 180);
-    pages.text(expense.note, right: right - 370, size: 20, maxWidth: 290);
-    pages.text(formatToman(expense.amount), right: 280, size: 20);
-    pages.y += 40;
+  if (document.entries.isNotEmpty) {
+    void columns() {
+      pages.text('تاریخ', right: right, color: _muted, size: 20);
+      pages.text('دسته', right: right - 170, color: _muted, size: 20);
+      pages.text('یادداشت', right: right - 390, color: _muted, size: 20);
+      pages.text('مبلغ', right: 280, color: _muted, size: 20);
+      pages.y += 38;
+      pages.rule();
+      pages.y += 8;
+    }
+
+    heading('همه‌ی تراکنش‌ها', room: 220);
+    columns();
+    for (final t in document.entries) {
+      if (pages.ensure(40)) columns();
+      final income = t.type == TransactionType.income;
+      pages.text(formatJalaliDate(t.date), right: right, size: 20);
+      pages.text(
+        '${document.names[t.categoryId] ?? ''}${income ? ' (درآمد)' : ''}',
+        right: right - 170,
+        size: 20,
+        maxWidth: 210,
+      );
+      pages.text(t.note, right: right - 390, size: 20, maxWidth: 270);
+      pages.text(formatToman(t.amount), right: 280, size: 20);
+      pages.y += 40;
+    }
   }
   pages.finish();
   return pages.pictures;
 }
 
-void _donut(_Pages pages, ReportData report) {
+/// Horizontal bars, one per name, the longest filling the room there is.
+void _bars(_Pages pages, List<String> names, List<int> amounts) {
+  const barRight = _width - _margin - 260;
+  const longest = barRight - _margin - 200;
+  final top = amounts.fold<int>(1, math.max);
+  for (var i = 0; i < names.length; i++) {
+    pages.ensure(44);
+    pages.text(names[i], right: _width - _margin, size: 20, maxWidth: 250);
+    final length = math.max(4.0, longest * amounts[i] / top);
+    pages.canvas.drawRRect(
+      RRect.fromLTRBR(
+        barRight - length,
+        pages.y + 6,
+        barRight,
+        pages.y + 30,
+        const Radius.circular(5),
+      ),
+      Paint()..color = _colour(i),
+    );
+    pages.text(
+      formatNumber(amounts[i]),
+      right: barRight - length - 12,
+      size: 18,
+      color: _muted,
+      maxWidth: 190,
+    );
+    pages.y += 44;
+  }
+}
+
+/// A line over time, the first value on the right.
+void _trend(_Pages pages, List<String> labels, List<int> amounts) {
+  const height = 300.0;
+  const left = _margin;
+  const right = _width - _margin - 140;
+  final top = amounts.fold<int>(1, math.max);
+  final base = pages.y + height;
+  final step = amounts.length < 2 ? 0.0 : (right - left) / (amounts.length - 1);
+  Offset at(int i) =>
+      Offset(right - step * i, base - height * amounts[i] / top);
+
+  final grid = Paint()
+    ..color = _line
+    ..strokeWidth = 2;
+  for (final share in const [0, 0.5, 1]) {
+    final y = base - height * share;
+    pages.canvas.drawLine(Offset(left, y), Offset(right, y), grid);
+    pages.text(
+      formatNumber((top * share).round()),
+      right: _width - _margin,
+      top: y - 16,
+      size: 18,
+      color: _muted,
+      maxWidth: 130,
+    );
+  }
+  final path = Path()..moveTo(at(0).dx, at(0).dy);
+  for (var i = 1; i < amounts.length; i++) {
+    path.lineTo(at(i).dx, at(i).dy);
+  }
+  final stroke = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 4
+    ..color = _slices.first;
+  pages.canvas.drawPath(path, stroke);
+  final every = (amounts.length / 12).ceil().clamp(1, 7);
+  for (var i = 0; i < amounts.length; i++) {
+    pages.canvas.drawCircle(at(i), 5, Paint()..color = _slices.first);
+    if (i % every == 0) {
+      pages.text(
+        labels[i],
+        right: at(i).dx,
+        top: base + 8,
+        size: 18,
+        color: _muted,
+        centred: true,
+      );
+    }
+  }
+  pages.y += height + 56;
+}
+
+void _donut(_Pages pages, PeriodReport report) {
   const radius = 170.0;
   final centre = Offset(_width / 2, pages.y + radius);
   final ring = Rect.fromCircle(center: centre, radius: radius - 35);
@@ -219,14 +449,20 @@ void _donut(_Pages pages, ReportData report) {
   pages.y += 2 * radius + 36;
 }
 
-/// The report of [month] as a PDF file.
+/// The report of [period] as a PDF file.
 Future<Uint8List> buildReportPdf({
-  required JalaliMonth month,
+  required ReportPeriod period,
   required BackupData data,
-  DateTime? until,
+  required DateTime now,
+  bool withoutGold = false,
 }) async {
   final document = pw.Document();
-  final report = buildReportData(month: month, data: data, until: until);
+  final report = ReportDocument(
+    period: period,
+    data: data,
+    now: now,
+    withoutGold: withoutGold,
+  );
   for (final picture in drawReport(report)) {
     final image = await picture.toImage(_width.toInt(), _height.toInt());
     final pixels = await image.toByteData();

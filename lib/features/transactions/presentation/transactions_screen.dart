@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
+import '../../../core/utils/digit_normalizer.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
@@ -12,13 +13,33 @@ import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import '../../import/domain/entry_import.dart' show foldName;
 import '../data/transaction_repository.dart';
 import 'entry_tile.dart';
 import 'providers/transactions_provider.dart';
 import 'transaction_form_screen.dart';
 
-class TransactionsScreen extends ConsumerWidget {
+class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
+
+  @override
+  ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
+}
+
+class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
+  /// Null while the search field is closed.
+  String? _query;
+
+  /// Matches the category, the note or the amount.
+  bool _matches(TransactionEntry entry, Map<int, Category> categories) {
+    final query = foldName(normalizeDigits(_query ?? '')).replaceAll(',', '');
+    if (query.isEmpty) return true;
+    return [
+      categories[entry.categoryId]?.name ?? '',
+      entry.note,
+      '${entry.amount}',
+    ].any((text) => foldName(normalizeDigits(text)).contains(query));
+  }
 
   /// [entries] arrive newest first, so each day is one consecutive run.
   List<List<TransactionEntry>> _groupByDay(List<TransactionEntry> entries) {
@@ -35,7 +56,7 @@ class TransactionsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final transactionsAsync = ref.watch(filteredTransactionsProvider);
     final categoriesAsync = ref.watch(allCategoriesProvider);
     final filter = ref.watch(transactionFilterProvider);
@@ -58,21 +79,39 @@ class TransactionsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Column(
               children: [
-                const PageHeader(
+                PageHeader(
                   title: 'تراکنش‌ها',
                   subtitle: 'مدیریت مالی',
-                  icon: Icons.receipt_long_outlined,
+                  icon: _query == null ? Icons.search : Icons.close,
+                  tooltip: _query == null ? 'جستجو' : 'بستن جستجو',
+                  onPressed: () =>
+                      setState(() => _query = _query == null ? '' : null),
                 ),
+                if (_query != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: TextField(
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        labelText: 'جستجو در دسته، یادداشت یا مبلغ',
+                      ),
+                      onChanged: (value) => setState(() => _query = value),
+                    ),
+                  ),
                 _DateRangeRow(filter: filter),
               ],
             ),
           ),
           Expanded(
             child: transactionsAsync.when(
-              data: (transactions) {
+              data: (all) {
+                final transactions = [
+                  for (final entry in all)
+                    if (_matches(entry, categories)) entry,
+                ];
                 if (transactions.isEmpty) {
-                  return const EmptyState(
-                    'تراکنشی ثبت نشده است',
+                  return EmptyState(
+                    all.isEmpty ? 'تراکنشی ثبت نشده است' : 'چیزی پیدا نشد',
                     icon: Icons.receipt_long_outlined,
                   );
                 }

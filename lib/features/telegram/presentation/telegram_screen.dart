@@ -8,6 +8,7 @@ import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../reports/domain/report_period.dart';
 import '../data/telegram_client.dart';
 import '../data/telegram_settings_store.dart';
 import 'providers/telegram_provider.dart';
@@ -107,9 +108,29 @@ class _TelegramScreenState extends ConsumerState<TelegramScreen> {
       textAlign: TextAlign.center,
     ),
     const SizedBox(height: 8),
+    const Text('گزارش خودکار'),
+    const SizedBox(height: 6),
+    SegmentedButton<PeriodKind>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: PeriodKind.week, label: Text('هفتگی')),
+        ButtonSegment(value: PeriodKind.month, label: Text('ماهانه')),
+        ButtonSegment(value: PeriodKind.season, label: Text('فصلی')),
+        ButtonSegment(value: PeriodKind.year, label: Text('سالانه')),
+      ],
+      selected: {settings.frequency},
+      onSelectionChanged: (value) => _run(() async {
+        await ref
+            .read(telegramStoreProvider)
+            .setFrequency(value.single, DateTime.now());
+        ref.invalidate(telegramSettingsProvider);
+        return null;
+      }),
+    ),
+    const SizedBox(height: 8),
     const Text(
-      'هر ماه، در اولین باز کردن برنامه، گزارش PDF ماه قبل و فایل کامل '
-      'پشتیبان (رمزگذاری‌نشده) فرستاده می‌شود.',
+      'گزارش PDF هر دوره، اولین باری که بعد از پایانش برنامه را باز کنید '
+      'فرستاده می‌شود. فایل کامل پشتیبان (رمزگذاری‌نشده) ماهی یک بار.',
       textAlign: TextAlign.center,
       style: TextStyle(fontSize: 12, color: AppColors.textMuted),
     ),

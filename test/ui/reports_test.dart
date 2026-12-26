@@ -1,0 +1,82 @@
+import 'package:financial_management/core/database/database.dart';
+import 'package:financial_management/features/home/presentation/home_screen.dart';
+import 'package:financial_management/features/reports/presentation/report_charts.dart';
+import 'package:financial_management/features/reports/presentation/reports_screen.dart';
+import 'package:financial_management/features/transactions/presentation/transactions_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'ui_harness.dart';
+
+void main() {
+  testWidgets('a report can be shown per period and chart', (tester) async {
+    await pumpScreen(
+      tester,
+      const ReportsScreen(),
+      size: const Size(360, 1600),
+    );
+    expect(find.byType(DonutChart), findsOneWidget);
+
+    for (final period in ['هفته', 'فصل', 'سال', 'ماه']) {
+      await tester.tap(find.text(period));
+      await tester.pumpAndSettle();
+      for (final chart in ['میله‌ای', 'خطی', 'دوناتی']) {
+        await tester.tap(find.text(chart));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$period $chart');
+      }
+    }
+
+    // A day has no line to draw.
+    await tester.tap(find.text('روز'));
+    await tester.pumpAndSettle();
+    expect(find.text('خطی'), findsNothing);
+    await tester.tap(find.text('میله‌ای'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TrendChart), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('touching the donut shows the amount and its entries', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const ReportsScreen(),
+      size: const Size(360, 1600),
+      entries: [entry(1, 250000, TransactionType.expense, categoryId: 1)],
+    );
+    expect(find.text('خوراکی · 100٪'), findsNothing);
+
+    // On the ring, above the middle of the chart.
+    final centre = tester.getCenter(find.byType(DonutChart));
+    await tester.tapAt(centre + const Offset(0, -76));
+    await tester.pumpAndSettle();
+
+    expect(find.text('خوراکی · 100٪'), findsOneWidget);
+  });
+
+  testWidgets('the home button hides the amounts', (tester) async {
+    await pumpScreen(tester, const HomeScreen());
+    expect(find.text('250,000'), findsWidgets);
+
+    await tester.tap(find.byTooltip('پنهان کردن مبلغ‌ها'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('250,000'), findsNothing);
+    expect(find.text('-250,000'), findsNothing);
+    expect(find.text('••••••'), findsWidgets);
+  });
+
+  testWidgets('transactions can be searched', (tester) async {
+    await pumpScreen(tester, const TransactionsScreen());
+    await tester.tap(find.byTooltip('جستجو'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'کافه');
+    await tester.pumpAndSettle();
+
+    expect(find.text('-250,000'), findsOneWidget);
+    expect(find.text('-840,000'), findsNothing);
+  });
+}

@@ -10,6 +10,15 @@ const categoryIconMap = <String, IconData>{
   'shopping': Icons.shopping_bag,
   'salary': Icons.attach_money,
   'gift': Icons.card_giftcard,
+  'cosmetics': Icons.brush,
+  'laser': Icons.flare,
+  'salon': Icons.content_cut,
+  'sport': Icons.fitness_center,
+  'education': Icons.school,
+  'internet': Icons.wifi,
+  'installments': Icons.credit_card,
+  'gold': Icons.diamond,
+  'charity': Icons.volunteer_activism,
   'other': Icons.category,
 };
 

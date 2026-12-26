@@ -76,7 +76,7 @@ void main() {
     final previous = JalaliMonth.of(DateTime.now()).previous;
     expect(settings.token, '12:ab');
     expect(settings.chatId, 7);
-    expect(settings.lastSummaryMonth, previous);
+    expect(settings.sentUntil, previous.endExclusive);
     expect(settings.lastFileMonth, previous);
     expect(find.textContaining('سارا'), findsOneWidget);
   });
