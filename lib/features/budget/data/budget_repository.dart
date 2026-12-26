@@ -8,6 +8,8 @@ class BudgetRepository {
 
   Stream<List<Budget>> watchAll() => _db.select(_db.budgets).watch();
 
+  Future<List<Budget>> getAll() => _db.select(_db.budgets).get();
+
   /// Sets or replaces the budget of a category. With neither a limit nor the
   /// fixed flag there is nothing to keep, so the row is removed.
   Future<void> save(
@@ -19,9 +21,9 @@ class BudgetRepository {
       throw ArgumentError.value(monthlyLimit, 'monthlyLimit');
     }
     if (monthlyLimit == null && !isFixed) {
-      await (_db.delete(_db.budgets)
-            ..where((b) => b.categoryId.equals(categoryId)))
-          .go();
+      await (_db.delete(
+        _db.budgets,
+      )..where((b) => b.categoryId.equals(categoryId))).go();
       return;
     }
     await _db

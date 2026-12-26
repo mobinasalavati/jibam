@@ -14,6 +14,8 @@ class CategoryRepository {
 
   Stream<List<Category>> watchAll() => _db.select(_db.categories).watch();
 
+  Future<List<Category>> getAll() => _db.select(_db.categories).get();
+
   Future<int> add({
     required String name,
     required String icon,

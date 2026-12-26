@@ -69,10 +69,7 @@ LimitSuggestion suggestLimits({
   final expense = averages.values.fold(0, (sum, v) => sum + v);
 
   if (income == 0) {
-    return LimitSuggestion(
-      status: SuggestionStatus.noIncome,
-      limits: averages,
-    );
+    return LimitSuggestion(status: SuggestionStatus.noIncome, limits: averages);
   }
   final exceeds = expense > income;
   final active = [

@@ -11,6 +11,8 @@ class GoalRepository {
     _db.goals,
   )..orderBy([(g) => OrderingTerm.asc(g.targetDate)])).watch();
 
+  Future<List<Goal>> getAll() => _db.select(_db.goals).get();
+
   Future<int> add({
     required String name,
     required int targetAmount,

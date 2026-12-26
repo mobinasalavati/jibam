@@ -12,6 +12,7 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_cards.dart';
 import '../../../core/widgets/wallet_art.dart';
+import '../../budget/presentation/budget_banner.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../transactions/presentation/entry_tile.dart';
@@ -51,6 +52,7 @@ class HomeScreen extends ConsumerWidget {
               subtitle: 'مدیریت مالی',
               icon: Icons.account_balance_wallet_outlined,
             ),
+            const BudgetBanner(),
             _BalanceCard(balance: dashboard.totalBalance),
             const SizedBox(height: 12),
             SummaryCards(

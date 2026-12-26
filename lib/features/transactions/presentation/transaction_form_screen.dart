@@ -2,12 +2,18 @@ import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
+import '../../../core/time/now_provider.dart';
 import '../../../core/utils/digit_normalizer.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
+import '../../budget/domain/budget_messages.dart';
+import '../../budget/domain/budget_status.dart';
+import '../../budget/domain/goal_math.dart';
+import '../../budget/presentation/providers/budget_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/transactions_provider.dart';
 
@@ -94,7 +100,59 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         toAccountId: _type == TransactionType.transfer ? _toAccountId : null,
       );
     }
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    final warning = await _budgetWarning();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    if (warning != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(warning), duration: const Duration(seconds: 6)),
+      );
+    }
+  }
+
+  /// What the saved expense did to its category's limit. The entry is already
+  /// saved, so a failure here must not keep the form open.
+  Future<String?> _budgetWarning() async {
+    if (_type != TransactionType.expense) return null;
+    try {
+      final budgets = await ref.read(budgetRepositoryProvider).getAll();
+      final transactions = await ref
+          .read(transactionRepositoryProvider)
+          .getAll();
+      final goals = await ref.read(goalRepositoryProvider).getAll();
+      final categories = await ref.read(categoryRepositoryProvider).getAll();
+      final month = JalaliMonth.of(_date);
+      final statuses = budgetStatuses(
+        budgets: budgets,
+        transactions: transactions,
+        month: month,
+      );
+      final status = statuses
+          .where((s) => s.categoryId == _categoryId)
+          .firstOrNull;
+      if (status == null) return null;
+      final message = categoryMessage(
+        status,
+        categoryName: categories.firstWhere((c) => c.id == _categoryId).name,
+        month: month,
+      );
+      final now = ref.read(nowProvider);
+      if (message == null ||
+          status.level != BudgetLevel.over ||
+          month != JalaliMonth.of(now)) {
+        return message;
+      }
+      final impact = impactMessage(
+        overspend: totalOverspend(statuses),
+        requiredMonthly: totalRequiredMonthly(goals, now),
+      );
+      return [message, ?impact].join('\n');
+    } catch (error) {
+      debugPrint('budget warning failed: $error');
+      return null;
+    }
   }
 
   Future<void> _delete() async {

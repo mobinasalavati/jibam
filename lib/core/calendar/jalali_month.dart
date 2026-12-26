@@ -33,6 +33,8 @@ class JalaliMonth implements Comparable<JalaliMonth> {
   /// Midnight of the first day of the following month.
   DateTime get endExclusive => next.start;
 
+  String get name => Jalali(year, month, 1).formatter.mN;
+
   int get length => Jalali(year, month, 1).monthLength;
 
   bool contains(DateTime date) =>
@@ -47,7 +49,7 @@ class JalaliMonth implements Comparable<JalaliMonth> {
     final gregorian = from.year == to.year
         ? '$fromText – $toText'
         : '$fromText ${from.year} – $toText';
-    return '${Jalali(year, month, 1).formatter.mN} $year · $gregorian';
+    return '$name $year · $gregorian';
   }
 
   @override

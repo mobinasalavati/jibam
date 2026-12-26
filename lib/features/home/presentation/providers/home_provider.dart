@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/calendar/jalali_month.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/finance/finance_calculator.dart';
+import '../../../../core/time/now_provider.dart';
 import '../../../accounts/presentation/providers/accounts_provider.dart';
 import '../../../transactions/presentation/providers/transactions_provider.dart';
 
@@ -21,6 +22,7 @@ class HomeDashboard {
 final homeDashboardProvider = StreamProvider<HomeDashboard>((ref) async* {
   final accountsAsync = ref.watch(accountsProvider);
   final transactionsAsync = ref.watch(allTransactionsProvider);
+  final now = ref.watch(nowProvider);
 
   if (accountsAsync.hasError) {
     Error.throwWithStackTrace(accountsAsync.error!, accountsAsync.stackTrace!);
@@ -36,7 +38,6 @@ final homeDashboardProvider = StreamProvider<HomeDashboard>((ref) async* {
   final transactions = transactionsAsync.value;
   if (accounts == null || transactions == null) return;
 
-  final now = DateTime.now();
   final sortedByDateDesc = [...transactions]
     ..sort((a, b) => b.date.compareTo(a.date));
 

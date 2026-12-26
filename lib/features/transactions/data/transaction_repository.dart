@@ -63,6 +63,9 @@ class TransactionRepository {
   Stream<List<TransactionEntry>> watchAll() =>
       _db.select(_db.transactionEntries).watch();
 
+  Future<List<TransactionEntry>> getAll() =>
+      _db.select(_db.transactionEntries).get();
+
   Future<int> add({
     required int amount,
     required DateTime date,
