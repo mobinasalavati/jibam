@@ -36,9 +36,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     if (_isAuthenticating) return;
     _isAuthenticating = true;
     try {
-      final authService = ref.read(authServiceProvider);
-      if (await authService.canUseBiometrics()) {
-        final success = await authService.authenticate();
+      if (await ref.read(biometricsAvailableProvider.future)) {
+        final success = await ref.read(authServiceProvider).authenticate();
         if (success && mounted) {
           ref.read(isLockedProvider.notifier).state = false;
         }
@@ -92,12 +91,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 ),
                 const SizedBox(height: 16),
                 GradientButton(label: 'ورود', onPressed: _submitPin),
-                const SizedBox(height: 4),
-                TextButton.icon(
-                  onPressed: _tryBiometric,
-                  icon: const Icon(Icons.fingerprint),
-                  label: const Text('ورود با اثرانگشت/چهره'),
-                ),
+                if (ref.watch(biometricsAvailableProvider).value ?? false) ...[
+                  const SizedBox(height: 4),
+                  TextButton.icon(
+                    onPressed: _tryBiometric,
+                    icon: const Icon(Icons.fingerprint),
+                    label: const Text('ورود با اثرانگشت/چهره'),
+                  ),
+                ],
               ],
             ),
           ),

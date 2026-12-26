@@ -40,6 +40,8 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
       return;
     }
     await ref.read(pinStorageProvider).setPin(pin);
+    // Whoever just chose the PIN is already here; lock from the next time on.
+    ref.read(isLockedProvider.notifier).state = false;
     ref.invalidate(securityEnabledProvider);
     if (mounted) Navigator.of(context).pop();
   }

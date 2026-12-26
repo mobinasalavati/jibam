@@ -23,7 +23,8 @@ class FinanceApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       theme: buildAppTheme(ref.watch(fontProvider).family),
-      home: const LockGate(child: AppShell()),
+      builder: (context, child) => LockGate(child: child!),
+      home: const AppShell(),
     );
   }
 }
