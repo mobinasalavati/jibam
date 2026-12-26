@@ -35,15 +35,19 @@ class TelegramClient {
 
   static const _timeout = Duration(seconds: 30);
 
+  /// A file takes much longer than a message on a slow line.
+  static const _uploadTimeout = Duration(minutes: 3);
+
   Uri _method(String token, String name) =>
       Uri.https('api.telegram.org', '/bot$token/$name');
 
   Future<Map<String, dynamic>> _call(
-    Future<http.Response> Function() request,
-  ) async {
+    Future<http.Response> Function() request, {
+    Duration timeout = _timeout,
+  }) async {
     final http.Response response;
     try {
-      response = await request().timeout(_timeout);
+      response = await request().timeout(timeout);
     } catch (_) {
       throw const TelegramException(TelegramError.network);
     }
@@ -110,6 +114,6 @@ class TelegramClient {
               ),
             );
       return http.Response.fromStream(await _http.send(request));
-    });
+    }, timeout: _uploadTimeout);
   }
 }

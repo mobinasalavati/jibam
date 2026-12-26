@@ -1,19 +1,31 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../../../core/calendar/jalali_month.dart';
 import '../../backup/domain/backup_codec.dart';
 import '../data/telegram_client.dart';
 import '../data/telegram_settings_store.dart';
-import 'report_text.dart';
+import 'report_pdf.dart';
 import 'send_plan.dart';
 
 /// Sends the reports and the backup file. Progress is saved after each
 /// delivery, so a failure only repeats what did not arrive.
 class MonthlySendService {
-  MonthlySendService(this._client, this._store, this._readData);
+  MonthlySendService(
+    this._client,
+    this._store,
+    this._readData, {
+    this._render = buildReportPdf,
+  });
   final TelegramClient _client;
   final TelegramSettingsStore _store;
   final Future<BackupData> Function() _readData;
+  final Future<Uint8List> Function({
+    required JalaliMonth month,
+    required BackupData data,
+    DateTime? until,
+  })
+  _render;
 
   /// Sends every finished month not sent yet, then one backup file.
   Future<void> sendDue(DateTime now) async {
@@ -32,11 +44,7 @@ class MonthlySendService {
     final data = await _readData();
 
     for (final month in months) {
-      await _client.sendMessage(
-        token,
-        settings.chatId,
-        buildReport(month: month, data: data),
-      );
+      await _sendReport(token, settings.chatId, data, month);
       await _store.setLastSummaryMonth(month);
     }
     if (fileMonths.isNotEmpty) {
@@ -55,10 +63,12 @@ class MonthlySendService {
     final token = _require(settings.token);
     final data = await _readData();
 
-    await _client.sendMessage(
+    await _sendReport(
       token,
       settings.chatId,
-      buildReport(month: JalaliMonth.of(now), data: data, until: now),
+      data,
+      JalaliMonth.of(now),
+      until: now,
     );
     await _sendFile(token, settings.chatId, data, now);
     await _store.setLastSuccessAt(now);
@@ -66,6 +76,22 @@ class MonthlySendService {
 
   String _require(String? token) =>
       token ?? (throw const TelegramException(TelegramError.badToken));
+
+  Future<void> _sendReport(
+    String token,
+    int chatId,
+    BackupData data,
+    JalaliMonth month, {
+    DateTime? until,
+  }) async {
+    final number = month.month.toString().padLeft(2, '0');
+    await _client.sendDocument(
+      token,
+      chatId,
+      'finance-report-${month.year}-$number.pdf',
+      await _render(month: month, data: data, until: until),
+    );
+  }
 
   Future<void> _sendFile(
     String token,

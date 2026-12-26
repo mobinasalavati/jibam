@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:financial_management/core/calendar/jalali_month.dart';
 import 'package:financial_management/features/telegram/data/telegram_client.dart';
 import 'package:financial_management/features/telegram/data/telegram_settings_store.dart';
 import 'package:financial_management/features/telegram/domain/monthly_send_service.dart';
+import 'package:financial_management/features/telegram/domain/report_data.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,16 +15,12 @@ import '../backup/sample_backup.dart';
 
 class FakeClient implements TelegramClient {
   final sent = <String>[];
-  int textsBeforeFailure = 1 << 30;
+  int reportsBeforeFailure = 1 << 30;
   bool filesFail = false;
 
   @override
-  Future<void> sendMessage(String token, int chatId, String text) async {
-    if (textsBeforeFailure-- <= 0) {
-      throw const TelegramException(TelegramError.network);
-    }
-    sent.add(text.split('\n').first);
-  }
+  Future<void> sendMessage(String token, int chatId, String text) async =>
+      fail('reports are sent as files');
 
   @override
   Future<void> sendDocument(
@@ -30,8 +29,15 @@ class FakeClient implements TelegramClient {
     String fileName,
     List<int> bytes,
   ) async {
-    if (filesFail) throw const TelegramException(TelegramError.network);
-    sent.add('file $fileName');
+    if (fileName.endsWith('.pdf')) {
+      if (reportsBeforeFailure-- <= 0) {
+        throw const TelegramException(TelegramError.network);
+      }
+      sent.add(utf8.decode(bytes));
+    } else {
+      if (filesFail) throw const TelegramException(TelegramError.network);
+      sent.add('file $fileName');
+    }
   }
 
   @override
@@ -56,7 +62,15 @@ void main() {
       const FlutterSecureStorage(),
       SharedPreferencesAsync(),
     );
-    service = MonthlySendService(client, store, () async => sampleBackup());
+    // Drawing is tested with the report; here its title stands for the file.
+    service = MonthlySendService(
+      client,
+      store,
+      () async => sampleBackup(),
+      render: ({required month, required data, until}) async => utf8.encode(
+        buildReportData(month: month, data: data, until: until).title,
+      ),
+    );
     // Connecting in Aban marks Mehr as already sent.
     await store.connect(
       '12:ab',
@@ -87,8 +101,8 @@ void main() {
     expect(client.sent, isEmpty);
   });
 
-  test('keeps the months already delivered when a later text fails', () async {
-    client.textsBeforeFailure = 1;
+  test('keeps the months already delivered when a later report fails', () async {
+    client.reportsBeforeFailure = 1;
 
     await expectLater(service.sendDue(now), throwsA(isA<TelegramException>()));
 

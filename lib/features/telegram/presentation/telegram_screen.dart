@@ -108,7 +108,7 @@ class _TelegramScreenState extends ConsumerState<TelegramScreen> {
     ),
     const SizedBox(height: 8),
     const Text(
-      'هر ماه، در اولین باز کردن برنامه، خلاصه‌ی ماه قبل و فایل کامل '
+      'هر ماه، در اولین باز کردن برنامه، گزارش PDF ماه قبل و فایل کامل '
       'پشتیبان (رمزگذاری‌نشده) فرستاده می‌شود.',
       textAlign: TextAlign.center,
       style: TextStyle(fontSize: 12, color: AppColors.textMuted),
