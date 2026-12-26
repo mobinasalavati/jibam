@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_font.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/icon_box.dart';
@@ -10,11 +12,12 @@ import '../../categories/presentation/categories_screen.dart';
 import '../../recurring/presentation/recurring_screen.dart';
 import '../../security/presentation/pin_setup_screen.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final font = ref.watch(fontProvider);
     Widget item(IconData icon, String title, Widget screen) => ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       leading: IconBox(icon),
@@ -47,10 +50,42 @@ class SettingsScreen extends StatelessWidget {
               ),
               item(Icons.repeat, 'تراکنش‌های تکراری', const RecurringScreen()),
               item(Icons.lock_outline, 'قفل امنیتی', const PinSetupScreen()),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                leading: const IconBox(Icons.text_fields),
+                title: const Text('فونت برنامه'),
+                subtitle: Text(font.label),
+                onTap: () => _chooseFont(context, ref),
+              ),
             ],
           ),
         ],
       ),
     );
   }
+}
+
+Future<void> _chooseFont(BuildContext context, WidgetRef ref) async {
+  final current = ref.read(fontProvider);
+  final chosen = await showDialog<AppFont>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: const Text('فونت برنامه'),
+      children: [
+        for (final font in AppFont.values)
+          ListTile(
+            // Each name is shown in its own font, as a preview.
+            title: Text(font.label, style: TextStyle(fontFamily: font.family)),
+            trailing: font == current
+                ? const Icon(Icons.check, color: AppColors.primary)
+                : null,
+            onTap: () => Navigator.of(context).pop(font),
+          ),
+      ],
+    ),
+  );
+  if (chosen != null) await ref.read(fontProvider.notifier).choose(chosen);
 }

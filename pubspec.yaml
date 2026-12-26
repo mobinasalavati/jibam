@@ -81,8 +81,20 @@ flutter:
         - asset: assets/fonts/Vazirmatn-Bold.ttf
           weight: 700
 
+    - family: Estedad
+      fonts:
+        - asset: assets/fonts/Estedad-Variable.ttf
+    - family: Sahel
+      fonts:
+        - asset: assets/fonts/Sahel.ttf
+          weight: 400
+        - asset: assets/fonts/Sahel-Bold.ttf
+          weight: 700
+
   assets:
     - assets/fonts/OFL.txt
+    - assets/fonts/Estedad-OFL.txt
+    - assets/fonts/Sahel-LICENSE.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

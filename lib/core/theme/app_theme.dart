@@ -3,9 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 
-const appFontFamily = 'Vazirmatn';
-
-ThemeData buildAppTheme() {
+ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
   final scheme = ColorScheme.fromSeed(seedColor: AppColors.primary).copyWith(
     primary: AppColors.primary,
     onPrimary: Colors.white,
@@ -29,7 +27,7 @@ ThemeData buildAppTheme() {
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: appFontFamily,
+    fontFamily: fontFamily,
     scaffoldBackgroundColor: AppColors.background,
   );
   final textTheme = base.textTheme.apply(
@@ -45,15 +43,15 @@ ThemeData buildAppTheme() {
   final buttonShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(16),
   );
-  const buttonText = TextStyle(
-    fontFamily: appFontFamily,
+  final buttonText = TextStyle(
+    fontFamily: fontFamily,
     fontSize: 14,
     fontWeight: FontWeight.w700,
   );
 
   return base.copyWith(
     textTheme: textTheme,
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       foregroundColor: AppColors.text,
@@ -61,7 +59,7 @@ ThemeData buildAppTheme() {
       scrolledUnderElevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(
-        fontFamily: appFontFamily,
+        fontFamily: fontFamily,
         fontSize: 19,
         fontWeight: FontWeight.w700,
         color: AppColors.text,
@@ -82,7 +80,7 @@ ThemeData buildAppTheme() {
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return TextStyle(
-          fontFamily: appFontFamily,
+          fontFamily: fontFamily,
           fontSize: 11,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
           color: selected ? AppColors.primary : AppColors.textMuted,
@@ -125,7 +123,7 @@ ThemeData buildAppTheme() {
           BorderSide(color: AppColors.outline),
         ),
         shape: WidgetStatePropertyAll(buttonShape),
-        textStyle: const WidgetStatePropertyAll(buttonText),
+        textStyle: WidgetStatePropertyAll(buttonText),
       ),
     ),
     chipTheme: base.chipTheme.copyWith(
@@ -134,14 +132,14 @@ ThemeData buildAppTheme() {
       side: const BorderSide(color: AppColors.outline),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
-    tabBarTheme: const TabBarThemeData(
+    tabBarTheme: TabBarThemeData(
       labelColor: AppColors.primary,
       unselectedLabelColor: AppColors.textMuted,
       indicatorColor: AppColors.primary,
       indicatorSize: TabBarIndicatorSize.label,
       dividerColor: AppColors.outline,
       labelStyle: buttonText,
-      unselectedLabelStyle: TextStyle(fontFamily: appFontFamily, fontSize: 14),
+      unselectedLabelStyle: TextStyle(fontFamily: fontFamily, fontSize: 14),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,
