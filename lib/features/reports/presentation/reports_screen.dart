@@ -20,6 +20,7 @@ import '../../telegram/presentation/telegram_screen.dart';
 import '../../transactions/presentation/entry_tile.dart';
 import '../domain/period_report.dart';
 import '../domain/report_period.dart';
+import 'period_picker.dart';
 import 'providers/reports_provider.dart';
 import 'report_charts.dart';
 
@@ -57,11 +58,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       final report = ref.read(periodReportProvider).value;
       if (report == null) return;
       say('در حال ارسال گزارش…');
-      await ref.read(monthlySendServiceProvider).sendPeriod(
-        report.period,
-        ref.read(nowProvider),
-        withoutGold: ref.read(reportWithoutGoldProvider),
-      );
+      await ref
+          .read(monthlySendServiceProvider)
+          .sendPeriod(
+            report.period,
+            ref.read(nowProvider),
+            withoutGold: ref.read(reportWithoutGoldProvider),
+          );
       ref.invalidate(telegramSettingsProvider);
       say('گزارش به تلگرام فرستاده شد');
     } on TelegramException catch (error) {
@@ -407,26 +410,36 @@ class _PeriodSelector extends StatelessWidget {
             onPressed: () => onChanged(period.previous.start),
           ),
           Expanded(
-            child: Column(
-              children: [
-                Text(
-                  period.label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
+            child: Tooltip(
+              message: 'انتخاب تاریخ',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () async {
+                  final day = await pickPeriodDay(context, period);
+                  if (day != null) onChanged(day);
+                },
+                child: Column(
+                  children: [
+                    Text(
+                      period.label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      period.gregorian,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  period.gregorian,
-                  textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           IconButton(

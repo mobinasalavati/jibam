@@ -13,8 +13,8 @@ const periodNames = {
   PeriodKind.year: 'سال',
 };
 
-const _seasons = ['بهار', 'تابستان', 'پاییز', 'زمستان'];
-const _weekDays = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+const seasonNames = ['بهار', 'تابستان', 'پاییز', 'زمستان'];
+const weekDayNames = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
 
 /// One bar or point of a trend chart.
 class Bucket {
@@ -89,7 +89,7 @@ class ReportPeriod {
             '${formatJalaliDate(_day(endExclusive, -1))}',
       PeriodKind.month => '${jalali.formatter.mN} ${jalali.year}',
       PeriodKind.season =>
-        '${_seasons[(jalali.month - 1) ~/ 3]} ${jalali.year}',
+        '${seasonNames[(jalali.month - 1) ~/ 3]} ${jalali.year}',
       PeriodKind.year => 'سال ${jalali.year}',
     };
   }
@@ -114,7 +114,7 @@ class ReportPeriod {
         return [
           for (var i = 0; i < days; i++)
             Bucket(
-              kind == PeriodKind.week ? _weekDays[i] : '${i + 1}',
+              kind == PeriodKind.week ? weekDayNames[i] : '${i + 1}',
               formatJalaliDate(_day(start, i)),
               _day(start, i),
               _day(start, i + 1),
