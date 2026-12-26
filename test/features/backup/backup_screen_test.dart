@@ -157,6 +157,20 @@ void main() {
     expect(await db.select(db.transactionEntries).get(), isNotEmpty);
   });
 
+  testWidgets('a version 1 file warns that limits and goals will go', (
+    tester,
+  ) async {
+    files.picked =
+        '{"version":1,"accounts":[],"categories":[],"transactions":[],'
+        '"recurring":[]}';
+    await pump(tester, const BackupScreen());
+
+    await tester.tap(find.text('بازیابی از فایل'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('سقف‌ها و هدف‌های فعلی'), findsOneWidget);
+  });
+
   testWidgets('invalid file shows a message', (tester) async {
     files.picked = '{';
     await pump(tester, const BackupScreen());

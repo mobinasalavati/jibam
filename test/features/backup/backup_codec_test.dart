@@ -32,6 +32,30 @@ void main() {
     expect(decoded.transactions[1].categoryId, isNull);
   });
 
+  test('version 2 round trips budgets and goals', () {
+    final decoded = decodeBackup(encodedSample());
+
+    expect(decoded.version, 2);
+    expect(decoded.budgets, sampleBackup().budgets);
+    expect(decoded.goals, sampleBackup().goals);
+  });
+
+  test('a version 1 file has no budgets or goals', () {
+    final decoded = decodeBackup(
+      broken(
+        (j) => j
+          ..['version'] = 1
+          ..remove('budgets')
+          ..remove('goals'),
+      ),
+    );
+
+    expect(decoded.version, 1);
+    expect(decoded.budgets, isEmpty);
+    expect(decoded.goals, isEmpty);
+    expect(decoded.accounts, hasLength(2));
+  });
+
   test('dates are stored as epoch seconds', () {
     final json = jsonDecode(encodedSample()) as Map<String, dynamic>;
     expect(
@@ -47,7 +71,24 @@ void main() {
   final invalid = <String, String>{
     'truncated text': '{',
     'not an object': '[]',
-    'unknown version': broken((j) => j['version'] = 2),
+    'unknown version': broken((j) => j['version'] = 3),
+    'budget for an unknown category': broken(
+      (j) => row(j, 'budgets', 0)['categoryId'] = 99,
+    ),
+    'budget for an income category': broken(
+      (j) => row(j, 'categories', 0)['kind'] = CategoryKind.income.index,
+    ),
+    'two budgets for a category': broken(
+      (j) => (j['budgets'] as List).add(row(j, 'budgets', 0)),
+    ),
+    'zero limit': broken((j) => row(j, 'budgets', 0)['monthlyLimit'] = 0),
+    'zero goal target': broken((j) => row(j, 'goals', 0)['targetAmount'] = 0),
+    'negative saved amount': broken(
+      (j) => row(j, 'goals', 0)['savedAmount'] = -1,
+    ),
+    'duplicate goal id': broken(
+      (j) => (j['goals'] as List).add(row(j, 'goals', 0)),
+    ),
     'missing list': broken((j) => j.remove('recurring')),
     'wrong field type': broken(
       (j) => row(j, 'accounts', 0)['name'] = 5,

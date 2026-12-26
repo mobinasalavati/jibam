@@ -34,6 +34,35 @@ void main() {
     expect((await repository.read()).transactions, hasLength(2));
   });
 
+  test('a full round trip keeps all six tables', () async {
+    await repository.replaceAll(sampleBackup());
+
+    final data = decodeBackup(
+      encodeBackup(await repository.read(), createdAt: DateTime(2026)),
+    );
+
+    expect(data.budgets, sampleBackup().budgets);
+    expect(data.goals, sampleBackup().goals);
+  });
+
+  test('a version 1 restore leaves budgets and goals empty', () async {
+    await repository.replaceAll(sampleBackup());
+    final sample = sampleBackup();
+    await repository.replaceAll(
+      BackupData(
+        accounts: sample.accounts,
+        categories: sample.categories,
+        transactions: sample.transactions,
+        recurring: sample.recurring,
+        version: 1,
+      ),
+    );
+
+    final data = await repository.read();
+    expect(data.budgets, isEmpty);
+    expect(data.goals, isEmpty);
+  });
+
   test('a failed insert leaves the old data', () async {
     await repository.replaceAll(sampleBackup());
     final sample = sampleBackup();

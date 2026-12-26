@@ -2,7 +2,8 @@ import 'dart:convert';
 
 import '../../../core/database/database.dart';
 
-const backupVersion = 1;
+/// Version 2 added budgets and goals; version 1 files are still read.
+const backupVersion = 2;
 
 class BackupData {
   const BackupData({
@@ -10,12 +11,20 @@ class BackupData {
     required this.categories,
     required this.transactions,
     required this.recurring,
+    this.budgets = const [],
+    this.goals = const [],
+    this.version = backupVersion,
   });
 
   final List<Account> accounts;
   final List<Category> categories;
   final List<TransactionEntry> transactions;
   final List<RecurringTransaction> recurring;
+  final List<Budget> budgets;
+  final List<Goal> goals;
+
+  /// The version of the file this was read from.
+  final int version;
 }
 
 class BackupFormatException implements Exception {
@@ -79,6 +88,24 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'lastGeneratedDate': _seconds(r.lastGeneratedDate),
         },
     ],
+    'budgets': [
+      for (final b in data.budgets)
+        {
+          'categoryId': b.categoryId,
+          'monthlyLimit': b.monthlyLimit,
+          'isFixed': b.isFixed,
+        },
+    ],
+    'goals': [
+      for (final g in data.goals)
+        {
+          'id': g.id,
+          'name': g.name,
+          'targetAmount': g.targetAmount,
+          'savedAmount': g.savedAmount,
+          'targetDate': _seconds(g.targetDate),
+        },
+    ],
   });
 }
 
@@ -95,7 +122,8 @@ BackupData decodeBackup(String source) {
   if (json is! Map<String, dynamic>) {
     throw const BackupFormatException('not a backup file');
   }
-  if (json['version'] != backupVersion) {
+  final version = json['version'];
+  if (version != 1 && version != backupVersion) {
     throw const BackupFormatException('unknown backup version');
   }
 
@@ -177,6 +205,46 @@ BackupData decodeBackup(String source) {
     recurring.add(rule);
   }
 
+  final budgets = <Budget>[
+    if (version != 1)
+      for (final row in _rows(json, 'budgets'))
+        Budget(
+          categoryId: _read<int>(row, 'categoryId'),
+          monthlyLimit: _read<int?>(row, 'monthlyLimit'),
+          isFixed: _read<bool>(row, 'isFixed'),
+        ),
+  ];
+  final expenseIds = {
+    for (final c in categories)
+      if (c.kind == CategoryKind.expense) c.id,
+  };
+  for (final budget in budgets) {
+    if (!expenseIds.contains(budget.categoryId)) {
+      throw const BackupFormatException('budget without expense category');
+    }
+    final limit = budget.monthlyLimit;
+    if (limit != null && limit <= 0) {
+      throw const BackupFormatException('limit must be positive');
+    }
+  }
+  _uniqueIds(budgets.map((b) => b.categoryId));
+
+  final goals = <Goal>[
+    if (version != 1)
+      for (final row in _rows(json, 'goals'))
+        Goal(
+          id: _read<int>(row, 'id'),
+          name: _read<String>(row, 'name'),
+          targetAmount: _read<int>(row, 'targetAmount'),
+          savedAmount: _read<int>(row, 'savedAmount'),
+          targetDate: _date(row, 'targetDate'),
+        ),
+  ];
+  if (goals.any((g) => g.targetAmount <= 0 || g.savedAmount < 0)) {
+    throw const BackupFormatException('bad goal amount');
+  }
+  _uniqueIds(goals.map((g) => g.id));
+
   _uniqueIds(transactions.map((t) => t.id));
   _uniqueIds(recurring.map((r) => r.id));
 
@@ -185,6 +253,9 @@ BackupData decodeBackup(String source) {
     categories: categories,
     transactions: transactions,
     recurring: recurring,
+    budgets: budgets,
+    goals: goals,
+    version: version as int,
   );
 }
 

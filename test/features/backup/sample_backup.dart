@@ -48,4 +48,14 @@ BackupData sampleBackup() => BackupData(
       lastGeneratedDate: DateTime(2026, 12, 15),
     ),
   ],
+  budgets: const [Budget(categoryId: 40, monthlyLimit: 500, isFixed: true)],
+  goals: [
+    Goal(
+      id: 6,
+      name: 'خانه',
+      targetAmount: 1000000,
+      savedAmount: 10,
+      targetDate: DateTime(2028, 3, 20),
+    ),
+  ],
 );

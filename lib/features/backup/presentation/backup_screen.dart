@@ -92,9 +92,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       builder: (context) => AlertDialog(
         icon: const IconBox.expense(Icons.restore, size: 48),
         title: const Text('بازیابی پشتیبان'),
-        content: const Text(
+        content: Text(
           'همه‌ی داده‌های فعلی پاک می‌شود و داده‌های این فایل جای آن‌ها را '
-          'می‌گیرد.',
+          'می‌گیرد.'
+          '${data.version == 1 ? '\nاین فایل قدیمی است؛ سقف‌ها و هدف‌های فعلی پاک می‌شوند.' : ''}',
         ),
         actions: [
           TextButton(

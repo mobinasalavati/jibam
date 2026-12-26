@@ -5,7 +5,7 @@ class BackupRepository {
   BackupRepository(this._db);
   final AppDatabase _db;
 
-  /// Reads all four tables in one transaction, so the file is consistent.
+  /// Reads every table in one transaction, so the file is consistent.
   Future<BackupData> read() {
     return _db.transaction(
       () async => BackupData(
@@ -13,6 +13,8 @@ class BackupRepository {
         categories: await _db.select(_db.categories).get(),
         transactions: await _db.select(_db.transactionEntries).get(),
         recurring: await _db.select(_db.recurringTransactions).get(),
+        budgets: await _db.select(_db.budgets).get(),
+        goals: await _db.select(_db.goals).get(),
       ),
     );
   }
@@ -23,6 +25,8 @@ class BackupRepository {
     return _db.transaction(() async {
       await _db.delete(_db.transactionEntries).go();
       await _db.delete(_db.recurringTransactions).go();
+      await _db.delete(_db.budgets).go();
+      await _db.delete(_db.goals).go();
       await _db.delete(_db.categories).go();
       await _db.delete(_db.accounts).go();
 
@@ -31,6 +35,8 @@ class BackupRepository {
         batch.insertAll(_db.categories, data.categories);
         batch.insertAll(_db.recurringTransactions, data.recurring);
         batch.insertAll(_db.transactionEntries, data.transactions);
+        batch.insertAll(_db.budgets, data.budgets);
+        batch.insertAll(_db.goals, data.goals);
       });
     });
   }
