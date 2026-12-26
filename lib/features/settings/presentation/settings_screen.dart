@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +13,7 @@ import '../../backup/presentation/backup_screen.dart';
 import '../../categories/presentation/categories_screen.dart';
 import '../../recurring/presentation/recurring_screen.dart';
 import '../../security/presentation/pin_setup_screen.dart';
+import '../../telegram/presentation/telegram_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -52,6 +54,12 @@ class SettingsScreen extends ConsumerWidget {
               item(Icons.repeat, 'تراکنش‌های تکراری', const RecurringScreen()),
               item(Icons.lock_outline, 'قفل امنیتی', const PinSetupScreen()),
               item(Icons.save_alt, 'پشتیبان‌گیری', const BackupScreen()),
+              if (kIsWeb)
+                item(
+                  Icons.send_outlined,
+                  'ارسال به تلگرام',
+                  const TelegramScreen(),
+                ),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,

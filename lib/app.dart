@@ -9,12 +9,40 @@ import 'core/theme/app_theme.dart';
 import 'features/install/presentation/install_gate.dart';
 import 'features/security/presentation/lock_gate.dart';
 import 'features/shell/app_shell.dart';
+import 'features/telegram/presentation/providers/telegram_provider.dart';
 
-class FinanceApp extends ConsumerWidget {
+class FinanceApp extends ConsumerStatefulWidget {
   const FinanceApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FinanceApp> createState() => _FinanceAppState();
+}
+
+/// Sits above the lock, so refreshing also happens while locked.
+class _FinanceAppState extends ConsumerState<FinanceApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  void _refresh() => ref.read(refreshCoordinatorProvider).run();
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp(
       title: 'مدیریت مالی',
       debugShowCheckedModeBanner: false,

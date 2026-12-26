@@ -1,32 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../home/presentation/home_screen.dart';
 import '../reports/presentation/reports_screen.dart';
 import '../settings/presentation/settings_screen.dart';
+import '../telegram/presentation/providers/telegram_provider.dart';
 import '../transactions/presentation/transactions_screen.dart';
 
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   int _currentIndex = 0;
 
   @override
   Widget build(BuildContext context) {
+    final error = ref.watch(telegramErrorProvider);
+    final pages = IndexedStack(
+      index: _currentIndex,
+      children: [
+        HomeScreen(
+          onShowAllTransactions: () => setState(() => _currentIndex = 1),
+        ),
+        const TransactionsScreen(),
+        const ReportsScreen(),
+        const SettingsScreen(),
+      ],
+    );
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
+      body: Column(
         children: [
-          HomeScreen(
-            onShowAllTransactions: () => setState(() => _currentIndex = 1),
+          if (error != null)
+            Material(
+              color: AppColors.expenseSoft,
+              child: SafeArea(
+                bottom: false,
+                child: ListTile(
+                  dense: true,
+                  title: Text(
+                    telegramErrorText(error),
+                    style: const TextStyle(color: AppColors.expense),
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'بستن',
+                    icon: const Icon(Icons.close),
+                    onPressed: () =>
+                        ref.read(telegramErrorProvider.notifier).state = null,
+                  ),
+                ),
+              ),
+            ),
+          Expanded(
+            // The banner, when shown, already covers the status bar area.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: error != null,
+              child: pages,
+            ),
           ),
-          const TransactionsScreen(),
-          const ReportsScreen(),
-          const SettingsScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(

@@ -1,0 +1,137 @@
+import 'package:financial_management/core/calendar/jalali_month.dart';
+import 'package:financial_management/features/telegram/data/telegram_client.dart';
+import 'package:financial_management/features/telegram/data/telegram_settings_store.dart';
+import 'package:financial_management/features/telegram/domain/monthly_send_service.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import '../backup/sample_backup.dart';
+
+class FakeClient implements TelegramClient {
+  final sent = <String>[];
+  int textsBeforeFailure = 1 << 30;
+  bool filesFail = false;
+
+  @override
+  Future<void> sendMessage(String token, int chatId, String text) async {
+    if (textsBeforeFailure-- <= 0) {
+      throw const TelegramException(TelegramError.network);
+    }
+    sent.add(text.split('\n').first);
+  }
+
+  @override
+  Future<void> sendDocument(
+    String token,
+    int chatId,
+    String fileName,
+    List<int> bytes,
+  ) async {
+    if (filesFail) throw const TelegramException(TelegramError.network);
+    sent.add('file $fileName');
+  }
+
+  @override
+  Future<List<TelegramChat>> findChats(String token) async => const [];
+}
+
+void main() {
+  late FakeClient client;
+  late TelegramSettingsStore store;
+  late MonthlySendService service;
+  // Dey 1405; with the last report in Mehr, Aban and Azar are due.
+  final now = DateTime(2026, 12, 26);
+  const mehr = JalaliMonth(1405, 7);
+  const azar = JalaliMonth(1405, 9);
+
+  setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    client = FakeClient();
+    store = TelegramSettingsStore(
+      const FlutterSecureStorage(),
+      SharedPreferencesAsync(),
+    );
+    service = MonthlySendService(client, store, () async => sampleBackup());
+    // Connecting in Aban marks Mehr as already sent.
+    await store.connect(
+      '12:ab',
+      const TelegramChat(7, 'سارا'),
+      DateTime(2026, 11, 1),
+    );
+  });
+
+  test('sends each due month and one file', () async {
+    await service.sendDue(now);
+
+    expect(client.sent, hasLength(3));
+    expect(client.sent[0], startsWith('گزارش آبان 1405'));
+    expect(client.sent[1], startsWith('گزارش آذر 1405'));
+    expect(client.sent[2], 'file finance-backup-2026-12-26.json');
+    final settings = (await store.read())!;
+    expect(settings.lastSummaryMonth, azar);
+    expect(settings.lastFileMonth, azar);
+    expect(settings.lastSuccessAt, now);
+  });
+
+  test('does nothing when not connected or nothing is due', () async {
+    await store.disconnect();
+    await service.sendDue(now);
+    await store.connect('12:ab', const TelegramChat(7, 'سارا'), now);
+    await service.sendDue(now);
+
+    expect(client.sent, isEmpty);
+  });
+
+  test('keeps the months already delivered when a later text fails', () async {
+    client.textsBeforeFailure = 1;
+
+    await expectLater(service.sendDue(now), throwsA(isA<TelegramException>()));
+
+    final settings = (await store.read())!;
+    expect(settings.lastSummaryMonth, const JalaliMonth(1405, 8));
+    expect(settings.lastFileMonth, mehr);
+  });
+
+  test('after a failed file, the retry sends only the file', () async {
+    client.filesFail = true;
+    await expectLater(service.sendDue(now), throwsA(isA<TelegramException>()));
+    expect((await store.read())!.lastFileMonth, mehr);
+    client.sent.clear();
+    client.filesFail = false;
+
+    await service.sendDue(now);
+
+    expect(client.sent, ['file finance-backup-2026-12-26.json']);
+  });
+
+  test('send now sends this month to date and changes no month', () async {
+    await service.sendNow(now);
+
+    expect(client.sent, hasLength(2));
+    expect(client.sent[0], contains('(تا 1405/10/05)'));
+    final settings = (await store.read())!;
+    expect(settings.lastSummaryMonth, mehr);
+    expect(settings.lastFileMonth, mehr);
+    expect(settings.lastSuccessAt, now);
+  });
+
+  test('an unreadable token asks to connect again', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+
+    await expectLater(
+      service.sendDue(now),
+      throwsA(
+        isA<TelegramException>().having(
+          (e) => e.kind,
+          'kind',
+          TelegramError.badToken,
+        ),
+      ),
+    );
+  });
+}
