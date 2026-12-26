@@ -9,6 +9,7 @@ import '../../../core/utils/digit_normalizer.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
+import '../../accounts/presentation/add_account_prompt.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../budget/domain/budget_messages.dart';
 import '../../budget/domain/budget_status.dart';
@@ -232,6 +233,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           validator: (value) => value == null ? 'حساب را انتخاب کنید' : null,
           loadErrorText: 'خطا در بارگذاری حساب‌ها',
         ),
+        if (accountsAsync.value?.isEmpty ?? false)
+          const AddAccountPrompt(message: 'هنوز حسابی نساخته‌اید.'),
         if (_type == TransactionType.transfer) ...[
           const SizedBox(height: 16),
           labeledDropdownField<Account>(
@@ -249,6 +252,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             loadErrorText: 'خطا در بارگذاری حساب‌ها',
             exclude: (a) => a.id == _accountId,
           ),
+          if (accountsAsync.value?.length == 1)
+            const AddAccountPrompt(
+              message: 'برای انتقال، حساب دومی لازم است.',
+            ),
         ] else ...[
           const SizedBox(height: 16),
           labeledDropdownField<Category>(

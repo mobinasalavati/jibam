@@ -8,6 +8,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/utils/recurrence_frequency_labels.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
+import '../../accounts/presentation/add_account_prompt.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/recurring_provider.dart';
@@ -159,6 +160,8 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
           validator: (value) => value == null ? 'حساب را انتخاب کنید' : null,
           loadErrorText: 'خطا در بارگذاری حساب‌ها',
         ),
+        if (accountsAsync.value?.isEmpty ?? false)
+          const AddAccountPrompt(message: 'هنوز حسابی نساخته‌اید.'),
         const SizedBox(height: 16),
         labeledDropdownField<Category>(
           asyncItems: categoriesAsync,

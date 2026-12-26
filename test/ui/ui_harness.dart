@@ -70,6 +70,7 @@ Future<void> pumpScreen(
   Size size = const Size(360, 760),
   double textScale = 1,
   List<TransactionEntry>? entries,
+  List<Account> accountList = accounts,
   List<Budget> budgets = const [],
   List<Goal> goals = const [],
   DateTime? now,
@@ -82,7 +83,7 @@ Future<void> pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        accountsProvider.overrideWith((ref) => Stream.value(accounts)),
+        accountsProvider.overrideWith((ref) => Stream.value(accountList)),
         allCategoriesProvider.overrideWith((ref) => Stream.value(categories)),
         expenseCategoriesProvider.overrideWith(
           (ref) => Stream.value([
