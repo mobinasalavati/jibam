@@ -1,0 +1,243 @@
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/native.dart';
+import 'package:financial_management/core/database/database.dart';
+import 'package:financial_management/core/database/database_provider.dart';
+import 'package:financial_management/core/theme/app_theme.dart';
+import 'package:financial_management/features/investments/presentation/investment_form_screen.dart';
+import 'package:financial_management/features/investments/presentation/investments_screen.dart';
+import 'package:financial_management/features/investments/presentation/sale_form_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'ui_harness.dart';
+
+Investment buy(
+  int id,
+  int amount,
+  double? quantity, {
+  InvestmentKind kind = InvestmentKind.goldMelted,
+  CoinType? coinType,
+  String name = '',
+}) => Investment(
+  id: id,
+  amount: amount,
+  date: DateTime(2026, 1, id),
+  kind: kind,
+  coinType: coinType,
+  name: name,
+  quantity: quantity,
+  note: '',
+);
+
+final holdings = [
+  buy(1, 111000000, 12500),
+  buy(2, 222000000, 3, kind: InvestmentKind.coin, coinType: CoinType.quarter),
+  buy(3, 5000000, null, kind: InvestmentKind.goldJewelry),
+];
+
+void main() {
+  setUp(
+    () => SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty(),
+  );
+
+  testWidgets('shows the total, each kind and what has no quantity', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const InvestmentsScreen(), investments: holdings);
+
+    expect(find.text('338,000,000'), findsOneWidget);
+    expect(find.text('12.5 گرم'), findsOneWidget);
+    expect(find.text('3 عدد'), findsOneWidget);
+    expect(find.textContaining('مقدارشان نوشته نشده'), findsOneWidget);
+  });
+
+  testWidgets('hidden amounts hide quantities too', (tester) async {
+    await SharedPreferencesAsync().setBool('hide_home_amounts', true);
+    await pumpScreen(tester, const InvestmentsScreen(), investments: holdings);
+
+    for (final digits in ['338', '111', '222', '12.5', '3 عدد', '5,000']) {
+      expect(find.textContaining(digits), findsNothing, reason: digits);
+    }
+  });
+
+  testWidgets('the screens fit a small phone with large text', (tester) async {
+    final huge = [
+      buy(1, 987654321000, 999999999),
+      buy(2, 999999999999, null, kind: InvestmentKind.goldJewelry),
+      buy(
+        3,
+        999999999999,
+        123456.12345678,
+        kind: InvestmentKind.crypto,
+        name: 'یک ارز دیجیتال با اسم خیلی خیلی بلند',
+      ),
+    ];
+    for (final screen in const <Widget>[
+      InvestmentsScreen(),
+      InvestmentFormScreen(),
+      SaleFormScreen(),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await pumpScreen(
+        tester,
+        screen,
+        investments: huge,
+        size: const Size(320, 568),
+        textScale: 1.3,
+      );
+      expect(tester.takeException(), isNull, reason: '$screen');
+    }
+  });
+
+  group('forms', () {
+    late AppDatabase db;
+    setUp(
+      () => db = AppDatabase(
+        DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ),
+      ),
+    );
+    tearDown(() => db.close());
+
+    Future<void> open(WidgetTester tester, Widget form) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProviderOverride(db)],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            locale: const Locale('fa'),
+            supportedLocales: const [Locale('fa')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: form,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder field(String label) => find.ancestor(
+      of: find.textContaining(label),
+      matching: find.byType(TextFormField),
+    );
+
+    Future<void> choose(WidgetTester tester, String label, String item) async {
+      await tester.tap(find.textContaining(label).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.tap(find.text('ذخیره'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> fill(
+      WidgetTester tester,
+      String kind,
+      String label,
+      String quantity,
+    ) async {
+      await open(tester, const InvestmentFormScreen());
+      await tester.enterText(field('مبلغ'), '1000');
+      await choose(tester, 'نوع', kind);
+      await tester.enterText(field(label), quantity);
+      await save(tester);
+    }
+
+    for (final (text, soot) in [('1.5', 1500.0), ('۱٫۰۰۱', 1001.0)]) {
+      testWidgets('$text grams is saved as soot', (tester) async {
+        await fill(tester, 'طلای آب‌شده', 'وزن', text);
+
+        expect((await db.select(db.investments).get()).single.quantity, soot);
+      });
+    }
+
+    testWidgets('a weight finer than a soot is refused', (tester) async {
+      await fill(tester, 'طلای آب‌شده', 'وزن', '1.2345');
+
+      expect(find.textContaining('دقیق‌تر از سوت'), findsOneWidget);
+      expect(await db.select(db.investments).get(), isEmpty);
+    });
+
+    testWidgets('a coin count needs its type and whole coins', (tester) async {
+      await fill(tester, 'سکه', 'تعداد', '2.5');
+
+      expect(find.text('نوع سکه را انتخاب کنید'), findsOneWidget);
+      expect(find.text('تعداد باید عدد کامل باشد'), findsOneWidget);
+      expect(await db.select(db.investments).get(), isEmpty);
+    });
+
+    Future<void> own(double? quantity, {int amount = 100}) => db
+        .into(db.investments)
+        .insert(
+          InvestmentsCompanion.insert(
+            amount: amount,
+            date: DateTime(2026, 1, 1),
+            kind: InvestmentKind.goldMelted,
+            quantity: Value(quantity),
+          ),
+        );
+
+    testWidgets('selling more than held saves nothing', (tester) async {
+      await own(2000);
+      await own(null);
+      await open(tester, const SaleFormScreen());
+
+      await tester.tap(find.text('طلای آب‌شده'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('مقدار فروخته‌شده'), '3');
+      await tester.enterText(field('مبلغ دریافتی'), '500');
+      await save(tester);
+
+      expect(find.textContaining('بیشتر از موجودی'), findsOneWidget);
+      expect(find.textContaining('اول مقدارش را بنویس'), findsOneWidget);
+      expect(await db.select(db.investmentSales).get(), isEmpty);
+    });
+
+    testWidgets('a sale is saved with its reason', (tester) async {
+      await own(2000);
+      await open(tester, const SaleFormScreen());
+
+      await tester.tap(find.text('طلای آب‌شده'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('مقدار فروخته‌شده'), '1.5');
+      await tester.enterText(field('مبلغ دریافتی'), '500');
+      await tester.enterText(field('برای چی فروختی؟'), 'سفر');
+      await save(tester);
+
+      final sale = (await db.select(db.investmentSales).get()).single;
+      expect(sale.quantity, 1500);
+      expect(sale.amount, 500);
+      expect(sale.note, 'سفر');
+    });
+
+    testWidgets('an item without a quantity leads to its purchase', (
+      tester,
+    ) async {
+      await own(null);
+      await open(tester, const SaleFormScreen());
+
+      expect(find.text('اول مقدارش را بنویس'), findsOneWidget);
+      await tester.tap(find.text('طلای آب‌شده'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(InvestmentFormScreen), findsOneWidget);
+    });
+  });
+}

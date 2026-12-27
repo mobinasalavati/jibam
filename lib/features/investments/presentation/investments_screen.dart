@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/database/database.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/currency_format.dart';
+import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/hidden_amounts.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../home/presentation/providers/hide_amounts_provider.dart';
+import '../domain/holdings.dart';
+import 'investment_form_screen.dart';
+import 'investment_tile.dart';
+import 'labels.dart';
+import 'providers/investments_provider.dart';
+import 'sale_form_screen.dart';
+
+/// What the user holds and what they have bought and sold.
+class InvestmentsScreen extends ConsumerWidget {
+  const InvestmentsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final portfolio = ref.watch(portfolioProvider);
+    final purchases = ref.watch(investmentsProvider).value ?? const [];
+    final sales = ref.watch(investmentSalesProvider).value ?? const [];
+    void open(Widget screen) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+
+    // Newest first.
+    final rows = <(DateTime, Widget)>[
+      for (final p in purchases) (p.date, InvestmentTile.purchase(p)),
+      for (final s in sales) (s.date, InvestmentTile.sale(s)),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+
+    return HiddenAmounts(
+      hidden: ref.watch(hideAmountsProvider),
+      child: AppScaffold(
+        appBar: AppBar(title: const Text('سرمایه‌ی من')),
+        bottomAction: Row(
+          children: [
+            Expanded(
+              child: GradientButton(
+                label: 'سرمایه‌ی جدید',
+                onPressed: () => open(const InvestmentFormScreen()),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
+                onPressed: () => open(const SaleFormScreen()),
+                child: const Text('فروختم'),
+              ),
+            ),
+          ],
+        ),
+        body: portfolio.when(
+          loading: () => const LoadingView(),
+          error: (error, _) => ErrorView(error),
+          data: (held) => rows.isEmpty
+              ? const EmptyState(
+                  'طلا، سکه، ارز یا سهامی که برای سرمایه می‌خرید اینجا ثبت کنید.',
+                  icon: Icons.diamond_outlined,
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  children: [
+                    _Summary(held),
+                    const SizedBox(height: 12),
+                    AppCard(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        children: [for (final (_, tile) in rows) tile],
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The money in what is still held, and how much of each thing that is.
+class _Summary extends StatelessWidget {
+  const _Summary(this.portfolio);
+  final Portfolio portfolio;
+
+  @override
+  Widget build(BuildContext context) {
+    const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    return AppCard(
+      radius: 22,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('جمع سرمایه', style: muted),
+          AmountText(portfolio.totalCost, fontSize: 24),
+          for (final kind in InvestmentKind.values) ..._kind(context, kind),
+          if (portfolio.unquantifiedCount > 0) ...[
+            const Divider(height: 20),
+            Text(
+              'مقدارشان نوشته نشده: ${portfolio.unquantifiedCount} خرید، '
+              '${maskable(context, formatToman(portfolio.unquantifiedCost))}',
+              style: muted,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _kind(BuildContext context, InvestmentKind kind) {
+    final holdings = [
+      for (final h in portfolio.holdings)
+        if (h.item.kind == kind) h,
+    ];
+    if (holdings.isEmpty) return const [];
+    // Gold is one thing per kind; the others are listed one by one.
+    final single = isGold(kind);
+    return [
+      const Divider(height: 20),
+      _Line(
+        kindName(kind),
+        holdings.fold(0, (sum, h) => sum + h.cost),
+        quantity: single
+            ? maskable(context, quantityText(kind, holdings.first.quantity))
+            : null,
+        bold: true,
+      ),
+      if (!single)
+        for (final h in holdings)
+          _Line(
+            itemLabel(kind, h.item.coinType, h.item.coinSoot, h.name),
+            h.cost,
+            quantity: maskable(context, quantityText(kind, h.quantity)),
+          ),
+    ];
+  }
+}
+
+class _Line extends StatelessWidget {
+  const _Line(this.label, this.cost, {this.quantity, this.bold = false});
+  final String label;
+  final int cost;
+  final String? quantity;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: 13,
+      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Text(label, style: style, overflow: TextOverflow.ellipsis),
+          ),
+          if (quantity != null)
+            Expanded(
+              flex: 3,
+              child: Text(
+                quantity!,
+                style: style,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          Expanded(
+            flex: 3,
+            child: AmountText(
+              cost,
+              fontSize: 12,
+              alignment: AlignmentDirectional.centerEnd,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
