@@ -209,9 +209,12 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
               controller: friend.share,
               focusNode: friend.focus,
               label: 'سهم او',
-              validator: (value) => (parseAmount(value ?? '') ?? 0) < 0
-                  ? 'سهم نمی‌تواند منفی باشد'
-                  : null,
+              validator: (value) {
+                if ((value ?? '').isEmpty) return null;
+                final share = parseAmount(value!);
+                if (share == null) return 'عدد معتبر وارد کنید';
+                return share < 0 ? 'سهم نمی‌تواند منفی باشد' : null;
+              },
               onChanged: (value) {
                 friend.typed = value.isNotEmpty;
                 _refill();

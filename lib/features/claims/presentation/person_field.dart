@@ -39,10 +39,11 @@ class _PersonFieldState extends ConsumerState<PersonField> {
             if (key.contains(typed) && name != value.text) name,
         ];
       },
-      fieldViewBuilder: (context, controller, focus, submit) => TextFormField(
+      // A suggestion is taken by tapping it only: the keyboard's done key must
+      // not swap the typed name for another one.
+      fieldViewBuilder: (context, controller, focus, _) => TextFormField(
         controller: controller,
         focusNode: focus,
-        onFieldSubmitted: (_) => submit(),
         decoration: InputDecoration(labelText: widget.label),
         validator: (value) =>
             (value ?? '').trim().isEmpty ? 'اسم را بنویسید' : null,

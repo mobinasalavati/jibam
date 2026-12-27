@@ -158,6 +158,23 @@ void main() {
     });
   }
 
+  testWidgets('the keyboard done key keeps the typed name', (tester) async {
+    await show(
+      tester,
+      const Scaffold(),
+      claims: [claim(1, 'علیرضا', 100)],
+      payments: [],
+    );
+    await push(tester, const ClaimFormScreen());
+
+    await tester.enterText(field('اسم'), 'علی');
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextFormField, 'علی'), findsOneWidget);
+  });
+
   testWidgets('a minus amount or no name is refused', (tester) async {
     await show(tester, const Scaffold(), claims: [], payments: []);
     await push(tester, const ClaimFormScreen());

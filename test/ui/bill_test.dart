@@ -176,6 +176,18 @@ void main() {
     await expectNothingSaved(tester);
   });
 
+  testWidgets('a lone minus is not a share of zero', (tester) async {
+    await show(tester);
+    await type(tester, 'مبلغ کل', '900000');
+    await pickCategory(tester);
+    await addFriend(tester, 'علی');
+    await type(tester, 'سهم او', '-');
+    await save(tester);
+
+    expect(find.text('عدد معتبر وارد کنید'), findsOneWidget);
+    await expectNothingSaved(tester);
+  });
+
   testWidgets('an emptied share is not refilled while being typed in', (
     tester,
   ) async {
