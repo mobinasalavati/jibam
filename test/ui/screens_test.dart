@@ -6,7 +6,7 @@ import 'package:financial_management/features/recurring/presentation/recurring_f
 import 'package:financial_management/features/recurring/presentation/recurring_screen.dart';
 import 'package:financial_management/features/reports/presentation/reports_screen.dart';
 import 'package:financial_management/features/security/presentation/pin_setup_screen.dart';
-import 'package:financial_management/features/settings/presentation/settings_screen.dart';
+import 'package:financial_management/features/shell/app_drawer.dart';
 import 'package:financial_management/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:financial_management/features/transactions/presentation/transactions_screen.dart';
 import 'package:flutter/material.dart';
@@ -19,7 +19,7 @@ void main() {
     'home': const HomeScreen(),
     'transactions': const TransactionsScreen(),
     'reports': const ReportsScreen(),
-    'settings': const SettingsScreen(),
+    'menu': const Scaffold(body: AppDrawer()),
     'categories': const CategoriesScreen(),
     'recurring': const RecurringScreen(),
     'pin setup': const PinSetupScreen(),

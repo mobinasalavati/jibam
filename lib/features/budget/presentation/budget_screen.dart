@@ -81,7 +81,7 @@ class BudgetScreen extends ConsumerWidget {
               const SectionTitle('سقف‌های این ماه'),
               if (statuses.isEmpty)
                 const _Hint(
-                  'هنوز سقفی نگذاشته‌اید. از «تنظیمات ← دسته‌ها» برای هر '
+                  'هنوز سقفی نگذاشته‌اید. از «منو ← دسته‌ها» برای هر '
                   'دسته سقف بگذارید.',
                 )
               else

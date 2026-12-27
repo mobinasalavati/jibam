@@ -1,4 +1,5 @@
 import 'package:financial_management/core/database/database.dart';
+import 'package:financial_management/core/database/database_provider.dart';
 import 'package:financial_management/core/theme/app_theme.dart';
 import 'package:financial_management/core/time/now_provider.dart';
 import 'package:financial_management/features/accounts/presentation/providers/accounts_provider.dart';
@@ -7,6 +8,7 @@ import 'package:financial_management/features/categories/presentation/providers/
 import 'package:financial_management/features/investments/presentation/providers/investments_provider.dart';
 import 'package:financial_management/features/recurring/presentation/providers/recurring_provider.dart';
 import 'package:financial_management/features/security/presentation/providers/security_provider.dart';
+import 'package:financial_management/features/shell/notices.dart';
 import 'package:financial_management/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -78,6 +80,7 @@ Future<void> pumpScreen(
   List<Investment> investments = const [],
   List<InvestmentSale> sales = const [],
   DateTime? now,
+  AppDatabase? db,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -87,6 +90,10 @@ Future<void> pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (db != null)
+          databaseProviderOverride(db)
+        else
+          noticesProvider.overrideWith((ref) => Stream.value(const {})),
         accountsProvider.overrideWith((ref) => Stream.value(accountList)),
         allCategoriesProvider.overrideWith((ref) => Stream.value(categories)),
         expenseCategoriesProvider.overrideWith(

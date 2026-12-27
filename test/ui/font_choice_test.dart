@@ -1,6 +1,6 @@
 import 'package:financial_management/core/theme/app_font.dart';
 import 'package:financial_management/core/theme/app_theme.dart';
-import 'package:financial_management/features/settings/presentation/settings_screen.dart';
+import 'package:financial_management/features/shell/app_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,13 +61,13 @@ void main() {
     );
   });
 
-  testWidgets('settings lets the user pick a font', (tester) async {
+  testWidgets('the menu lets the user pick a font', (tester) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: SettingsScreen()),
+        child: const MaterialApp(home: Scaffold(body: AppDrawer())),
       ),
     );
 

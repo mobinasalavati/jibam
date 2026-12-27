@@ -22,6 +22,7 @@ import '../../budget/domain/budget_status.dart';
 import '../../budget/presentation/providers/budget_provider.dart';
 import '../../reports/domain/period_report.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import '../../investments/presentation/investments_screen.dart';
 import '../../transactions/presentation/entry_tile.dart';
 import '../../transactions/presentation/providers/transactions_provider.dart';
 import '../../transactions/presentation/transaction_form_screen.dart';
@@ -29,7 +30,10 @@ import 'providers/hide_amounts_provider.dart';
 import 'providers/home_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, this.onShowAllTransactions});
+  const HomeScreen({super.key, this.onShowAllTransactions, this.onMenu});
+
+  /// Opens the shell's menu; the button is left out without it.
+  final VoidCallback? onMenu;
 
   /// Switches the shell to the transactions tab.
   final VoidCallback? onShowAllTransactions;
@@ -54,73 +58,93 @@ class HomeScreen extends ConsumerWidget {
       body: HiddenAmounts(
         hidden: hidden,
         child: dashboardAsync.when(
-        // A reload (new data, or coming back) must not throw the list away.
-        skipLoadingOnReload: true,
-        data: (dashboard) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-          children: [
-            PageHeader(
-              title: 'خانه',
-              subtitle: 'مدیریت مالی',
-              icon: hidden
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-              tooltip: hidden ? 'نمایش مبلغ‌ها' : 'پنهان کردن مبلغ‌ها',
-              onPressed: ref.read(hideAmountsProvider.notifier).toggle,
-            ),
-            // Its messages spell out amounts.
-            if (!hidden) const BudgetBanner(),
-            _MonthCard(report: dashboard.month),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(child: _SpendCard('خرج امروز', dashboard.today)),
-                const SizedBox(width: 10),
-                Expanded(child: _SpendCard('خرج این هفته', dashboard.week)),
-              ],
-            ),
-            if (!hidden) const _LimitsLeft(),
-            const SizedBox(height: 12),
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: const IconBox(Icons.flag_outlined),
-                title: const Text('بودجه و هدف'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const BudgetScreen())),
-              ),
-            ),
-            SectionTitle(
-              'آخرین تراکنش‌ها',
-              actionLabel: onShowAllTransactions == null ? null : 'مشاهده همه',
-              onAction: onShowAllTransactions,
-            ),
-            if (dashboard.recentTransactions.isEmpty)
-              const AppCard(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'تراکنشی ثبت نشده است',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textMuted),
-                ),
-              )
-            else
-              AppListCard(
-                children: [
-                  for (final entry in dashboard.recentTransactions)
-                    EntryTile(
-                      entry: entry,
-                      categories: categoryById,
-                      dayLabel: formatDayLabel(entry.date),
+          // A reload (new data, or coming back) must not throw the list away.
+          skipLoadingOnReload: true,
+          data: (dashboard) => ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+            children: [
+              PageHeader(
+                title: 'خانه',
+                subtitle: 'مدیریت مالی',
+                icon: hidden
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                tooltip: hidden ? 'نمایش مبلغ‌ها' : 'پنهان کردن مبلغ‌ها',
+                onPressed: ref.read(hideAmountsProvider.notifier).toggle,
+                leading: onMenu == null
+                    ? null
+                    : HeaderButton(
+                        icon: Icons.menu,
+                        tooltip: 'منو',
+                        onPressed: onMenu,
+                      ),
+                actions: [
+                  HeaderButton(
+                    icon: Icons.diamond_outlined,
+                    tooltip: 'سرمایه‌ی من',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const InvestmentsScreen(),
+                      ),
                     ),
+                  ),
                 ],
               ),
-          ],
-        ),
-        loading: () => const LoadingView(),
-        error: (error, _) => ErrorView(error),
+              // Its messages spell out amounts.
+              if (!hidden) const BudgetBanner(),
+              _MonthCard(report: dashboard.month),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: _SpendCard('خرج امروز', dashboard.today)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _SpendCard('خرج این هفته', dashboard.week)),
+                ],
+              ),
+              if (!hidden) const _LimitsLeft(),
+              const SizedBox(height: 12),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const IconBox(Icons.flag_outlined),
+                  title: const Text('بودجه و هدف'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const BudgetScreen()),
+                  ),
+                ),
+              ),
+              SectionTitle(
+                'آخرین تراکنش‌ها',
+                actionLabel: onShowAllTransactions == null
+                    ? null
+                    : 'مشاهده همه',
+                onAction: onShowAllTransactions,
+              ),
+              if (dashboard.recentTransactions.isEmpty)
+                const AppCard(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'تراکنشی ثبت نشده است',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textMuted),
+                  ),
+                )
+              else
+                AppListCard(
+                  children: [
+                    for (final entry in dashboard.recentTransactions)
+                      EntryTile(
+                        entry: entry,
+                        categories: categoryById,
+                        dayLabel: formatDayLabel(entry.date),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+          loading: () => const LoadingView(),
+          error: (error, _) => ErrorView(error),
         ),
       ),
     );

@@ -11,6 +11,8 @@ class PageHeader extends StatelessWidget {
     this.icon,
     this.tooltip,
     this.onPressed,
+    this.leading,
+    this.actions = const [],
   });
 
   final String title;
@@ -21,12 +23,19 @@ class PageHeader extends StatelessWidget {
   final String? tooltip;
   final VoidCallback? onPressed;
 
+  /// Shown before the title, on the right in Persian.
+  final Widget? leading;
+
+  /// More buttons, before the one of [icon].
+  final List<Widget> actions;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
         children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 10)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,34 +57,54 @@ class PageHeader extends StatelessWidget {
               ],
             ),
           ),
+          for (final action in actions) ...[action, const SizedBox(width: 8)],
           if (icon != null)
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [Colors.white, Color(0xFFD3E7FF)],
-                ),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: const Color(0xFFC6DDFA)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x1B5386C4),
-                    blurRadius: 7,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                tooltip: tooltip,
-                onPressed: onPressed,
-                icon: Icon(icon, color: AppColors.primary, size: 23),
-              ),
-            ),
+            HeaderButton(icon: icon!, tooltip: tooltip, onPressed: onPressed),
         ],
+      ),
+    );
+  }
+}
+
+/// A rounded button beside a title.
+class HeaderButton extends StatelessWidget {
+  const HeaderButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String? tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Colors.white, Color(0xFFD3E7FF)],
+        ),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFFC6DDFA)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1B5386C4),
+            blurRadius: 7,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, color: AppColors.primary, size: 23),
       ),
     );
   }
