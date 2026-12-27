@@ -73,9 +73,8 @@ ParsedImport _parse(
   final rows = <ImportRow>[];
   final errors = <ImportError>[];
   for (var i = first; i < sheet.length; i++) {
-    String cell(int column) => column < 0 || column >= sheet[i].length
-        ? ''
-        : sheet[i][column].trim();
+    String cell(int column) =>
+        column < 0 || column >= sheet[i].length ? '' : sheet[i][column].trim();
     if (sheet[i].every((c) => c.trim().isEmpty)) continue;
 
     final parsedDate = _date(cell(date));
@@ -115,9 +114,8 @@ ParsedImport _parse(
 /// it recognised by itself.
 DateTime? _date(String text) {
   final clean = normalizeDigits(text).replaceAll(RegExp(r'[\u200e\u200f]'), '');
-  final match = RegExp(
-    r'^(\d{4})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{1,2})$',
-  ).firstMatch(clean);
+  final match = RegExp(r'^(\d{4})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{1,2})$')
+      .firstMatch(clean);
   if (match != null) {
     final year = int.parse(match[1]!);
     final month = int.parse(match[2]!);

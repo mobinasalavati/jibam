@@ -55,14 +55,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     setState(() {
       _parsed = null;
       _message =
-          '$added تراکنش ثبت شد.'
-          '${skipped == 0 ? '' : ' $skipped تراکنش از قبل ثبت شده بود.'}';
+          '$added ردیف ثبت شد.'
+          '${skipped == 0 ? '' : ' $skipped ردیف از قبل ثبت شده بود.'}';
     });
   }, 'ثبت انجام نشد.');
 
-  int _sum(TransactionType type) => _parsed!.rows
-      .where((r) => r.type == type)
-      .fold(0, (sum, r) => sum + r.amount);
+  int _sum(bool Function(ImportRow) test) =>
+      _parsed!.rows.where(test).fold(0, (sum, r) => sum + r.amount);
 
   @override
   Widget build(BuildContext context) {
@@ -100,8 +99,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           if (parsed != null) ...[
             const SizedBox(height: 24),
             Text('ردیف‌های قابل ثبت: ${parsed.rows.length}'),
-            Text('جمع هزینه: ${formatToman(_sum(TransactionType.expense))}'),
-            Text('جمع درآمد: ${formatToman(_sum(TransactionType.income))}'),
+            Text(
+              'جمع هزینه: ${formatToman(_sum((r) => r.type == TransactionType.expense && !isGoldRow(r)))}',
+            ),
+            Text(
+              'جمع درآمد: ${formatToman(_sum((r) => r.type == TransactionType.income))}',
+            ),
+            if (parsed.rows.any(isGoldRow))
+              Text('جمع سرمایه: ${formatToman(_sum(isGoldRow))}'),
             if (parsed.errors.isNotEmpty) ...[
               const SizedBox(height: 8),
               const Text('این ردیف‌ها ثبت نمی‌شوند:'),

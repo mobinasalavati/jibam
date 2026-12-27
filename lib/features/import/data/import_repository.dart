@@ -1,10 +1,15 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/database.dart';
+import '../../../core/database/gold_migration.dart';
 import '../../../core/database/history_account.dart';
 import '../domain/entry_import.dart';
 
 export '../../../core/database/history_account.dart';
+
+/// Gold is not an expense: such a row is saved as an investment.
+bool isGoldRow(ImportRow row) =>
+    row.type == TransactionType.expense && isGoldName(row.category);
 
 class ImportRepository {
   ImportRepository(this._db);
@@ -43,9 +48,39 @@ class ImportRepository {
       saved[key] = (saved[key] ?? 0) + 1;
     }
 
+    // Investments are matched by date and money only, so that one the user
+    // has since edited is not saved a second time.
+    final invested = <Object, int>{};
+    for (final i in await _db.select(_db.investments).get()) {
+      final key = (i.date, i.amount);
+      invested[key] = (invested[key] ?? 0) + 1;
+    }
+
     var added = 0;
     var offset = 0;
     for (final row in rows) {
+      if (isGoldRow(row)) {
+        final key = (row.date, row.amount);
+        final left = invested[key] ?? 0;
+        if (left > 0) {
+          invested[key] = left - 1;
+          continue;
+        }
+        final guess = goldKindFromNote(row.note);
+        await _db
+            .into(_db.investments)
+            .insert(
+              InvestmentsCompanion.insert(
+                amount: row.amount,
+                date: row.date,
+                kind: guess.kind,
+                coinType: Value(guess.coinType),
+                note: Value(row.note),
+              ),
+            );
+        added++;
+        continue;
+      }
       final kind = row.type == TransactionType.income
           ? CategoryKind.income
           : CategoryKind.expense;
