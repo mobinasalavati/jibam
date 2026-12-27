@@ -23,6 +23,9 @@ enum InvestmentKind { goldMelted, goldJewelry, coin, currency, crypto, stock }
 // Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
 enum CoinType { emami, azadi, half, quarter, gram, parsian }
 
+// Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
+enum DebtKind { loan, purchase, investment }
+
 class Accounts extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
@@ -51,6 +54,12 @@ class TransactionEntries extends Table {
   IntColumn get type => intEnum<TransactionType>()();
   IntColumn get toAccountId =>
       integer().nullable().references(Accounts, #id)();
+
+  /// The loan or installment purchase this expense pays off.
+  IntColumn get debtId => integer().nullable().references(Debts, #id)();
+
+  /// Paid before the current schedule was set, so it covers no installment.
+  BoolColumn get beforeSchedule => boolean().nullable()();
 }
 
 /// Recurring transfers are not supported: `type` must be `income` or
@@ -121,6 +130,34 @@ class InvestmentSales extends Table {
   TextColumn get note => text().withDefault(const Constant(''))();
 }
 
+/// A loan or an installment purchase. What remains is never stored.
+class Debts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kind => intEnum<DebtKind>()();
+
+  /// For an investment debt, the name, total and date are the investment's.
+  TextColumn get name => text().withDefault(const Constant(''))();
+  IntColumn get total => integer().nullable()();
+  DateTimeColumn get date => dateTime().nullable()();
+
+  /// Paid before it was recorded here.
+  IntColumn get paidBefore => integer().withDefault(const Constant(0))();
+  IntColumn get monthly => integer().nullable()();
+  DateTimeColumn get firstDue => dateTime().nullable()();
+  IntColumn get investmentId =>
+      integer().nullable().unique().references(Investments, #id)();
+}
+
+/// An installment of an investment. Unlike other payments it is no expense.
+class InvestmentPayments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get debtId => integer().references(Debts, #id)();
+  IntColumn get amount => integer()();
+  DateTimeColumn get date => dateTime()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  BoolColumn get beforeSchedule => boolean().nullable()();
+}
+
 /// Things to tell the user once. A row goes away when they close it.
 class Notices extends Table {
   TextColumn get key => text()();
@@ -140,13 +177,15 @@ class Notices extends Table {
     Investments,
     InvestmentSales,
     Notices,
+    Debts,
+    InvestmentPayments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -154,6 +193,8 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
           await _seedDefaultCategories();
         },
+        // Not one transaction, and the version is saved last: every step has
+        // to be safe to run again.
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             await m.createTable(budgets);
@@ -164,13 +205,28 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(investments);
             await m.createTable(investmentSales);
             await m.createTable(notices);
-            await moveGoldToInvestments(this);
           }
+          if (from < 5) {
+            await m.createTable(debts);
+            await m.createTable(investmentPayments);
+            await _addMissingColumn(m, transactionEntries.debtId);
+            await _addMissingColumn(m, transactionEntries.beforeSchedule);
+          }
+          // Last, as it reads transactions with all their current columns.
+          if (from < 4) await moveGoldToInvestments(this);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
         },
       );
+
+  Future<void> _addMissingColumn(Migrator m, GeneratedColumn column) async {
+    final columns = await customSelect(
+      'PRAGMA table_info(${transactionEntries.actualTableName})',
+    ).get();
+    if (columns.any((c) => c.read<String>('name') == column.name)) return;
+    await m.addColumn(transactionEntries, column);
+  }
 
   static const _expenseCategories = [
     ('خوراک و کافه', 'food'),
