@@ -283,4 +283,34 @@ void main() {
       expect((await db.select(db.notices).get()).single.key, installmentNotice);
     });
   }
+
+  test('a negative amount already paid is never saved', () async {
+    await expectLater(
+      loan(paidBefore: -5),
+      refused(DebtRefusal.negative),
+    );
+    await expectLater(
+      debts.savePurchase(
+        name: 'گوشی',
+        total: 60,
+        date: day(1, 1),
+        paidBefore: -5,
+      ),
+      refused(DebtRefusal.negative),
+    );
+    await expectLater(
+      investments.savePurchase(
+        InvestmentsCompanion.insert(
+          amount: 900,
+          date: day(1, 1),
+          kind: InvestmentKind.coin,
+          coinType: const Value(CoinType.half),
+        ),
+        installments: (paidBefore: -5, schedule: null),
+      ),
+      refused(DebtRefusal.negative),
+    );
+    expect(await db.select(db.debts).get(), isEmpty);
+    expect(await db.select(db.investments).get(), isEmpty);
+  });
 }

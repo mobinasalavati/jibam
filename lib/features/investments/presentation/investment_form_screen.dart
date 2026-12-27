@@ -43,6 +43,9 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
   var _installments = false;
   var _hasDebt = false;
 
+  /// The debt of the purchase being edited, as it was read.
+  DebtState? _debt;
+
   /// Whether the debt of the purchase being edited has been read. Saving
   /// before that could remove it.
   late var _ready = widget.purchase == null;
@@ -83,6 +86,7 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
 
   void _fillDebt(DebtState state) {
     _installments = _hasDebt = true;
+    _debt = state;
     if (state.debt.paidBefore > 0) {
       _paid.text = formatNumber(state.debt.paidBefore);
     }
@@ -319,6 +323,8 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
           AmountField(
             controller: _paid,
             label: 'تا الان چقدر داده‌ام (اختیاری)',
+            validator: validatePaid,
+            helperText: paidHelper(_debt),
           ),
           const SizedBox(height: 16),
           ScheduleFields(

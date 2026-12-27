@@ -130,6 +130,8 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
         AmountField(
           controller: _paid,
           label: 'تا الان چقدر پس داده‌ام (اختیاری)',
+          validator: validatePaid,
+          helperText: paidHelper(widget.existing),
         ),
         if (widget.existing == null) ...[
           gap,

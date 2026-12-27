@@ -33,9 +33,8 @@ class DebtDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref
-        .watch(debtStatesProvider)
-        .value
+    final states = ref.watch(debtStatesProvider);
+    final state = states.value
         ?.where((s) => s.debt.id == debtId)
         .firstOrNull;
     void open(Widget screen) =>
@@ -72,9 +71,14 @@ class DebtDetailScreen extends ConsumerWidget {
         ),
         // A builder, so that what is below sees whether amounts are hidden.
         body: Builder(
-          builder: (context) => state == null
-              ? const LoadingView()
-              : _body(context, ref, state),
+          builder: (context) => state != null
+              ? _body(context, ref, state)
+              : states.hasError
+              ? ErrorView(states.error!)
+              : states.hasValue
+              // Deleted, or made a paid purchase, from the form above.
+              ? const Center(child: Text('این مورد دیگر در وام و قسط‌ها نیست'))
+              : const LoadingView(),
         ),
       ),
     );

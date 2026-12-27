@@ -126,6 +126,8 @@ class _PurchaseDebtFormScreenState
         AmountField(
           controller: _paid,
           label: 'تا الان چقدر داده‌ام (اختیاری)',
+          validator: validatePaid,
+          helperText: paidHelper(widget.existing),
         ),
         if (widget.existing == null && (parseAmount(_paid.text) ?? 0) > 0)
           SwitchListTile(

@@ -291,4 +291,64 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets('a minus sign in what was paid is refused', (tester) async {
+    for (final screen in [
+      const LoanFormScreen(),
+      const PurchaseDebtFormScreen(),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, screen);
+      await tester.enterText(find.byType(TextFormField).at(0), 'x');
+      await tester.enterText(find.byType(TextFormField).at(1), '100');
+      await tester.enterText(
+        find.textContaining('تا الان').evaluate().isEmpty
+            ? find.byType(TextFormField).at(2)
+            : find.widgetWithText(
+                TextFormField,
+                screen is LoanFormScreen
+                    ? 'تا الان چقدر پس داده‌ام (اختیاری)'
+                    : 'تا الان چقدر داده‌ام (اختیاری)',
+              ),
+        '-5000',
+      );
+      await tester.tap(find.text('ذخیره'));
+      await tester.pumpAndSettle();
+      expect(find.text('نمی‌تواند منفی باشد'), findsOneWidget);
+    }
+  });
+
+  testWidgets('a debt that is gone is said to be, not loaded forever', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const DebtDetailScreen(99),
+      debts: [loan],
+      entries: const [],
+    );
+
+    expect(find.text('این مورد دیگر در وام و قسط‌ها نیست'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('editing says which payments are already counted', (
+    tester,
+  ) async {
+    const note = '5,000,000 تومان پرداختِ ثبت‌شده جدا حساب شده؛ اینجا ننویس';
+    await show(tester, const DebtsScreen(), debts: [loan]);
+    await tester.tap(find.text('وام بانک'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('ویرایش'));
+    await tester.pumpAndSettle();
+    expect(find.text(note), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, const DebtsScreen(), debts: [phone]);
+    await tester.tap(find.text('گوشی'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('ویرایش'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('جدا حساب شده'), findsNothing);
+  });
 }

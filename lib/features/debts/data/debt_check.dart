@@ -8,7 +8,7 @@ import '../domain/debt_math.dart';
 /// installment a second time.
 const installmentNotice = 'installment-recurring';
 
-enum DebtRefusal { overpaid, hasPayments, wrongKind }
+enum DebtRefusal { overpaid, hasPayments, wrongKind, negative }
 
 /// A change to a debt that was not made.
 class DebtError extends StateError {
@@ -30,10 +30,15 @@ Future<List<DebtState>> loadDebtStates(AppDatabase db, {DateTime? now}) async =>
       now: now ?? DateTime.now(),
     );
 
-/// Throws if more has been paid on some debt than is owed. Call it last in
-/// the database transaction of a change.
+/// Throws if more has been paid on some debt than is owed, or less than
+/// nothing was paid before it (a backup with that cannot be read back). Call
+/// it last in the database transaction of a change.
 Future<void> checkDebts(AppDatabase db) async {
-  if ((await loadDebtStates(db)).any((s) => s.remaining < 0)) {
+  final states = await loadDebtStates(db);
+  if (states.any((s) => s.debt.paidBefore < 0)) {
+    throw DebtError(DebtRefusal.negative);
+  }
+  if (states.any((s) => s.remaining < 0)) {
     throw DebtError(DebtRefusal.overpaid);
   }
 }
