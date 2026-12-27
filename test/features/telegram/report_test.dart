@@ -173,4 +173,149 @@ void main() {
       expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
     });
   });
+
+  group('debts', () {
+    final coin = Investment(
+      id: 1,
+      amount: 60,
+      date: DateTime(2026, 12, 23),
+      kind: InvestmentKind.coin,
+      coinType: CoinType.half,
+      name: '',
+      quantity: 1,
+      note: '',
+    );
+    Debt coinDebt({int paidBefore = 0}) => Debt(
+      id: 2,
+      kind: DebtKind.investment,
+      name: '',
+      paidBefore: paidBefore,
+      investmentId: 1,
+    );
+    InvestmentPayment payment(DateTime date, [int amount = 15]) =>
+        InvestmentPayment(
+          id: 1,
+          debtId: 2,
+          amount: amount,
+          date: date,
+          note: '',
+        );
+    Debt loan(int id, String name, DateTime date, {int paidBefore = 0}) => Debt(
+      id: id,
+      kind: DebtKind.loan,
+      name: name,
+      total: 100,
+      date: date,
+      paidBefore: paidBefore,
+    );
+    TransactionEntry paying(int id, int debtId, int amount, DateTime date) =>
+        TransactionEntry(
+          id: id,
+          amount: amount,
+          date: date,
+          accountId: 1,
+          note: '',
+          type: TransactionType.expense,
+          debtId: debtId,
+        );
+    BackupData withDebts({
+      List<Debt> debts = const [],
+      List<InvestmentPayment> payments = const [],
+      List<TransactionEntry> transactions = const [],
+      List<Investment>? investments,
+    }) => BackupData(
+      accounts: data.accounts,
+      categories: data.categories,
+      transactions: transactions,
+      recurring: const [],
+      investments: investments ?? [coin],
+      debts: debts,
+      investmentPayments: payments,
+    );
+
+    test('an installment coin costs what was paid, but is bought whole', () {
+      final report = document(
+        dey,
+        withDebts(
+          debts: [coinDebt()],
+          payments: [payment(DateTime(2027, 1, 5))],
+        ),
+      );
+
+      expect(report.boughtTotal, 60);
+      expect(report.paidForInvestments, 15);
+      expect(report.expenseWithInvestments, report.report.expense + 15);
+      expect(
+        report.debtRows,
+        [(name: 'نیم سکه', paidInPeriod: 15, remainingAtEnd: 45)],
+      );
+    });
+
+    test('a month with only a payment still counts it', () {
+      final bahman = ReportPeriod.of(PeriodKind.month, DateTime(2027, 1, 21));
+      final report = document(
+        bahman,
+        withDebts(
+          debts: [coinDebt()],
+          payments: [payment(DateTime(2027, 1, 25))],
+        ),
+      );
+
+      expect(report.paidForInvestments, 15);
+      expect(report.boughtTotal, 0);
+    });
+
+    test('what was paid at the purchase counts in its month', () {
+      final report = document(
+        dey,
+        withDebts(debts: [coinDebt(paidBefore: 10)]),
+      );
+
+      expect(report.paidForInvestments, 10);
+      expect(report.debtRows.single.paidInPeriod, 10);
+      expect(report.debtRows.single.remainingAtEnd, 50);
+    });
+
+    test('lists what was open, paid or created in the period', () {
+      final earlier = DateTime(2026, 11, 1);
+      final report = document(
+        dey,
+        withDebts(
+          investments: const [],
+          debts: [
+            loan(1, 'باز', earlier),
+            loan(2, 'تسویه در دوره', earlier),
+            loan(3, 'تازه', DateTime(2027, 1, 1)),
+            loan(4, 'تسویه قبلی', earlier),
+            loan(5, 'بعدی', DateTime(2027, 2, 1)),
+          ],
+          transactions: [
+            paying(1, 2, 100, DateTime(2027, 1, 2)),
+            paying(2, 4, 100, DateTime(2026, 11, 5)),
+            // After the period: not yet paid at its end.
+            paying(3, 1, 30, DateTime(2027, 2, 1)),
+          ],
+        ),
+      );
+
+      expect(report.debtRows, [
+        (name: 'باز', paidInPeriod: 0, remainingAtEnd: 100),
+        (name: 'تسویه در دوره', paidInPeriod: 100, remainingAtEnd: 0),
+        (name: 'تازه', paidInPeriod: 0, remainingAtEnd: 100),
+      ]);
+    });
+
+    test('the file is drawn with them, and without any', () async {
+      expect(document(dey, data).debtRows, isEmpty);
+      final bytes = await buildReportPdf(
+        period: dey,
+        data: withDebts(
+          debts: [coinDebt(paidBefore: 10)],
+          payments: [payment(DateTime(2027, 1, 5))],
+        ),
+        now: now,
+      );
+      expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
+    });
+  });
 }

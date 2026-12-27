@@ -12,6 +12,7 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../backup/domain/backup_codec.dart';
 import '../../budget/domain/budget_status.dart';
+import '../../debts/domain/debt_math.dart';
 import '../../investments/domain/holdings.dart';
 import '../../investments/domain/investment_labels.dart';
 import '../../reports/domain/period_report.dart';
@@ -146,12 +147,15 @@ class ReportDocument {
         t,
   ]..sort((a, b) => a.date.compareTo(b.date));
 
-  /// The period's purchases and sales, oldest first.
-  late final List<ReportEntry> investmentEntries = <ReportEntry>[
-    for (final p in data.investments)
-      if (report.period.contains(p.date)) PurchaseReportEntry(p),
-    for (final s in data.sales)
-      if (report.period.contains(s.date)) SaleReportEntry(s),
+  /// The money that moved for investments in the period, oldest first.
+  late final List<ReportEntry> investmentEntries = [
+    for (final e in investmentEntriesOf(
+      data.investments,
+      data.sales,
+      data.debts,
+      data.investmentPayments,
+    ))
+      if (report.period.contains(e.date)) e,
   ]..sort((a, b) => a.date.compareTo(b.date));
 
   /// What was bought in the period, one row per item. [amount] counts the
@@ -177,8 +181,9 @@ class ReportDocument {
             int unquantified,
           })
         >{};
-    for (final entry in investmentEntries.whereType<PurchaseReportEntry>()) {
-      final p = entry.purchase;
+    // At full price, however much of it has been paid.
+    for (final p in data.investments) {
+      if (!report.period.contains(p.date)) continue;
       final key = itemKey(p.kind, p.coinType, p.coinSoot, p.name);
       final row = rows[key];
       rows[key] = (
@@ -195,7 +200,47 @@ class ReportDocument {
 
   late final int boughtTotal = bought.fold(0, (sum, b) => sum + b.amount);
 
-  late final int expenseWithInvestments = report.expense + boughtTotal;
+  late final int paidForInvestments = investmentEntries
+      .where((e) => e.type == TransactionType.expense)
+      .fold(0, (sum, e) => sum + e.amount);
+
+  late final int expenseWithInvestments = report.expense + paidForInvestments;
+
+  /// The debts that were open, paid on or taken in the period.
+  late final List<({String name, int paidInPeriod, int remainingAtEnd})>
+  debtRows = () {
+    final end = report.period.endExclusive;
+    final states = debtStates(
+      debts: data.debts,
+      investments: data.investments,
+      transactions: [
+        for (final t in data.transactions)
+          if (t.date.isBefore(end)) t,
+      ],
+      payments: [
+        for (final p in data.investmentPayments)
+          if (p.date.isBefore(end)) p,
+      ],
+      now: end,
+    );
+    final rows = <({String name, int paidInPeriod, int remainingAtEnd})>[];
+    for (final state in states) {
+      if (!state.date.isBefore(end)) continue;
+      final taken = report.period.contains(state.date);
+      var paid = state.payments
+          .where((p) => report.period.contains(p.date))
+          .fold(0, (sum, p) => sum + p.amount);
+      // An investment's first money is counted when it is bought.
+      if (taken && state.investment != null) paid += state.debt.paidBefore;
+      if (!taken && paid == 0 && state.remaining <= 0) continue;
+      rows.add((
+        name: state.name,
+        paidInPeriod: paid,
+        remainingAtEnd: state.remaining,
+      ));
+    }
+    return rows;
+  }();
 
   late final int investedAtEnd = portfolioAsOf(
     data.investments,
@@ -242,7 +287,7 @@ List<ui.Picture> drawReport(ReportDocument document) {
 
   line('درآمد', formatToman(report.income));
   line('هزینه', formatToman(report.expense));
-  if (document.boughtTotal > 0) {
+  if (document.paidForInvestments > 0) {
     line('هزینه با سرمایه', formatToman(document.expenseWithInvestments));
   }
   line('میانگین هزینه‌ی روزانه', formatToman(report.dailyAverage));
@@ -349,6 +394,17 @@ List<ui.Picture> drawReport(ReportDocument document) {
 
   _investments(pages, document, heading, line);
 
+  if (document.debtRows.isNotEmpty) {
+    heading('وام و قسط‌ها');
+    for (final row in document.debtRows) {
+      line(
+        row.name,
+        'داده‌شده ${formatNumber(row.paidInPeriod)} · '
+        'مانده ${formatNumber(row.remainingAtEnd)}',
+      );
+    }
+  }
+
   if (document.entries.isNotEmpty) {
     void columns() {
       pages.text('تاریخ', right: right, color: _muted, size: 20);
@@ -405,7 +461,7 @@ void _investments(
         formatToman(row.amount),
       );
     }
-    line('جمع خرید', formatToman(document.boughtTotal));
+    line('جمع قیمت خرید', formatToman(document.boughtTotal));
     pages.rule();
     pages.y += 12;
   }
@@ -418,8 +474,8 @@ void _investments(
       double? quantity,
       String note,
     ) = switch (entry) {
-      PurchaseReportEntry(purchase: final p) => (
-        'خرید',
+      PurchaseReportEntry(purchase: final p, counted: final counted) => (
+        counted == null ? 'خرید' : 'پیش‌پرداخت',
         p.kind,
         itemLabel(p.kind, p.coinType, p.coinSoot, p.name),
         p.quantity,
