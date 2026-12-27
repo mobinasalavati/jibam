@@ -48,6 +48,10 @@ class DebtState {
   int get paid => payments.fold(debt.paidBefore, (sum, p) => sum + p.amount);
   int get remaining => total - paid;
 
+  /// The date a form shows for the schedule. A settled debt has no next one
+  /// and shows the stored date.
+  DateTime? get formDue => nextDue ?? debt.firstDue;
+
   /// The first installment not yet fully paid, and what is left of it.
   final DateTime? nextDue;
   final int nextDueAmount;

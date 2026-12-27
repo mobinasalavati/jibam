@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/database.dart';
+import '../../debts/data/debt_check.dart';
 
 class TransactionFilter {
   const TransactionFilter({
@@ -74,8 +75,10 @@ class TransactionRepository {
     String note = '',
     required TransactionType type,
     int? toAccountId,
-  }) {
-    return _db
+    int? debtId,
+  }) => _checked(
+    debtId,
+    () => _db
         .into(_db.transactionEntries)
         .insert(
           TransactionEntriesCompanion.insert(
@@ -86,12 +89,25 @@ class TransactionRepository {
             note: Value(note),
             type: type,
             toAccountId: Value(toAccountId),
+            debtId: Value(debtId),
           ),
-        );
-  }
+        ),
+  );
 
-  Future<void> update(TransactionEntry entry) =>
-      _db.update(_db.transactionEntries).replace(entry);
+  Future<void> update(TransactionEntry entry) => _checked(
+    entry.debtId,
+    () => _db.update(_db.transactionEntries).replace(entry),
+  );
+
+  /// A payment of a debt is saved only if it does not overpay it.
+  Future<T> _checked<T>(int? debtId, Future<T> Function() write) =>
+      debtId == null
+      ? write()
+      : _db.transaction(() async {
+          final result = await write();
+          await checkDebts(_db);
+          return result;
+        });
 
   Future<void> delete(int id) =>
       (_db.delete(_db.transactionEntries)..where((t) => t.id.equals(id))).go();

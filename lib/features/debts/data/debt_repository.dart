@@ -1,0 +1,216 @@
+import 'package:drift/drift.dart';
+
+import '../../../core/database/database.dart';
+import '../../../core/utils/fold_name.dart';
+import '../../accounts/data/account_repository.dart';
+import 'debt_check.dart';
+
+export 'debt_check.dart' show DebtError, DebtRefusal, Schedule;
+
+/// Saves loans, installment purchases and payments. A change that would leave
+/// more paid than owed throws a [DebtError] and changes nothing.
+class DebtRepository {
+  DebtRepository(this._db);
+  final AppDatabase _db;
+
+  Stream<List<Debt>> watchDebts() => _db.select(_db.debts).watch();
+
+  Stream<List<InvestmentPayment>> watchInvestmentPayments() =>
+      _db.select(_db.investmentPayments).watch();
+
+  /// [received] adds the money of a new loan as an income.
+  Future<void> saveLoan({
+    Debt? old,
+    required String name,
+    required int total,
+    required DateTime date,
+    int paidBefore = 0,
+    Schedule? schedule,
+    int? received,
+  }) => _change(() async {
+    await _save(old, DebtKind.loan, name, total, date, paidBefore, schedule);
+    if (old == null && received != null) {
+      await _addEntry(
+        amount: received,
+        date: date,
+        note: name,
+        type: TransactionType.income,
+        categoryId: await _categoryId('وام', 'salary', CategoryKind.income),
+      );
+    }
+  });
+
+  /// [recordPaidAsExpense] keeps what a new purchase has had paid as an
+  /// expense instead of only taking it off the total.
+  Future<void> savePurchase({
+    Debt? old,
+    required String name,
+    required int total,
+    required DateTime date,
+    int paidBefore = 0,
+    Schedule? schedule,
+    bool recordPaidAsExpense = false,
+  }) => _change(() async {
+    final asExpense = old == null && recordPaidAsExpense && paidBefore > 0;
+    final id = await _save(
+      old,
+      DebtKind.purchase,
+      name,
+      total,
+      date,
+      asExpense ? 0 : paidBefore,
+      schedule,
+    );
+    if (asExpense) {
+      await _addInstallment(id, paidBefore, date, name, beforeSchedule: true);
+    }
+  });
+
+  Future<void> pay(
+    int debtId, {
+    required int amount,
+    required DateTime date,
+    String? note,
+  }) => _change(() async {
+    final state = (await loadDebtStates(
+      _db,
+    )).firstWhere((s) => s.debt.id == debtId);
+    final text = note == null || note.trim().isEmpty ? state.name : note.trim();
+    if (state.debt.kind == DebtKind.investment) {
+      await _db
+          .into(_db.investmentPayments)
+          .insert(
+            InvestmentPaymentsCompanion.insert(
+              debtId: debtId,
+              amount: amount,
+              date: date,
+              note: Value(text),
+            ),
+          );
+    } else {
+      await _addInstallment(debtId, amount, date, text);
+    }
+  });
+
+  Future<void> updateInvestmentPayment(InvestmentPayment row) =>
+      _change(() => _db.update(_db.investmentPayments).replace(row));
+
+  Future<void> deleteInvestmentPayment(int id) => _change(
+    () => (_db.delete(
+      _db.investmentPayments,
+    )..where((p) => p.id.equals(id))).go(),
+  );
+
+  /// Removes a loan or a purchase. Its transactions stay, unlinked. An
+  /// installment investment goes with the investment, not from here.
+  Future<void> delete(int debtId) => _change(() async {
+    final debt = await (_db.select(
+      _db.debts,
+    )..where((d) => d.id.equals(debtId))).getSingle();
+    if (debt.kind == DebtKind.investment) {
+      throw DebtError(DebtRefusal.wrongKind);
+    }
+    await (_db.update(
+      _db.transactionEntries,
+    )..where((t) => t.debtId.equals(debtId))).write(
+      const TransactionEntriesCompanion(
+        debtId: Value(null),
+        beforeSchedule: Value(null),
+      ),
+    );
+    await (_db.delete(_db.debts)..where((d) => d.id.equals(debtId))).go();
+  });
+
+  Future<void> _change(Future<void> Function() write) =>
+      _db.transaction(() async {
+        await write();
+        await checkDebts(_db);
+      });
+
+  Future<int> _save(
+    Debt? old,
+    DebtKind kind,
+    String name,
+    int total,
+    DateTime date,
+    int paidBefore,
+    Schedule? schedule,
+  ) async {
+    if (old != null && old.kind != kind) {
+      throw DebtError(DebtRefusal.wrongKind);
+    }
+    final plan = await applySchedule(_db, old, schedule);
+    final row = DebtsCompanion(
+      kind: Value(kind),
+      name: Value(name),
+      total: Value(total),
+      date: Value(date),
+      paidBefore: Value(paidBefore),
+      monthly: Value(plan.monthly),
+      firstDue: Value(plan.firstDue),
+    );
+    if (old != null) {
+      await (_db.update(
+        _db.debts,
+      )..where((d) => d.id.equals(old.id))).write(row);
+      return old.id;
+    }
+    final id = await _db.into(_db.debts).insert(row);
+    await noteRecurringInstallment(_db);
+    return id;
+  }
+
+  Future<void> _addInstallment(
+    int debtId,
+    int amount,
+    DateTime date,
+    String note, {
+    bool? beforeSchedule,
+  }) async => _addEntry(
+    amount: amount,
+    date: date,
+    note: note,
+    type: TransactionType.expense,
+    categoryId: await _categoryId(
+      'اقساط',
+      'installments',
+      CategoryKind.expense,
+    ),
+    debtId: debtId,
+    beforeSchedule: beforeSchedule,
+  );
+
+  Future<void> _addEntry({
+    required int amount,
+    required DateTime date,
+    required String note,
+    required TransactionType type,
+    required int categoryId,
+    int? debtId,
+    bool? beforeSchedule,
+  }) async => _db
+      .into(_db.transactionEntries)
+      .insert(
+        TransactionEntriesCompanion.insert(
+          amount: amount,
+          date: date,
+          accountId: await AccountRepository(_db).mainAccountId(),
+          categoryId: Value(categoryId),
+          note: Value(note),
+          type: type,
+          debtId: Value(debtId),
+          beforeSchedule: Value(beforeSchedule),
+        ),
+      );
+
+  Future<int> _categoryId(String name, String icon, CategoryKind kind) async {
+    for (final c in await _db.select(_db.categories).get()) {
+      if (c.kind == kind && foldName(c.name) == foldName(name)) return c.id;
+    }
+    return _db
+        .into(_db.categories)
+        .insert(
+          CategoriesCompanion.insert(name: name, icon: icon, kind: kind),
+        );
+  }
+}
