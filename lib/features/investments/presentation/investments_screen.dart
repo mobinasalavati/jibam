@@ -10,6 +10,7 @@ import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/hidden_amounts.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../debts/presentation/providers/debts_provider.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../domain/holdings.dart';
 import 'investment_form_screen.dart';
@@ -27,6 +28,10 @@ class InvestmentsScreen extends ConsumerWidget {
     final portfolio = ref.watch(portfolioProvider);
     final purchases = ref.watch(investmentsProvider).value ?? const [];
     final sales = ref.watch(investmentSalesProvider).value ?? const [];
+    final leftToPay =
+        (ref.watch(debtStatesProvider).value ?? const [])
+            .where((s) => s.investment != null)
+            .fold(0, (sum, s) => sum + s.remaining);
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
@@ -71,7 +76,7 @@ class InvestmentsScreen extends ConsumerWidget {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
-                    _Summary(held),
+                    _Summary(held, leftToPay),
                     const SizedBox(height: 12),
                     AppCard(
                       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -89,8 +94,11 @@ class InvestmentsScreen extends ConsumerWidget {
 
 /// The money in what is still held, and how much of each thing that is.
 class _Summary extends StatelessWidget {
-  const _Summary(this.portfolio);
+  const _Summary(this.portfolio, this.leftToPay);
   final Portfolio portfolio;
+
+  /// Not yet paid of what was bought in installments.
+  final int leftToPay;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +111,11 @@ class _Summary extends StatelessWidget {
         children: [
           const Text('جمع سرمایه', style: muted),
           AmountText(portfolio.totalCost, fontSize: 24),
+          if (leftToPay > 0)
+            Text(
+              'مانده‌ی قسط: ${maskable(context, formatNumber(leftToPay))}',
+              style: muted,
+            ),
           for (final kind in InvestmentKind.values) ..._kind(context, kind),
           if (portfolio.unquantifiedCount > 0) ...[
             const Divider(height: 20),

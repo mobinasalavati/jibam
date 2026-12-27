@@ -3,6 +3,8 @@ import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/core/database/database_provider.dart';
 import 'package:financial_management/core/theme/app_theme.dart';
+import 'package:financial_management/features/debts/data/debt_repository.dart';
+import 'package:financial_management/features/investments/data/investment_repository.dart';
 import 'package:financial_management/features/investments/presentation/investment_form_screen.dart';
 import 'package:financial_management/features/investments/presentation/investments_screen.dart';
 import 'package:financial_management/features/investments/presentation/sale_form_screen.dart';
@@ -255,5 +257,137 @@ void main() {
 
       expect(find.byType(InvestmentFormScreen), findsOneWidget);
     });
+
+    Future<void> turnOn(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(SwitchListTile, 'قسطی'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<Investment> boughtCoin({int? paidBefore, int payment = 0}) async {
+      await InvestmentRepository(db).savePurchase(
+        InvestmentsCompanion.insert(
+          amount: 1000,
+          date: DateTime(2026, 1, 1),
+          kind: InvestmentKind.coin,
+          coinType: const Value(CoinType.half),
+          quantity: const Value(1),
+        ),
+        installments: paidBefore == null
+            ? null
+            : (paidBefore: paidBefore, schedule: null),
+      );
+      if (payment > 0) {
+        final debt = await db.select(db.debts).getSingle();
+        await DebtRepository(
+          db,
+        ).pay(debt.id, amount: payment, date: DateTime(2026, 2, 1));
+      }
+      return db.select(db.investments).getSingle();
+    }
+
+    testWidgets('چه خریدی sits directly under the amount', (tester) async {
+      await open(tester, const InvestmentFormScreen());
+
+      double top(String label) => tester.getTopLeft(field(label)).dy;
+      expect(top('چه خریدی؟'), greaterThan(top('مبلغ')));
+      expect(
+        top('چه خریدی؟'),
+        lessThan(
+          tester.getTopLeft(find.byType(DropdownButtonFormField<InvestmentKind>)).dy,
+        ),
+      );
+    });
+
+    testWidgets('an installment purchase is saved with its debt', (
+      tester,
+    ) async {
+      await open(tester, const InvestmentFormScreen());
+      await tester.enterText(field('مبلغ'), '1000');
+      await choose(tester, 'نوع', 'طلای آب‌شده');
+      await turnOn(tester);
+      await tester.enterText(field('تا الان چقدر داده‌ام'), '400');
+      await save(tester);
+
+      final debt = await db.select(db.debts).getSingle();
+      expect(
+        (debt.kind, debt.paidBefore, debt.monthly),
+        (DebtKind.investment, 400, null),
+      );
+      expect(debt.investmentId, (await db.select(db.investments).getSingle()).id);
+    });
+
+    testWidgets('an old purchase can be turned into installments', (
+      tester,
+    ) async {
+      final coin = await boughtCoin();
+      await open(tester, InvestmentFormScreen(purchase: coin));
+      await turnOn(tester);
+      await save(tester);
+
+      expect((await db.select(db.debts).getSingle()).investmentId, coin.id);
+    });
+
+    testWidgets('saving an unchanged installment purchase keeps its debt', (
+      tester,
+    ) async {
+      final coin = await boughtCoin(paidBefore: 100, payment: 300);
+      final before = await db.select(db.debts).getSingle();
+      await open(tester, InvestmentFormScreen(purchase: coin));
+      await save(tester);
+
+      expect(await db.select(db.debts).getSingle(), before);
+    });
+
+    testWidgets('it cannot be turned off while payments are recorded', (
+      tester,
+    ) async {
+      final coin = await boughtCoin(paidBefore: 0, payment: 300);
+      await open(tester, InvestmentFormScreen(purchase: coin));
+      await turnOn(tester);
+      await save(tester);
+
+      expect(find.text('اول پرداخت‌هایش را حذف کن.'), findsOneWidget);
+      expect(await db.select(db.debts).get(), hasLength(1));
+    });
+
+    testWidgets('a price below what was paid is refused', (tester) async {
+      final coin = await boughtCoin(paidBefore: 400, payment: 300);
+      await open(tester, InvestmentFormScreen(purchase: coin));
+      await tester.enterText(find.widgetWithText(TextFormField, 'مبلغ'), '500');
+      await save(tester);
+
+      expect(find.text('از مبلغی که داده‌ای کمتر است.'), findsOneWidget);
+      expect((await db.select(db.investments).getSingle()).amount, 1000);
+    });
+
+    testWidgets('deleting an installment purchase says its payments go', (
+      tester,
+    ) async {
+      final coin = await boughtCoin(paidBefore: 0, payment: 300);
+      await open(tester, InvestmentFormScreen(purchase: coin));
+      await tester.tap(find.byTooltip('حذف'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('قسط‌های ثبت‌شده‌اش'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the summary shows what is left of installments', (tester) async {
+    await pumpScreen(
+      tester,
+      const InvestmentsScreen(),
+      investments: holdings,
+      debts: const [
+        Debt(
+          id: 1,
+          kind: DebtKind.investment,
+          name: '',
+          paidBefore: 11000000,
+          investmentId: 1,
+        ),
+      ],
+    );
+
+    expect(find.text('مانده‌ی قسط: 100,000,000'), findsOneWidget);
   });
 }

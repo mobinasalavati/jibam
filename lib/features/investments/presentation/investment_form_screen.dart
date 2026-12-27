@@ -7,6 +7,11 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
+import '../../debts/data/debt_check.dart';
+import '../../debts/domain/debt_math.dart';
+import '../../debts/presentation/debt_messages.dart';
+import '../../debts/presentation/providers/debts_provider.dart';
+import '../../debts/presentation/schedule_fields.dart';
 import '../domain/quantity.dart';
 import 'labels.dart';
 import 'providers/investments_provider.dart';
@@ -32,6 +37,15 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
   CoinType? _coinType;
   var _grams = true;
   late DateTime _date;
+  final _paid = TextEditingController();
+  final _monthly = TextEditingController();
+  DateTime? _due;
+  var _installments = false;
+  var _hasDebt = false;
+
+  /// Whether the debt of the purchase being edited has been read. Saving
+  /// before that could remove it.
+  late var _ready = widget.purchase == null;
 
   @override
   void initState() {
@@ -53,10 +67,30 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_amount, _quantity, _coinSoot, _name, _note]) {
+    for (final c in [
+      _amount,
+      _quantity,
+      _coinSoot,
+      _name,
+      _note,
+      _paid,
+      _monthly,
+    ]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  void _fillDebt(DebtState state) {
+    _installments = _hasDebt = true;
+    if (state.debt.paidBefore > 0) {
+      _paid.text = formatNumber(state.debt.paidBefore);
+    }
+    final monthly = state.debt.monthly;
+    if (monthly != null) {
+      _monthly.text = formatNumber(monthly);
+      _due = state.formDue;
+    }
   }
 
   bool get _hasQuantity => _quantity.text.trim().isNotEmpty;
@@ -71,6 +105,8 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
     try {
       await write();
       if (mounted) Navigator.of(context).pop();
+    } on DebtError catch (error) {
+      if (mounted) showDebtError(context, error);
     } on StateError {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -85,7 +121,7 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_ready || !_formKey.currentState!.validate()) return;
     final kind = _kind!;
     final coin = kind == InvestmentKind.coin;
     final parsian = coin && _coinType == CoinType.parsian;
@@ -112,6 +148,12 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
               ),
               note: Value(_note.text.trim()),
             ),
+            installments: _installments
+                ? (
+                    paidBefore: parseAmount(_paid.text) ?? 0,
+                    schedule: scheduleOf(_monthly, _due),
+                  )
+                : null,
           ),
     );
   }
@@ -120,7 +162,9 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
     final confirmed = await confirmDelete(
       context,
       title: 'حذف سرمایه',
-      message: 'آیا از حذف این خرید مطمئن هستید؟',
+      message: _hasDebt
+          ? 'این خرید و قسط‌های ثبت‌شده‌اش حذف می‌شود.'
+          : 'آیا از حذف این خرید مطمئن هستید؟',
     );
     if (!confirmed) return;
     await _write(
@@ -218,6 +262,16 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
   @override
   Widget build(BuildContext context) {
     final kind = _kind;
+    if (!_ready) {
+      final states = ref.watch(debtStatesProvider).value;
+      if (states != null) {
+        _ready = true;
+        final state = states
+            .where((s) => s.debt.investmentId == widget.purchase!.id)
+            .firstOrNull;
+        if (state != null) _fillDebt(state);
+      }
+    }
     return FormPage(
       title: widget.purchase == null ? 'سرمایه‌ی جدید' : 'ویرایش سرمایه',
       formKey: _formKey,
@@ -228,6 +282,11 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
           controller: _amount,
           label: 'مبلغ',
           validator: validateAmount,
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _note,
+          decoration: const InputDecoration(labelText: 'چه خریدی؟ (اختیاری)'),
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<InvestmentKind>(
@@ -248,11 +307,28 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
         if (kind != null) ..._quantityFields(kind),
         const SizedBox(height: 16),
         DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _note,
-          decoration: const InputDecoration(labelText: 'چه خریدی؟ (اختیاری)'),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('قسطی'),
+          value: _installments,
+          onChanged: (value) => setState(() => _installments = value),
         ),
+        if (_installments) ...[
+          const SizedBox(height: 8),
+          AmountField(
+            controller: _paid,
+            label: 'تا الان چقدر داده‌ام (اختیاری)',
+          ),
+          const SizedBox(height: 16),
+          ScheduleFields(
+            amount: _monthly,
+            date: _due,
+            onDate: (date) => setState(() => _due = date),
+          ),
+          const SizedBox(height: 8),
+          const Text(paidOnlyHint, style: TextStyle(fontSize: 12)),
+        ],
       ],
     );
   }
