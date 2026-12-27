@@ -12,7 +12,7 @@ Widget labeledDropdownField<T>({
   required String Function(T) labelOf,
   required String label,
   required int? value,
-  required ValueChanged<int?> onChanged,
+  required ValueChanged<int?>? onChanged,
   required String? Function(int?) validator,
   required String loadErrorText,
   bool Function(T)? exclude,

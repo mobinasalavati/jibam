@@ -5,6 +5,7 @@ import '../../core/database/database_provider.dart';
 import '../../core/database/gold_migration.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/time/now_provider.dart';
+import '../debts/data/debt_check.dart';
 import '../home/presentation/home_screen.dart';
 import '../reports/presentation/reports_screen.dart';
 import '../telegram/presentation/providers/telegram_provider.dart';
@@ -46,6 +47,8 @@ class _AppShellState extends ConsumerState<AppShell>
     final error = ref.watch(telegramErrorProvider);
     final goldRuleRemoved =
         ref.watch(noticesProvider).value?.contains(goldRuleNotice) ?? false;
+    final recurringInstallment =
+        ref.watch(noticesProvider).value?.contains(installmentNotice) ?? false;
     final banners = [
       if (error != null)
         _Banner(
@@ -58,6 +61,12 @@ class _AppShellState extends ConsumerState<AppShell>
           'اگر نوبت خریدی تازه رسیده بود، آن را آنجا اضافه کن.',
           onClose: () =>
               dismissNotice(ref.read(databaseProvider), goldRuleNotice),
+        ),
+      if (recurringInstallment)
+        _Banner(
+          'برای قسط «تراکنش تکراری» داری. حذفش کن تا دو بار ثبت نشود.',
+          onClose: () =>
+              dismissNotice(ref.read(databaseProvider), installmentNotice),
         ),
     ];
     final pages = IndexedStack(

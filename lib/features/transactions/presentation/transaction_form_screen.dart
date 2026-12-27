@@ -11,6 +11,11 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
+import '../../../core/utils/fold_name.dart';
+import '../../debts/data/debt_check.dart';
+import '../../debts/domain/debt_math.dart';
+import '../../debts/presentation/providers/debts_provider.dart';
+import '../data/transaction_repository.dart';
 import '../../budget/domain/budget_messages.dart';
 import '../../budget/domain/budget_status.dart';
 import '../../budget/domain/goal_math.dart';
@@ -34,6 +39,12 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   late TransactionType _type;
   late DateTime _date;
   int? _categoryId;
+
+  /// The debt a new installment pays off, or the one [widget.entry] does.
+  late int? _debtId = widget.entry?.debtId;
+
+  /// A payment of a debt stays an expense in its category.
+  bool get _linked => widget.entry?.debtId != null;
 
   bool get _isEditing => widget.entry != null;
 
@@ -68,6 +79,64 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final repository = ref.read(transactionRepositoryProvider);
     final amount = parseAmount(_amountController.text)!;
 
+    final debt = _isEditing || _debtId == null
+        ? null
+        : (ref.read(debtStatesProvider).value ?? const <DebtState>[])
+              .where((s) => s.debt.id == _debtId)
+              .firstOrNull;
+    try {
+      // An installment of an investment is not an expense.
+      if (debt != null && debt.debt.kind == DebtKind.investment) {
+        await ref
+            .read(debtRepositoryProvider)
+            .pay(
+              debt.debt.id,
+              amount: amount,
+              date: _date,
+              note: _noteController.text,
+            );
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.of(context).pop();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('در قسط ${debt.name} ثبت شد؛ جزو هزینه نیست'),
+          ),
+        );
+        return;
+      }
+      await _write(repository, amount, debt?.debt.id);
+    } on DebtError {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'از مانده‌ی آن بیشتر است. اگر دیرکرد یا کارمزد داده‌ای، '
+            'اول کل مبلغ را اصلاح کن.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final warning = await _budgetWarning();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    // An earlier warning may no longer be true after this save.
+    messenger.clearSnackBars();
+    if (warning != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(warning), duration: const Duration(seconds: 6)),
+      );
+    }
+  }
+
+  Future<void> _write(
+    TransactionRepository repository,
+    int amount,
+    int? debtId,
+  ) async {
     if (_isEditing) {
       await repository.update(
         widget.entry!.copyWith(
@@ -88,18 +157,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         categoryId: _type == TransactionType.transfer ? null : _categoryId,
         note: _noteController.text.trim(),
         type: _type,
-      );
-    }
-    if (!mounted) return;
-    final warning = await _budgetWarning();
-    if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
-    // An earlier warning may no longer be true after this save.
-    messenger.clearSnackBars();
-    if (warning != null) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(warning), duration: const Duration(seconds: 6)),
+        debtId: debtId,
       );
     }
   }
@@ -167,6 +225,28 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           : expenseCategoriesProvider,
     );
 
+    final states =
+        ref.watch(debtStatesProvider).value ?? const <DebtState>[];
+    final categoryName = categoriesAsync.value
+        ?.where((c) => c.id == _categoryId)
+        .firstOrNull
+        ?.name;
+    // Only a new installment is asked about: an old one may already be in
+    // what was paid before the debt was recorded.
+    final open =
+        !_isEditing &&
+            _type == TransactionType.expense &&
+            categoryName != null &&
+            foldName(categoryName) == foldName('اقساط')
+        ? [
+            for (final s in states)
+              if (s.remaining > 0) s,
+          ]
+        : const <DebtState>[];
+    final linkedName = _linked
+        ? states.where((s) => s.debt.id == _debtId).firstOrNull?.name
+        : null;
+
     return FormPage(
       title: _isEditing ? 'ویرایش تراکنش' : 'تراکنش جدید',
       formKey: _formKey,
@@ -186,10 +266,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               ),
             ],
             selected: {_type},
-            onSelectionChanged: (selection) => setState(() {
-              _type = selection.first;
-              _categoryId = null;
-            }),
+            onSelectionChanged: _linked
+                ? null
+                : (selection) => setState(() {
+                    _type = selection.first;
+                    _categoryId = null;
+                    _debtId = null;
+                  }),
           ),
           const SizedBox(height: 16),
         ],
@@ -229,9 +312,40 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             labelOf: (c) => c.name,
             label: 'دسته',
             value: _categoryId,
-            onChanged: (value) => setState(() => _categoryId = value),
+            onChanged: _linked
+                ? null
+                : (value) => setState(() {
+                    _categoryId = value;
+                    _debtId = null;
+                  }),
             validator: (value) => value == null ? 'دسته را انتخاب کنید' : null,
             loadErrorText: 'خطا در بارگذاری دسته‌ها',
+          ),
+        ],
+        if (open.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          DropdownButtonFormField<int>(
+            initialValue: _debtId,
+            isExpanded: true,
+            borderRadius: BorderRadius.circular(16),
+            decoration: const InputDecoration(
+              labelText: 'کدام وام یا قسط؟ (اختیاری)',
+            ),
+            items: [
+              for (final s in open)
+                DropdownMenuItem(
+                  value: s.debt.id,
+                  child: Text(s.name, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (value) => setState(() => _debtId = value),
+          ),
+        ],
+        if (linkedName != null) ...[
+          const SizedBox(height: 16),
+          InputDecorator(
+            decoration: const InputDecoration(labelText: 'وام یا قسط'),
+            child: Text(linkedName),
           ),
         ],
         const SizedBox(height: 16),
