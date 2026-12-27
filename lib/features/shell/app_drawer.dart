@@ -7,6 +7,7 @@ import '../../core/theme/app_font.dart';
 import '../../core/widgets/icon_box.dart';
 import '../backup/presentation/backup_screen.dart';
 import '../categories/presentation/categories_screen.dart';
+import '../claims/presentation/claims_screen.dart';
 import '../import/presentation/import_screen.dart';
 import '../debts/presentation/debts_screen.dart';
 import '../investments/presentation/investments_screen.dart';
@@ -32,6 +33,20 @@ class AppDrawer extends ConsumerWidget {
       },
     );
 
+    Widget heading(String title) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Divider(),
+          Text(
+            title,
+            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          ),
+        ],
+      ),
+    );
+
     return Drawer(
       child: SafeArea(
         child: ListView(
@@ -54,17 +69,21 @@ class AppDrawer extends ConsumerWidget {
               'وام و قسط‌ها',
               const DebtsScreen(),
             ),
+            item(Icons.handshake_outlined, 'طلب و بدهی', const ClaimsScreen()),
+            heading('دفتر'),
             item(Icons.category_outlined, 'دسته‌ها', const CategoriesScreen()),
             item(Icons.repeat, 'تراکنش‌های تکراری', const RecurringScreen()),
-            item(Icons.lock_outline, 'قفل امنیتی', const PinSetupScreen()),
-            item(Icons.upload_file, 'ورود از اکسل', const ImportScreen()),
+            heading('داده‌ها'),
             item(Icons.save_alt, 'پشتیبان‌گیری', const BackupScreen()),
+            item(Icons.upload_file, 'ورود از اکسل', const ImportScreen()),
             if (kIsWeb)
               item(
                 Icons.send_outlined,
                 'ارسال به تلگرام',
                 const TelegramScreen(),
               ),
+            heading('تنظیمات'),
+            item(Icons.lock_outline, 'قفل امنیتی', const PinSetupScreen()),
             ListTile(
               leading: const IconBox(Icons.text_fields),
               title: const Text('فونت برنامه'),

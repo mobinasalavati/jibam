@@ -4,6 +4,7 @@ import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/claims/presentation/claim_detail_screen.dart';
 import 'package:financial_management/features/claims/presentation/claim_form_screen.dart';
 import 'package:financial_management/features/claims/presentation/claims_screen.dart';
+import 'package:financial_management/features/home/presentation/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -218,6 +219,23 @@ void main() {
 
     expect(find.textContaining('200,000'), findsNothing);
     expect(find.textContaining('500,000'), findsNothing);
+  });
+
+  testWidgets('home tells what is open', (tester) async {
+    await show(tester, const HomeScreen(), claims: [ali, mina]);
+
+    await tester.scrollUntilVisible(find.text('طلب و بدهی'), 200);
+    expect(find.text('طلب: 200,000'), findsOneWidget);
+
+    await tap(tester, find.text('طلب و بدهی'));
+    expect(find.byType(ClaimsScreen), findsOneWidget);
+  });
+
+  testWidgets('home says nothing when all is settled', (tester) async {
+    await show(tester, const HomeScreen(), claims: [mina], payments: [all]);
+
+    expect(find.text('طلب و بدهی'), findsNothing);
+    expect(find.text('بودجه و هدف'), findsOneWidget);
   });
 
   testWidgets('fits a narrow screen with large text', (tester) async {

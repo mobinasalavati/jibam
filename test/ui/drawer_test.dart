@@ -43,6 +43,39 @@ void main() {
     }
   });
 
+  testWidgets('the menu is grouped', (tester) async {
+    await pumpScreen(tester, const AppShell(), size: const Size(360, 1000));
+
+    await tester.tap(find.byTooltip('منو'));
+    await tester.pumpAndSettle();
+
+    final inMenu = [
+      for (final text in [
+        'سرمایه‌ی من',
+        'وام و قسط‌ها',
+        'طلب و بدهی',
+        'دفتر',
+        'دسته‌ها',
+        'تراکنش‌های تکراری',
+        'داده‌ها',
+        'پشتیبان‌گیری',
+        'ورود از اکسل',
+        'تنظیمات',
+        'قفل امنیتی',
+        'فونت برنامه',
+      ])
+        tester
+            .getTopLeft(
+              find.descendant(
+                of: find.byType(Drawer),
+                matching: find.text(text),
+              ),
+            )
+            .dy,
+    ];
+    expect(inMenu, [...inMenu]..sort());
+  });
+
   testWidgets('the home icon opens the investments', (tester) async {
     await pumpScreen(tester, const AppShell());
 
