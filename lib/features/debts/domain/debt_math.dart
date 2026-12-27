@@ -1,0 +1,195 @@
+import 'dart:math';
+
+import 'package:shamsi_date/shamsi_date.dart';
+
+import '../../../core/calendar/jalali_month.dart';
+import '../../../core/database/database.dart';
+import '../../investments/domain/investment_labels.dart';
+
+/// One payment of a debt: a linked expense, or an investment's installment.
+class Payment {
+  const Payment({
+    required this.id,
+    required this.amount,
+    required this.date,
+    required this.note,
+    required this.beforeSchedule,
+    required this.isTransaction,
+  });
+  final int id, amount;
+  final DateTime date;
+  final String note;
+  final bool beforeSchedule, isTransaction;
+}
+
+/// What a debt stands at. Nothing here is stored.
+class DebtState {
+  const DebtState({
+    required this.debt,
+    required this.investment,
+    required this.name,
+    required this.total,
+    required this.date,
+    required this.payments,
+    required this.nextDue,
+    required this.nextDueAmount,
+    required this.dueByMonthEnd,
+    required this.overdue,
+  });
+  final Debt debt;
+  final Investment? investment;
+  final String name;
+  final int total;
+  final DateTime date;
+
+  /// Newest first.
+  final List<Payment> payments;
+
+  int get paid => payments.fold(debt.paidBefore, (sum, p) => sum + p.amount);
+  int get remaining => total - paid;
+
+  /// The first installment not yet fully paid, and what is left of it.
+  final DateTime? nextDue;
+  final int nextDueAmount;
+
+  /// What should be paid before this Jalali month ends, overdue included.
+  final int dueByMonthEnd, overdue;
+}
+
+/// [first] moved [index] Jalali months ahead, on its day of the month or the
+/// last day of a shorter month.
+DateTime dueDate(DateTime first, int index) {
+  final from = Jalali.fromDateTime(first);
+  final months = from.year * 12 + from.month - 1 + index;
+  final month = JalaliMonth(months ~/ 12, months % 12 + 1);
+  final start = month.start;
+  final day = from.day > month.length ? month.length : from.day;
+  return DateTime(start.year, start.month, start.day + day - 1);
+}
+
+List<DebtState> debtStates({
+  required List<Debt> debts,
+  required List<Investment> investments,
+  required List<TransactionEntry> transactions,
+  required List<InvestmentPayment> payments,
+  required DateTime now,
+}) {
+  final byId = {for (final i in investments) i.id: i};
+  final paid = <int, List<Payment>>{};
+  for (final t in transactions) {
+    final debtId = t.debtId;
+    if (debtId == null || t.type != TransactionType.expense) continue;
+    paid
+        .putIfAbsent(debtId, () => [])
+        .add(
+          Payment(
+            id: t.id,
+            amount: t.amount,
+            date: t.date,
+            note: t.note,
+            beforeSchedule: t.beforeSchedule ?? false,
+            isTransaction: true,
+          ),
+        );
+  }
+  for (final p in payments) {
+    paid
+        .putIfAbsent(p.debtId, () => [])
+        .add(
+          Payment(
+            id: p.id,
+            amount: p.amount,
+            date: p.date,
+            note: p.note,
+            beforeSchedule: p.beforeSchedule ?? false,
+            isTransaction: false,
+          ),
+        );
+  }
+  final states = <DebtState>[];
+  for (final debt in debts) {
+    final investment = byId[debt.investmentId];
+    final own = paid[debt.id] ?? [];
+    own.sort((a, b) {
+      final byDate = b.date.compareTo(a.date);
+      return byDate != 0 ? byDate : b.id.compareTo(a.id);
+    });
+    final String name;
+    final int total;
+    final DateTime date;
+    if (debt.kind == DebtKind.investment) {
+      if (investment == null) continue;
+      name = itemLabel(
+        investment.kind,
+        investment.coinType,
+        investment.coinSoot,
+        investment.name,
+      );
+      total = investment.amount;
+      date = investment.date;
+    } else {
+      name = debt.name;
+      total = debt.total ?? 0;
+      date = debt.date ?? now;
+    }
+    states.add(_state(debt, investment, name, total, date, own, now));
+  }
+  return states;
+}
+
+DebtState _state(
+  Debt debt,
+  Investment? investment,
+  String name,
+  int total,
+  DateTime date,
+  List<Payment> payments,
+  DateTime now,
+) {
+  DateTime? nextDue;
+  var nextDueAmount = 0, dueByMonthEnd = 0, overdue = 0;
+  final monthly = debt.monthly;
+  final first = debt.firstDue;
+  if (monthly != null && monthly > 0 && first != null) {
+    var scheduled = total - debt.paidBefore;
+    var covered = 0;
+    for (final p in payments) {
+      if (p.beforeSchedule) {
+        scheduled -= p.amount;
+      } else {
+        covered += p.amount;
+      }
+    }
+    final count = scheduled <= 0 ? 0 : (scheduled + monthly - 1) ~/ monthly;
+    int sumOf(int installments) =>
+        min(installments.clamp(0, count) * monthly, max(scheduled, 0));
+
+    final today = DateTime(now.year, now.month, now.day);
+    final from = Jalali.fromDateTime(first);
+    final to = Jalali.fromDateTime(today);
+    final months = (to.year - from.year) * 12 + to.month - from.month;
+    final passed = months < 0
+        ? 0
+        : months + (dueDate(first, months).isBefore(today) ? 1 : 0);
+    overdue = max(0, sumOf(passed) - covered);
+    dueByMonthEnd = max(0, sumOf(months + 1) - covered);
+
+    final next = covered ~/ monthly;
+    if (next < count && scheduled > covered) {
+      nextDue = dueDate(first, next);
+      nextDueAmount = sumOf(next + 1) - covered;
+    }
+  }
+  return DebtState(
+    debt: debt,
+    investment: investment,
+    name: name,
+    total: total,
+    date: date,
+    payments: payments,
+    nextDue: nextDue,
+    nextDueAmount: nextDueAmount,
+    dueByMonthEnd: dueByMonthEnd,
+    overdue: overdue,
+  );
+}
