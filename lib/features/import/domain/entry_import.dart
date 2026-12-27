@@ -2,6 +2,9 @@ import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/utils/digit_normalizer.dart';
+import '../../../core/utils/fold_name.dart';
+
+export '../../../core/utils/fold_name.dart';
 
 /// One entry read from the file, not yet saved.
 class ImportRow {
@@ -31,12 +34,6 @@ class ParsedImport {
   final List<ImportRow> rows;
   final List<ImportError> errors;
 }
-
-/// Makes the same name typed on different keyboards compare equal.
-String foldName(String name) => name
-    .replaceAll('ي', 'ی')
-    .replaceAll('ك', 'ک')
-    .replaceAll(RegExp(r'[\s\u200c-\u200f]'), '');
 
 /// Reads the first sheet that has the template's header row. Throws a
 /// [FormatException] when none does.

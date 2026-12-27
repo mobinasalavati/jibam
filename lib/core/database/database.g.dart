@@ -2376,6 +2376,1263 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   }
 }
 
+class $InvestmentsTable extends Investments
+    with TableInfo<$InvestmentsTable, Investment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InvestmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<InvestmentKind, int> kind =
+      GeneratedColumn<int>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<InvestmentKind>($InvestmentsTable.$converterkind);
+  @override
+  late final GeneratedColumnWithTypeConverter<CoinType?, int> coinType =
+      GeneratedColumn<int>(
+        'coin_type',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<CoinType?>($InvestmentsTable.$convertercoinTypen);
+  static const VerificationMeta _coinSootMeta = const VerificationMeta(
+    'coinSoot',
+  );
+  @override
+  late final GeneratedColumn<int> coinSoot = GeneratedColumn<int>(
+    'coin_soot',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
+    'quantity',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    amount,
+    date,
+    kind,
+    coinType,
+    coinSoot,
+    name,
+    quantity,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'investments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Investment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('coin_soot')) {
+      context.handle(
+        _coinSootMeta,
+        coinSoot.isAcceptableOrUnknown(data['coin_soot']!, _coinSootMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Investment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Investment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      kind: $InvestmentsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      coinType: $InvestmentsTable.$convertercoinTypen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}coin_type'],
+        ),
+      ),
+      coinSoot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}coin_soot'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}quantity'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+    );
+  }
+
+  @override
+  $InvestmentsTable createAlias(String alias) {
+    return $InvestmentsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<InvestmentKind, int, int> $converterkind =
+      const EnumIndexConverter<InvestmentKind>(InvestmentKind.values);
+  static JsonTypeConverter2<CoinType, int, int> $convertercoinType =
+      const EnumIndexConverter<CoinType>(CoinType.values);
+  static JsonTypeConverter2<CoinType?, int?, int?> $convertercoinTypen =
+      JsonTypeConverter2.asNullable($convertercoinType);
+}
+
+class Investment extends DataClass implements Insertable<Investment> {
+  final int id;
+  final int amount;
+  final DateTime date;
+  final InvestmentKind kind;
+  final CoinType? coinType;
+
+  /// The weight of one Parsian coin in soot.
+  final int? coinSoot;
+  final String name;
+
+  /// Soot of gold, a number of coins, or units of what [name] says.
+  final double? quantity;
+  final String note;
+  const Investment({
+    required this.id,
+    required this.amount,
+    required this.date,
+    required this.kind,
+    this.coinType,
+    this.coinSoot,
+    required this.name,
+    this.quantity,
+    required this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['amount'] = Variable<int>(amount);
+    map['date'] = Variable<DateTime>(date);
+    {
+      map['kind'] = Variable<int>($InvestmentsTable.$converterkind.toSql(kind));
+    }
+    if (!nullToAbsent || coinType != null) {
+      map['coin_type'] = Variable<int>(
+        $InvestmentsTable.$convertercoinTypen.toSql(coinType),
+      );
+    }
+    if (!nullToAbsent || coinSoot != null) {
+      map['coin_soot'] = Variable<int>(coinSoot);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || quantity != null) {
+      map['quantity'] = Variable<double>(quantity);
+    }
+    map['note'] = Variable<String>(note);
+    return map;
+  }
+
+  InvestmentsCompanion toCompanion(bool nullToAbsent) {
+    return InvestmentsCompanion(
+      id: Value(id),
+      amount: Value(amount),
+      date: Value(date),
+      kind: Value(kind),
+      coinType: coinType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coinType),
+      coinSoot: coinSoot == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coinSoot),
+      name: Value(name),
+      quantity: quantity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantity),
+      note: Value(note),
+    );
+  }
+
+  factory Investment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Investment(
+      id: serializer.fromJson<int>(json['id']),
+      amount: serializer.fromJson<int>(json['amount']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      kind: $InvestmentsTable.$converterkind.fromJson(
+        serializer.fromJson<int>(json['kind']),
+      ),
+      coinType: $InvestmentsTable.$convertercoinTypen.fromJson(
+        serializer.fromJson<int?>(json['coinType']),
+      ),
+      coinSoot: serializer.fromJson<int?>(json['coinSoot']),
+      name: serializer.fromJson<String>(json['name']),
+      quantity: serializer.fromJson<double?>(json['quantity']),
+      note: serializer.fromJson<String>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'amount': serializer.toJson<int>(amount),
+      'date': serializer.toJson<DateTime>(date),
+      'kind': serializer.toJson<int>(
+        $InvestmentsTable.$converterkind.toJson(kind),
+      ),
+      'coinType': serializer.toJson<int?>(
+        $InvestmentsTable.$convertercoinTypen.toJson(coinType),
+      ),
+      'coinSoot': serializer.toJson<int?>(coinSoot),
+      'name': serializer.toJson<String>(name),
+      'quantity': serializer.toJson<double?>(quantity),
+      'note': serializer.toJson<String>(note),
+    };
+  }
+
+  Investment copyWith({
+    int? id,
+    int? amount,
+    DateTime? date,
+    InvestmentKind? kind,
+    Value<CoinType?> coinType = const Value.absent(),
+    Value<int?> coinSoot = const Value.absent(),
+    String? name,
+    Value<double?> quantity = const Value.absent(),
+    String? note,
+  }) => Investment(
+    id: id ?? this.id,
+    amount: amount ?? this.amount,
+    date: date ?? this.date,
+    kind: kind ?? this.kind,
+    coinType: coinType.present ? coinType.value : this.coinType,
+    coinSoot: coinSoot.present ? coinSoot.value : this.coinSoot,
+    name: name ?? this.name,
+    quantity: quantity.present ? quantity.value : this.quantity,
+    note: note ?? this.note,
+  );
+  Investment copyWithCompanion(InvestmentsCompanion data) {
+    return Investment(
+      id: data.id.present ? data.id.value : this.id,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      date: data.date.present ? data.date.value : this.date,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      coinType: data.coinType.present ? data.coinType.value : this.coinType,
+      coinSoot: data.coinSoot.present ? data.coinSoot.value : this.coinSoot,
+      name: data.name.present ? data.name.value : this.name,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Investment(')
+          ..write('id: $id, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('kind: $kind, ')
+          ..write('coinType: $coinType, ')
+          ..write('coinSoot: $coinSoot, ')
+          ..write('name: $name, ')
+          ..write('quantity: $quantity, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    amount,
+    date,
+    kind,
+    coinType,
+    coinSoot,
+    name,
+    quantity,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Investment &&
+          other.id == this.id &&
+          other.amount == this.amount &&
+          other.date == this.date &&
+          other.kind == this.kind &&
+          other.coinType == this.coinType &&
+          other.coinSoot == this.coinSoot &&
+          other.name == this.name &&
+          other.quantity == this.quantity &&
+          other.note == this.note);
+}
+
+class InvestmentsCompanion extends UpdateCompanion<Investment> {
+  final Value<int> id;
+  final Value<int> amount;
+  final Value<DateTime> date;
+  final Value<InvestmentKind> kind;
+  final Value<CoinType?> coinType;
+  final Value<int?> coinSoot;
+  final Value<String> name;
+  final Value<double?> quantity;
+  final Value<String> note;
+  const InvestmentsCompanion({
+    this.id = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.date = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.coinType = const Value.absent(),
+    this.coinSoot = const Value.absent(),
+    this.name = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.note = const Value.absent(),
+  });
+  InvestmentsCompanion.insert({
+    this.id = const Value.absent(),
+    required int amount,
+    required DateTime date,
+    required InvestmentKind kind,
+    this.coinType = const Value.absent(),
+    this.coinSoot = const Value.absent(),
+    this.name = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.note = const Value.absent(),
+  }) : amount = Value(amount),
+       date = Value(date),
+       kind = Value(kind);
+  static Insertable<Investment> custom({
+    Expression<int>? id,
+    Expression<int>? amount,
+    Expression<DateTime>? date,
+    Expression<int>? kind,
+    Expression<int>? coinType,
+    Expression<int>? coinSoot,
+    Expression<String>? name,
+    Expression<double>? quantity,
+    Expression<String>? note,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (amount != null) 'amount': amount,
+      if (date != null) 'date': date,
+      if (kind != null) 'kind': kind,
+      if (coinType != null) 'coin_type': coinType,
+      if (coinSoot != null) 'coin_soot': coinSoot,
+      if (name != null) 'name': name,
+      if (quantity != null) 'quantity': quantity,
+      if (note != null) 'note': note,
+    });
+  }
+
+  InvestmentsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? amount,
+    Value<DateTime>? date,
+    Value<InvestmentKind>? kind,
+    Value<CoinType?>? coinType,
+    Value<int?>? coinSoot,
+    Value<String>? name,
+    Value<double?>? quantity,
+    Value<String>? note,
+  }) {
+    return InvestmentsCompanion(
+      id: id ?? this.id,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+      kind: kind ?? this.kind,
+      coinType: coinType ?? this.coinType,
+      coinSoot: coinSoot ?? this.coinSoot,
+      name: name ?? this.name,
+      quantity: quantity ?? this.quantity,
+      note: note ?? this.note,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<int>(
+        $InvestmentsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (coinType.present) {
+      map['coin_type'] = Variable<int>(
+        $InvestmentsTable.$convertercoinTypen.toSql(coinType.value),
+      );
+    }
+    if (coinSoot.present) {
+      map['coin_soot'] = Variable<int>(coinSoot.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<double>(quantity.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvestmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('kind: $kind, ')
+          ..write('coinType: $coinType, ')
+          ..write('coinSoot: $coinSoot, ')
+          ..write('name: $name, ')
+          ..write('quantity: $quantity, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $InvestmentSalesTable extends InvestmentSales
+    with TableInfo<$InvestmentSalesTable, InvestmentSale> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InvestmentSalesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<InvestmentKind, int> kind =
+      GeneratedColumn<int>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<InvestmentKind>($InvestmentSalesTable.$converterkind);
+  @override
+  late final GeneratedColumnWithTypeConverter<CoinType?, int> coinType =
+      GeneratedColumn<int>(
+        'coin_type',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<CoinType?>($InvestmentSalesTable.$convertercoinTypen);
+  static const VerificationMeta _coinSootMeta = const VerificationMeta(
+    'coinSoot',
+  );
+  @override
+  late final GeneratedColumn<int> coinSoot = GeneratedColumn<int>(
+    'coin_soot',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    amount,
+    date,
+    kind,
+    coinType,
+    coinSoot,
+    name,
+    quantity,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'investment_sales';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InvestmentSale> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('coin_soot')) {
+      context.handle(
+        _coinSootMeta,
+        coinSoot.isAcceptableOrUnknown(data['coin_soot']!, _coinSootMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InvestmentSale map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InvestmentSale(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      kind: $InvestmentSalesTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      coinType: $InvestmentSalesTable.$convertercoinTypen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}coin_type'],
+        ),
+      ),
+      coinSoot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}coin_soot'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}quantity'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+    );
+  }
+
+  @override
+  $InvestmentSalesTable createAlias(String alias) {
+    return $InvestmentSalesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<InvestmentKind, int, int> $converterkind =
+      const EnumIndexConverter<InvestmentKind>(InvestmentKind.values);
+  static JsonTypeConverter2<CoinType, int, int> $convertercoinType =
+      const EnumIndexConverter<CoinType>(CoinType.values);
+  static JsonTypeConverter2<CoinType?, int?, int?> $convertercoinTypen =
+      JsonTypeConverter2.asNullable($convertercoinType);
+}
+
+class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
+  final int id;
+  final int amount;
+  final DateTime date;
+  final InvestmentKind kind;
+  final CoinType? coinType;
+  final int? coinSoot;
+  final String name;
+  final double quantity;
+  final String note;
+  const InvestmentSale({
+    required this.id,
+    required this.amount,
+    required this.date,
+    required this.kind,
+    this.coinType,
+    this.coinSoot,
+    required this.name,
+    required this.quantity,
+    required this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['amount'] = Variable<int>(amount);
+    map['date'] = Variable<DateTime>(date);
+    {
+      map['kind'] = Variable<int>(
+        $InvestmentSalesTable.$converterkind.toSql(kind),
+      );
+    }
+    if (!nullToAbsent || coinType != null) {
+      map['coin_type'] = Variable<int>(
+        $InvestmentSalesTable.$convertercoinTypen.toSql(coinType),
+      );
+    }
+    if (!nullToAbsent || coinSoot != null) {
+      map['coin_soot'] = Variable<int>(coinSoot);
+    }
+    map['name'] = Variable<String>(name);
+    map['quantity'] = Variable<double>(quantity);
+    map['note'] = Variable<String>(note);
+    return map;
+  }
+
+  InvestmentSalesCompanion toCompanion(bool nullToAbsent) {
+    return InvestmentSalesCompanion(
+      id: Value(id),
+      amount: Value(amount),
+      date: Value(date),
+      kind: Value(kind),
+      coinType: coinType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coinType),
+      coinSoot: coinSoot == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coinSoot),
+      name: Value(name),
+      quantity: Value(quantity),
+      note: Value(note),
+    );
+  }
+
+  factory InvestmentSale.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InvestmentSale(
+      id: serializer.fromJson<int>(json['id']),
+      amount: serializer.fromJson<int>(json['amount']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      kind: $InvestmentSalesTable.$converterkind.fromJson(
+        serializer.fromJson<int>(json['kind']),
+      ),
+      coinType: $InvestmentSalesTable.$convertercoinTypen.fromJson(
+        serializer.fromJson<int?>(json['coinType']),
+      ),
+      coinSoot: serializer.fromJson<int?>(json['coinSoot']),
+      name: serializer.fromJson<String>(json['name']),
+      quantity: serializer.fromJson<double>(json['quantity']),
+      note: serializer.fromJson<String>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'amount': serializer.toJson<int>(amount),
+      'date': serializer.toJson<DateTime>(date),
+      'kind': serializer.toJson<int>(
+        $InvestmentSalesTable.$converterkind.toJson(kind),
+      ),
+      'coinType': serializer.toJson<int?>(
+        $InvestmentSalesTable.$convertercoinTypen.toJson(coinType),
+      ),
+      'coinSoot': serializer.toJson<int?>(coinSoot),
+      'name': serializer.toJson<String>(name),
+      'quantity': serializer.toJson<double>(quantity),
+      'note': serializer.toJson<String>(note),
+    };
+  }
+
+  InvestmentSale copyWith({
+    int? id,
+    int? amount,
+    DateTime? date,
+    InvestmentKind? kind,
+    Value<CoinType?> coinType = const Value.absent(),
+    Value<int?> coinSoot = const Value.absent(),
+    String? name,
+    double? quantity,
+    String? note,
+  }) => InvestmentSale(
+    id: id ?? this.id,
+    amount: amount ?? this.amount,
+    date: date ?? this.date,
+    kind: kind ?? this.kind,
+    coinType: coinType.present ? coinType.value : this.coinType,
+    coinSoot: coinSoot.present ? coinSoot.value : this.coinSoot,
+    name: name ?? this.name,
+    quantity: quantity ?? this.quantity,
+    note: note ?? this.note,
+  );
+  InvestmentSale copyWithCompanion(InvestmentSalesCompanion data) {
+    return InvestmentSale(
+      id: data.id.present ? data.id.value : this.id,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      date: data.date.present ? data.date.value : this.date,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      coinType: data.coinType.present ? data.coinType.value : this.coinType,
+      coinSoot: data.coinSoot.present ? data.coinSoot.value : this.coinSoot,
+      name: data.name.present ? data.name.value : this.name,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvestmentSale(')
+          ..write('id: $id, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('kind: $kind, ')
+          ..write('coinType: $coinType, ')
+          ..write('coinSoot: $coinSoot, ')
+          ..write('name: $name, ')
+          ..write('quantity: $quantity, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    amount,
+    date,
+    kind,
+    coinType,
+    coinSoot,
+    name,
+    quantity,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InvestmentSale &&
+          other.id == this.id &&
+          other.amount == this.amount &&
+          other.date == this.date &&
+          other.kind == this.kind &&
+          other.coinType == this.coinType &&
+          other.coinSoot == this.coinSoot &&
+          other.name == this.name &&
+          other.quantity == this.quantity &&
+          other.note == this.note);
+}
+
+class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
+  final Value<int> id;
+  final Value<int> amount;
+  final Value<DateTime> date;
+  final Value<InvestmentKind> kind;
+  final Value<CoinType?> coinType;
+  final Value<int?> coinSoot;
+  final Value<String> name;
+  final Value<double> quantity;
+  final Value<String> note;
+  const InvestmentSalesCompanion({
+    this.id = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.date = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.coinType = const Value.absent(),
+    this.coinSoot = const Value.absent(),
+    this.name = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.note = const Value.absent(),
+  });
+  InvestmentSalesCompanion.insert({
+    this.id = const Value.absent(),
+    required int amount,
+    required DateTime date,
+    required InvestmentKind kind,
+    this.coinType = const Value.absent(),
+    this.coinSoot = const Value.absent(),
+    this.name = const Value.absent(),
+    required double quantity,
+    this.note = const Value.absent(),
+  }) : amount = Value(amount),
+       date = Value(date),
+       kind = Value(kind),
+       quantity = Value(quantity);
+  static Insertable<InvestmentSale> custom({
+    Expression<int>? id,
+    Expression<int>? amount,
+    Expression<DateTime>? date,
+    Expression<int>? kind,
+    Expression<int>? coinType,
+    Expression<int>? coinSoot,
+    Expression<String>? name,
+    Expression<double>? quantity,
+    Expression<String>? note,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (amount != null) 'amount': amount,
+      if (date != null) 'date': date,
+      if (kind != null) 'kind': kind,
+      if (coinType != null) 'coin_type': coinType,
+      if (coinSoot != null) 'coin_soot': coinSoot,
+      if (name != null) 'name': name,
+      if (quantity != null) 'quantity': quantity,
+      if (note != null) 'note': note,
+    });
+  }
+
+  InvestmentSalesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? amount,
+    Value<DateTime>? date,
+    Value<InvestmentKind>? kind,
+    Value<CoinType?>? coinType,
+    Value<int?>? coinSoot,
+    Value<String>? name,
+    Value<double>? quantity,
+    Value<String>? note,
+  }) {
+    return InvestmentSalesCompanion(
+      id: id ?? this.id,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+      kind: kind ?? this.kind,
+      coinType: coinType ?? this.coinType,
+      coinSoot: coinSoot ?? this.coinSoot,
+      name: name ?? this.name,
+      quantity: quantity ?? this.quantity,
+      note: note ?? this.note,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<int>(
+        $InvestmentSalesTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (coinType.present) {
+      map['coin_type'] = Variable<int>(
+        $InvestmentSalesTable.$convertercoinTypen.toSql(coinType.value),
+      );
+    }
+    if (coinSoot.present) {
+      map['coin_soot'] = Variable<int>(coinSoot.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<double>(quantity.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvestmentSalesCompanion(')
+          ..write('id: $id, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('kind: $kind, ')
+          ..write('coinType: $coinType, ')
+          ..write('coinSoot: $coinSoot, ')
+          ..write('name: $name, ')
+          ..write('quantity: $quantity, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NoticesTable extends Notices with TableInfo<$NoticesTable, Notice> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NoticesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'notices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Notice> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  Notice map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Notice(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+    );
+  }
+
+  @override
+  $NoticesTable createAlias(String alias) {
+    return $NoticesTable(attachedDatabase, alias);
+  }
+}
+
+class Notice extends DataClass implements Insertable<Notice> {
+  final String key;
+  const Notice({required this.key});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    return map;
+  }
+
+  NoticesCompanion toCompanion(bool nullToAbsent) {
+    return NoticesCompanion(key: Value(key));
+  }
+
+  factory Notice.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Notice(key: serializer.fromJson<String>(json['key']));
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{'key': serializer.toJson<String>(key)};
+  }
+
+  Notice copyWith({String? key}) => Notice(key: key ?? this.key);
+  Notice copyWithCompanion(NoticesCompanion data) {
+    return Notice(key: data.key.present ? data.key.value : this.key);
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Notice(')
+          ..write('key: $key')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => key.hashCode;
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || (other is Notice && other.key == this.key);
+}
+
+class NoticesCompanion extends UpdateCompanion<Notice> {
+  final Value<String> key;
+  final Value<int> rowid;
+  const NoticesCompanion({
+    this.key = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NoticesCompanion.insert({
+    required String key,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key);
+  static Insertable<Notice> custom({
+    Expression<String>? key,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NoticesCompanion copyWith({Value<String>? key, Value<int>? rowid}) {
+    return NoticesCompanion(key: key ?? this.key, rowid: rowid ?? this.rowid);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NoticesCompanion(')
+          ..write('key: $key, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2387,6 +3644,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $RecurringTransactionsTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final $GoalsTable goals = $GoalsTable(this);
+  late final $InvestmentsTable investments = $InvestmentsTable(this);
+  late final $InvestmentSalesTable investmentSales = $InvestmentSalesTable(
+    this,
+  );
+  late final $NoticesTable notices = $NoticesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2398,6 +3660,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     recurringTransactions,
     budgets,
     goals,
+    investments,
+    investmentSales,
+    notices,
   ];
 }
 
@@ -4723,6 +5988,691 @@ typedef $$GoalsTableProcessedTableManager =
       Goal,
       PrefetchHooks Function()
     >;
+typedef $$InvestmentsTableCreateCompanionBuilder =
+    InvestmentsCompanion Function({
+      Value<int> id,
+      required int amount,
+      required DateTime date,
+      required InvestmentKind kind,
+      Value<CoinType?> coinType,
+      Value<int?> coinSoot,
+      Value<String> name,
+      Value<double?> quantity,
+      Value<String> note,
+    });
+typedef $$InvestmentsTableUpdateCompanionBuilder =
+    InvestmentsCompanion Function({
+      Value<int> id,
+      Value<int> amount,
+      Value<DateTime> date,
+      Value<InvestmentKind> kind,
+      Value<CoinType?> coinType,
+      Value<int?> coinSoot,
+      Value<String> name,
+      Value<double?> quantity,
+      Value<String> note,
+    });
+
+class $$InvestmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $InvestmentsTable> {
+  $$InvestmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<InvestmentKind, InvestmentKind, int>
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CoinType?, CoinType, int> get coinType =>
+      $composableBuilder(
+        column: $table.coinType,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get coinSoot => $composableBuilder(
+    column: $table.coinSoot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$InvestmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $InvestmentsTable> {
+  $$InvestmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get coinType => $composableBuilder(
+    column: $table.coinType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get coinSoot => $composableBuilder(
+    column: $table.coinSoot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InvestmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InvestmentsTable> {
+  $$InvestmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<InvestmentKind, int> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CoinType?, int> get coinType =>
+      $composableBuilder(column: $table.coinType, builder: (column) => column);
+
+  GeneratedColumn<int> get coinSoot =>
+      $composableBuilder(column: $table.coinSoot, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+}
+
+class $$InvestmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InvestmentsTable,
+          Investment,
+          $$InvestmentsTableFilterComposer,
+          $$InvestmentsTableOrderingComposer,
+          $$InvestmentsTableAnnotationComposer,
+          $$InvestmentsTableCreateCompanionBuilder,
+          $$InvestmentsTableUpdateCompanionBuilder,
+          (
+            Investment,
+            BaseReferences<_$AppDatabase, $InvestmentsTable, Investment>,
+          ),
+          Investment,
+          PrefetchHooks Function()
+        > {
+  $$InvestmentsTableTableManager(_$AppDatabase db, $InvestmentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InvestmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InvestmentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InvestmentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<InvestmentKind> kind = const Value.absent(),
+                Value<CoinType?> coinType = const Value.absent(),
+                Value<int?> coinSoot = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double?> quantity = const Value.absent(),
+                Value<String> note = const Value.absent(),
+              }) => InvestmentsCompanion(
+                id: id,
+                amount: amount,
+                date: date,
+                kind: kind,
+                coinType: coinType,
+                coinSoot: coinSoot,
+                name: name,
+                quantity: quantity,
+                note: note,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int amount,
+                required DateTime date,
+                required InvestmentKind kind,
+                Value<CoinType?> coinType = const Value.absent(),
+                Value<int?> coinSoot = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double?> quantity = const Value.absent(),
+                Value<String> note = const Value.absent(),
+              }) => InvestmentsCompanion.insert(
+                id: id,
+                amount: amount,
+                date: date,
+                kind: kind,
+                coinType: coinType,
+                coinSoot: coinSoot,
+                name: name,
+                quantity: quantity,
+                note: note,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InvestmentsTable, Investment>(table),
+                  BaseReferences<_$AppDatabase, $InvestmentsTable, Investment>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$InvestmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InvestmentsTable,
+      Investment,
+      $$InvestmentsTableFilterComposer,
+      $$InvestmentsTableOrderingComposer,
+      $$InvestmentsTableAnnotationComposer,
+      $$InvestmentsTableCreateCompanionBuilder,
+      $$InvestmentsTableUpdateCompanionBuilder,
+      (
+        Investment,
+        BaseReferences<_$AppDatabase, $InvestmentsTable, Investment>,
+      ),
+      Investment,
+      PrefetchHooks Function()
+    >;
+typedef $$InvestmentSalesTableCreateCompanionBuilder =
+    InvestmentSalesCompanion Function({
+      Value<int> id,
+      required int amount,
+      required DateTime date,
+      required InvestmentKind kind,
+      Value<CoinType?> coinType,
+      Value<int?> coinSoot,
+      Value<String> name,
+      required double quantity,
+      Value<String> note,
+    });
+typedef $$InvestmentSalesTableUpdateCompanionBuilder =
+    InvestmentSalesCompanion Function({
+      Value<int> id,
+      Value<int> amount,
+      Value<DateTime> date,
+      Value<InvestmentKind> kind,
+      Value<CoinType?> coinType,
+      Value<int?> coinSoot,
+      Value<String> name,
+      Value<double> quantity,
+      Value<String> note,
+    });
+
+class $$InvestmentSalesTableFilterComposer
+    extends Composer<_$AppDatabase, $InvestmentSalesTable> {
+  $$InvestmentSalesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<InvestmentKind, InvestmentKind, int>
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CoinType?, CoinType, int> get coinType =>
+      $composableBuilder(
+        column: $table.coinType,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get coinSoot => $composableBuilder(
+    column: $table.coinSoot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$InvestmentSalesTableOrderingComposer
+    extends Composer<_$AppDatabase, $InvestmentSalesTable> {
+  $$InvestmentSalesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get coinType => $composableBuilder(
+    column: $table.coinType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get coinSoot => $composableBuilder(
+    column: $table.coinSoot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InvestmentSalesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InvestmentSalesTable> {
+  $$InvestmentSalesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<InvestmentKind, int> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CoinType?, int> get coinType =>
+      $composableBuilder(column: $table.coinType, builder: (column) => column);
+
+  GeneratedColumn<int> get coinSoot =>
+      $composableBuilder(column: $table.coinSoot, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+}
+
+class $$InvestmentSalesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InvestmentSalesTable,
+          InvestmentSale,
+          $$InvestmentSalesTableFilterComposer,
+          $$InvestmentSalesTableOrderingComposer,
+          $$InvestmentSalesTableAnnotationComposer,
+          $$InvestmentSalesTableCreateCompanionBuilder,
+          $$InvestmentSalesTableUpdateCompanionBuilder,
+          (
+            InvestmentSale,
+            BaseReferences<
+              _$AppDatabase,
+              $InvestmentSalesTable,
+              InvestmentSale
+            >,
+          ),
+          InvestmentSale,
+          PrefetchHooks Function()
+        > {
+  $$InvestmentSalesTableTableManager(
+    _$AppDatabase db,
+    $InvestmentSalesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InvestmentSalesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InvestmentSalesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InvestmentSalesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<InvestmentKind> kind = const Value.absent(),
+                Value<CoinType?> coinType = const Value.absent(),
+                Value<int?> coinSoot = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double> quantity = const Value.absent(),
+                Value<String> note = const Value.absent(),
+              }) => InvestmentSalesCompanion(
+                id: id,
+                amount: amount,
+                date: date,
+                kind: kind,
+                coinType: coinType,
+                coinSoot: coinSoot,
+                name: name,
+                quantity: quantity,
+                note: note,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int amount,
+                required DateTime date,
+                required InvestmentKind kind,
+                Value<CoinType?> coinType = const Value.absent(),
+                Value<int?> coinSoot = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                required double quantity,
+                Value<String> note = const Value.absent(),
+              }) => InvestmentSalesCompanion.insert(
+                id: id,
+                amount: amount,
+                date: date,
+                kind: kind,
+                coinType: coinType,
+                coinSoot: coinSoot,
+                name: name,
+                quantity: quantity,
+                note: note,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InvestmentSalesTable, InvestmentSale>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $InvestmentSalesTable,
+                    InvestmentSale
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$InvestmentSalesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InvestmentSalesTable,
+      InvestmentSale,
+      $$InvestmentSalesTableFilterComposer,
+      $$InvestmentSalesTableOrderingComposer,
+      $$InvestmentSalesTableAnnotationComposer,
+      $$InvestmentSalesTableCreateCompanionBuilder,
+      $$InvestmentSalesTableUpdateCompanionBuilder,
+      (
+        InvestmentSale,
+        BaseReferences<_$AppDatabase, $InvestmentSalesTable, InvestmentSale>,
+      ),
+      InvestmentSale,
+      PrefetchHooks Function()
+    >;
+typedef $$NoticesTableCreateCompanionBuilder = NoticesCompanion Function({
+  required String key,
+  Value<int> rowid,
+});
+typedef $$NoticesTableUpdateCompanionBuilder = NoticesCompanion Function({
+  Value<String> key,
+  Value<int> rowid,
+});
+
+class $$NoticesTableFilterComposer
+    extends Composer<_$AppDatabase, $NoticesTable> {
+  $$NoticesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NoticesTableOrderingComposer
+    extends Composer<_$AppDatabase, $NoticesTable> {
+  $$NoticesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NoticesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NoticesTable> {
+  $$NoticesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+}
+
+class $$NoticesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NoticesTable,
+          Notice,
+          $$NoticesTableFilterComposer,
+          $$NoticesTableOrderingComposer,
+          $$NoticesTableAnnotationComposer,
+          $$NoticesTableCreateCompanionBuilder,
+          $$NoticesTableUpdateCompanionBuilder,
+          (Notice, BaseReferences<_$AppDatabase, $NoticesTable, Notice>),
+          Notice,
+          PrefetchHooks Function()
+        > {
+  $$NoticesTableTableManager(_$AppDatabase db, $NoticesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NoticesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NoticesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NoticesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => NoticesCompanion(key: key, rowid: rowid),
+          createCompanionCallback: ({
+            required String key,
+            Value<int> rowid = const Value.absent(),
+          }) => NoticesCompanion.insert(key: key, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$NoticesTable, Notice>(table),
+                  BaseReferences<_$AppDatabase, $NoticesTable, Notice>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NoticesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NoticesTable,
+      Notice,
+      $$NoticesTableFilterComposer,
+      $$NoticesTableOrderingComposer,
+      $$NoticesTableAnnotationComposer,
+      $$NoticesTableCreateCompanionBuilder,
+      $$NoticesTableUpdateCompanionBuilder,
+      (Notice, BaseReferences<_$AppDatabase, $NoticesTable, Notice>),
+      Notice,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4739,4 +6689,10 @@ class $AppDatabaseManager {
       $$BudgetsTableTableManager(_db, _db.budgets);
   $$GoalsTableTableManager get goals =>
       $$GoalsTableTableManager(_db, _db.goals);
+  $$InvestmentsTableTableManager get investments =>
+      $$InvestmentsTableTableManager(_db, _db.investments);
+  $$InvestmentSalesTableTableManager get investmentSales =>
+      $$InvestmentSalesTableTableManager(_db, _db.investmentSales);
+  $$NoticesTableTableManager get notices =>
+      $$NoticesTableTableManager(_db, _db.notices);
 }

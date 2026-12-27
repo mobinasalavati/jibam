@@ -16,6 +16,12 @@ enum TransactionType { income, expense, transfer }
 // Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
 enum RecurrenceFrequency { daily, weekly, monthly, yearly }
 
+// Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
+enum InvestmentKind { goldMelted, goldJewelry, coin, currency, crypto, stock }
+
+// Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
+enum CoinType { emami, azadi, half, quarter, gram, parsian }
+
 class Accounts extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
@@ -83,6 +89,45 @@ class Goals extends Table {
   DateTimeColumn get targetDate => dateTime()();
 }
 
+/// Something bought to keep its value. It is not an expense, so it is kept
+/// apart from the transactions.
+class Investments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get amount => integer()();
+  DateTimeColumn get date => dateTime()();
+  IntColumn get kind => intEnum<InvestmentKind>()();
+  IntColumn get coinType => intEnum<CoinType>().nullable()();
+
+  /// The weight of one Parsian coin in soot.
+  IntColumn get coinSoot => integer().nullable()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+
+  /// Soot of gold, a number of coins, or units of what [name] says.
+  RealColumn get quantity => real().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+}
+
+/// A sale of an item, not of one purchase. [amount] is the money received.
+class InvestmentSales extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get amount => integer()();
+  DateTimeColumn get date => dateTime()();
+  IntColumn get kind => intEnum<InvestmentKind>()();
+  IntColumn get coinType => intEnum<CoinType>().nullable()();
+  IntColumn get coinSoot => integer().nullable()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  RealColumn get quantity => real()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+}
+
+/// Things to tell the user once. A row goes away when they close it.
+class Notices extends Table {
+  TextColumn get key => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 @DriftDatabase(
   tables: [
     Accounts,
@@ -91,6 +136,9 @@ class Goals extends Table {
     RecurringTransactions,
     Budgets,
     Goals,
+    Investments,
+    InvestmentSales,
+    Notices,
   ],
 )
 class AppDatabase extends _$AppDatabase {
