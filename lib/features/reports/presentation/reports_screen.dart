@@ -14,6 +14,7 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_cards.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import '../../investments/presentation/investment_tile.dart';
 import '../../telegram/data/telegram_client.dart';
 import '../../telegram/presentation/providers/telegram_provider.dart';
 import '../../telegram/presentation/telegram_screen.dart';
@@ -60,11 +61,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       say('در حال ارسال گزارش…');
       await ref
           .read(monthlySendServiceProvider)
-          .sendPeriod(
-            report.period,
-            ref.read(nowProvider),
-            withoutGold: ref.read(reportWithoutGoldProvider),
-          );
+          .sendPeriod(report.period, ref.read(nowProvider));
       ref.invalidate(telegramSettingsProvider);
       say('گزارش به تلگرام فرستاده شد');
     } on TelegramException catch (error) {
@@ -83,7 +80,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     ref.listen(reportKindProvider, (_, _) => forget());
     ref.listen(reportDayProvider, (_, _) => forget());
     ref.listen(reportTypeProvider, (_, _) => forget());
-    ref.listen(reportWithoutGoldProvider, (_, _) => forget());
+    ref.listen(reportWithInvestmentsProvider, (_, _) => forget());
 
     final reportAsync = ref.watch(periodReportProvider);
     final kind = ref.watch(reportKindProvider);
@@ -124,7 +121,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   List<Widget> _report(PeriodReport report) {
     final expense = report.type == TransactionType.expense;
     final word = expense ? 'هزینه' : 'درآمد';
-    final withoutGold = ref.watch(reportWithoutGoldProvider);
+    final withInvestments = ref.watch(reportWithInvestmentsProvider);
     final categories = {
       for (final c
           in ref.watch(allCategoriesProvider).value ?? const <Category>[])
@@ -137,14 +134,20 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         : _chart;
     final change = changePercent(report.total, report.previousTotal);
 
-    Widget entries(List<TransactionEntry> list) => AppListCard(
+    Widget entries(List<ReportEntry> list) => AppListCard(
       children: [
-        for (final entry in list)
-          EntryTile(
-            entry: entry,
-            categories: categories,
-            dayLabel: formatJalaliDate(entry.date),
-          ),
+        for (final row in list)
+          switch (row) {
+            TransactionReportEntry(:final entry) => EntryTile(
+              entry: entry,
+              categories: categories,
+              dayLabel: formatJalaliDate(entry.date),
+            ),
+            PurchaseReportEntry(:final purchase) => InvestmentTile.purchase(
+              purchase,
+            ),
+            SaleReportEntry(:final sale) => InvestmentTile.sale(sale),
+          },
       ],
     );
 
@@ -196,14 +199,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         onSelectionChanged: (value) =>
             ref.read(reportTypeProvider.notifier).state = value.single,
       ),
-      if (expense && report.hasGold)
+      if (report.hasInvestments || withInvestments)
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: FilterChip(
-            label: const Text('بدون طلا'),
-            selected: withoutGold,
+            label: const Text('با سرمایه'),
+            selected: withInvestments,
             onSelected: (value) =>
-                ref.read(reportWithoutGoldProvider.notifier).state = value,
+                ref.read(reportWithInvestmentsProvider.notifier).state = value,
           ),
         ),
       const SizedBox(height: 10),
@@ -244,7 +247,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   List<Widget> _chartSection(
     PeriodReport report,
     ChartKind chart,
-    Widget Function(List<TransactionEntry>) entries,
+    Widget Function(List<ReportEntry>) entries,
   ) {
     final byCategory = chart == ChartKind.donut || report.buckets.isEmpty;
     final count = byCategory ? report.categories.length : report.buckets.length;
@@ -253,15 +256,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
     String? title;
     var amount = 0;
-    var inside = const <TransactionEntry>[];
+    var inside = const <ReportEntry>[];
     if (selected != null) {
       if (byCategory) {
         final category = report.categories[selected];
         title = '${category.name} · ${category.percent}٪';
         amount = category.amount;
         inside = [
-          for (final t in report.entries)
-            if (t.categoryId == category.id) t,
+          for (final e in report.entries)
+            if (e.shareKey == category.key) e,
         ];
       } else {
         final total = report.buckets[selected];

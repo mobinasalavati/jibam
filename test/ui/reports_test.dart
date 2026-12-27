@@ -1,5 +1,7 @@
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/home/presentation/home_screen.dart';
+import 'package:financial_management/features/investments/presentation/investment_form_screen.dart';
+import 'package:financial_management/features/investments/presentation/sale_form_screen.dart';
 import 'package:financial_management/features/reports/presentation/report_charts.dart';
 import 'package:financial_management/features/reports/presentation/reports_screen.dart';
 import 'package:financial_management/features/transactions/presentation/transactions_screen.dart';
@@ -55,6 +57,56 @@ void main() {
 
     expect(find.text('خوراکی · 100٪'), findsOneWidget);
   });
+
+  for (final (label, sold) in [('خرید', false), ('فروش', true)]) {
+    testWidgets('investments can be shown, and a $label row opens', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        const ReportsScreen(),
+        size: const Size(360, 1800),
+        investments: [
+          Investment(
+            id: 1,
+            amount: 900000,
+            date: DateTime.now(),
+            kind: InvestmentKind.goldMelted,
+            name: '',
+            quantity: 1000,
+            note: 'انگشتر',
+          ),
+        ],
+        sales: [
+          if (sold)
+            InvestmentSale(
+              id: 1,
+              amount: 700000,
+              date: DateTime.now(),
+              kind: InvestmentKind.goldMelted,
+              name: '',
+              quantity: 100,
+              note: 'سفر',
+            ),
+        ],
+      );
+      expect(find.text('انگشتر'), findsNothing);
+
+      await tester.tap(find.text('با سرمایه'));
+      await tester.pumpAndSettle();
+      if (sold) {
+        await tester.tap(find.text('درآمد').last);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(sold ? 'سفر' : 'انگشتر').last);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byType(sold ? SaleFormScreen : InvestmentFormScreen),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('the home button hides the amounts', (tester) async {
     await pumpScreen(tester, const HomeScreen());

@@ -1,19 +1,71 @@
 import '../../../core/database/database.dart';
 import '../../../core/finance/finance_calculator.dart';
+import '../../investments/domain/investment_labels.dart';
 import 'report_period.dart';
 
-/// The icon of the categories that "without gold" leaves out.
-const goldIcon = 'gold';
+/// One row of a report: a transaction, or an investment bought or sold.
+sealed class ReportEntry {
+  DateTime get date;
+  int get amount;
+  TransactionType get type;
+
+  /// What it is a share of: a category id or an [InvestmentKind], which
+  /// never equal each other. Null for a transaction without a category.
+  Object? get shareKey;
+}
+
+class TransactionReportEntry extends ReportEntry {
+  TransactionReportEntry(this.entry);
+  final TransactionEntry entry;
+  @override
+  DateTime get date => entry.date;
+  @override
+  int get amount => entry.amount;
+  @override
+  TransactionType get type => entry.type;
+  @override
+  Object? get shareKey => entry.categoryId;
+}
+
+/// Money put into an investment, counted like an expense.
+class PurchaseReportEntry extends ReportEntry {
+  PurchaseReportEntry(this.purchase);
+  final Investment purchase;
+  @override
+  DateTime get date => purchase.date;
+  @override
+  int get amount => purchase.amount;
+  @override
+  TransactionType get type => TransactionType.expense;
+  @override
+  Object get shareKey => purchase.kind;
+}
+
+/// Money a sale brought back, counted like income.
+class SaleReportEntry extends ReportEntry {
+  SaleReportEntry(this.sale);
+  final InvestmentSale sale;
+  @override
+  DateTime get date => sale.date;
+  @override
+  int get amount => sale.amount;
+  @override
+  TransactionType get type => TransactionType.income;
+  @override
+  Object get shareKey => sale.kind;
+}
 
 class CategoryShare {
   const CategoryShare({
-    required this.id,
+    required this.key,
     required this.name,
     required this.amount,
     required this.percent,
     required this.previous,
   });
-  final int id;
+
+  /// The [ReportEntry.shareKey] of its entries.
+  final Object key;
   final String name;
   final int amount;
   final int percent;
@@ -26,7 +78,7 @@ class BucketTotal {
   const BucketTotal(this.bucket, this.amount, this.entries);
   final Bucket bucket;
   final int amount;
-  final List<TransactionEntry> entries;
+  final List<ReportEntry> entries;
 }
 
 /// What one period says about either expenses or income.
@@ -42,7 +94,7 @@ class PeriodReport {
     required this.buckets,
     required this.entries,
     required this.largest,
-    required this.hasGold,
+    required this.hasInvestments,
   });
   final ReportPeriod period;
   final TransactionType type;
@@ -58,11 +110,11 @@ class PeriodReport {
   final List<BucketTotal> buckets;
 
   /// Of [type], newest first.
-  final List<TransactionEntry> entries;
-  final List<TransactionEntry> largest;
+  final List<ReportEntry> entries;
+  final List<ReportEntry> largest;
 
-  /// Whether the period holds gold, left out or not.
-  final bool hasGold;
+  /// Whether something was bought or sold in the period, counted or not.
+  final bool hasInvestments;
 
   int get total => type == TransactionType.income ? income : expense;
 }
@@ -78,33 +130,32 @@ PeriodReport buildPeriodReport({
   required List<TransactionEntry> transactions,
   required List<Category> categories,
   TransactionType type = TransactionType.expense,
-  bool withoutGold = false,
+  List<Investment> investments = const [],
+  List<InvestmentSale> sales = const [],
+  bool withInvestments = false,
 }) {
-  final gold = {
-    for (final c in categories)
-      if (c.icon == goldIcon) c.id,
-  };
   final running = period.contains(now);
-  final elapsed = running
-      ? daysBetween(period.start, now) + 1
-      : period.days;
+  final elapsed = running ? daysBetween(period.start, now) + 1 : period.days;
 
-  bool counted(TransactionEntry t) =>
-      t.type != TransactionType.transfer &&
-      !(withoutGold && gold.contains(t.categoryId));
-
-  final inPeriod = [
+  final all = <ReportEntry>[
     for (final t in transactions)
-      if (period.contains(t.date)) t,
+      if (t.type != TransactionType.transfer) TransactionReportEntry(t),
+    if (withInvestments) ...[
+      for (final p in investments) PurchaseReportEntry(p),
+      for (final s in sales) SaleReportEntry(s),
+    ],
   ];
-  int sum(Iterable<TransactionEntry> entries, TransactionType of) => entries
-      .where((t) => t.type == of)
-      .fold(0, (total, t) => total + t.amount);
+  final inPeriod = [
+    for (final e in all)
+      if (period.contains(e.date)) e,
+  ];
+  int sum(Iterable<ReportEntry> entries, TransactionType of) => entries
+      .where((e) => e.type == of)
+      .fold(0, (total, e) => total + e.amount);
 
-  final shown = inPeriod.where(counted).toList();
   final entries = [
-    for (final t in shown)
-      if (t.type == type) t,
+    for (final e in inPeriod)
+      if (e.type == type) e,
   ]..sort((a, b) => b.date.compareTo(a.date));
 
   final before = period.previous;
@@ -114,62 +165,61 @@ PeriodReport buildPeriodReport({
     before.start.day + elapsed,
   );
   final previous = [
-    for (final t in transactions)
-      if (t.type == type &&
-          counted(t) &&
-          before.contains(t.date) &&
-          (!running || t.date.isBefore(cut)))
-        t,
+    for (final e in all)
+      if (e.type == type &&
+          before.contains(e.date) &&
+          (!running || e.date.isBefore(cut)))
+        e,
   ];
 
-  Map<int, int> byCategory(List<TransactionEntry> list) {
-    final totals = <int, int>{};
-    for (final t in list) {
-      if (t.categoryId case final id?) {
-        totals[id] = (totals[id] ?? 0) + t.amount;
+  Map<Object, int> byShare(List<ReportEntry> list) {
+    final totals = <Object, int>{};
+    for (final e in list) {
+      if (e.shareKey case final key?) {
+        totals[key] = (totals[key] ?? 0) + e.amount;
       }
     }
     return totals;
   }
 
-  final totals = byCategory(entries).entries.toList()
+  final totals = byShare(entries).entries.toList()
     ..sort((a, b) => b.value.compareTo(a.value));
-  final earlier = byCategory(previous);
+  final earlier = byShare(previous);
   final percents = calculatePercentages([for (final t in totals) t.value]);
-  final names = {for (final c in categories) c.id: c.name};
+  final names = <Object, String>{
+    for (final c in categories) c.id: c.name,
+    for (final kind in InvestmentKind.values) kind: kindName(kind),
+  };
 
   return PeriodReport(
     period: period,
     type: type,
-    income: sum(shown, TransactionType.income),
-    expense: sum(shown, TransactionType.expense),
+    income: sum(inPeriod, TransactionType.income),
+    expense: sum(inPeriod, TransactionType.expense),
     previousTotal: sum(previous, type),
     dailyAverage: sum(entries, type) ~/ (elapsed < 1 ? 1 : elapsed),
     categories: [
       for (var i = 0; i < totals.length; i++)
         CategoryShare(
-          id: totals[i].key,
+          key: totals[i].key,
           name: names[totals[i].key] ?? '؟',
           amount: totals[i].value,
           percent: percents[i],
           previous: earlier[totals[i].key] ?? 0,
         ),
     ],
-    buckets: [
-      for (final bucket in period.buckets)
-        _bucket(bucket, entries),
-    ],
+    buckets: [for (final bucket in period.buckets) _bucket(bucket, entries)],
     entries: entries,
-    largest: ([...entries]..sort((a, b) => b.amount.compareTo(a.amount)))
-        .take(5)
-        .toList(),
-    hasGold: inPeriod.any(
-      (t) => t.type == type && gold.contains(t.categoryId),
-    ),
+    largest: ([
+      ...entries,
+    ]..sort((a, b) => b.amount.compareTo(a.amount))).take(5).toList(),
+    hasInvestments:
+        investments.any((p) => period.contains(p.date)) ||
+        sales.any((s) => period.contains(s.date)),
   );
 }
 
-BucketTotal _bucket(Bucket bucket, List<TransactionEntry> entries) {
+BucketTotal _bucket(Bucket bucket, List<ReportEntry> entries) {
   final inside = [
     for (final t in entries)
       if (bucket.contains(t.date)) t,

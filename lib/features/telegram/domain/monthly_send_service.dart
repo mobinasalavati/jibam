@@ -24,7 +24,6 @@ class MonthlySendService {
     required ReportPeriod period,
     required BackupData data,
     required DateTime now,
-    bool withoutGold,
   })
   _render;
 
@@ -38,10 +37,7 @@ class MonthlySendService {
       sentUntil: settings.sentUntil,
       now: now,
     );
-    final fileMonths = monthsToSend(
-      lastSent: settings.lastFileMonth,
-      now: now,
-    );
+    final fileMonths = monthsToSend(lastSent: settings.lastFileMonth, now: now);
     if (periods.isEmpty && fileMonths.isEmpty) return;
     final token = _require(settings.token);
     final data = await _readData();
@@ -78,22 +74,11 @@ class MonthlySendService {
   }
 
   /// The report of one chosen period.
-  Future<void> sendPeriod(
-    ReportPeriod period,
-    DateTime now, {
-    bool withoutGold = false,
-  }) async {
+  Future<void> sendPeriod(ReportPeriod period, DateTime now) async {
     final settings = await _store.read();
     if (settings == null) return;
     final token = _require(settings.token);
-    await _sendReport(
-      token,
-      settings.chatId,
-      await _readData(),
-      period,
-      now,
-      withoutGold: withoutGold,
-    );
+    await _sendReport(token, settings.chatId, await _readData(), period, now);
     await _store.setLastSuccessAt(now);
   }
 
@@ -105,22 +90,16 @@ class MonthlySendService {
     int chatId,
     BackupData data,
     ReportPeriod period,
-    DateTime now, {
-    bool withoutGold = false,
-  }) async {
+    DateTime now,
+  ) async {
     String two(int value) => value.toString().padLeft(2, '0');
     final start = period.start;
     await _client.sendDocument(
       token,
       chatId,
       'Jibam-${period.kind.name}-report-'
-          '${start.year}-${two(start.month)}-${two(start.day)}.pdf',
-      await _render(
-        period: period,
-        data: data,
-        now: now,
-        withoutGold: withoutGold,
-      ),
+      '${start.year}-${two(start.month)}-${two(start.day)}.pdf',
+      await _render(period: period, data: data, now: now),
     );
   }
 

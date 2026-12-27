@@ -218,8 +218,10 @@ class TrendChart extends StatelessWidget {
             )
           : LayoutBuilder(
               builder: (context, box) {
-                final width = ((box.maxWidth - 40) / count * 0.6)
-                    .clamp(3.0, 28.0);
+                final width = ((box.maxWidth - 40) / count * 0.6).clamp(
+                  3.0,
+                  28.0,
+                );
                 return BarChart(
                   BarChartData(
                     minY: 0,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/time/now_provider.dart';
 import '../../../categories/presentation/providers/categories_provider.dart';
+import '../../../investments/presentation/providers/investments_provider.dart';
 import '../../../transactions/presentation/providers/transactions_provider.dart';
 import '../../domain/period_report.dart';
 import '../../domain/report_period.dart';
@@ -17,7 +18,7 @@ final reportTypeProvider = StateProvider<TransactionType>(
   (ref) => TransactionType.expense,
 );
 
-final reportWithoutGoldProvider = StateProvider<bool>((ref) => false);
+final reportWithInvestmentsProvider = StateProvider<bool>((ref) => false);
 
 final periodReportProvider = Provider<AsyncValue<PeriodReport>>((ref) {
   final transactionsAsync = ref.watch(allTransactionsProvider);
@@ -25,7 +26,9 @@ final periodReportProvider = Provider<AsyncValue<PeriodReport>>((ref) {
   final kind = ref.watch(reportKindProvider);
   final day = ref.watch(reportDayProvider);
   final type = ref.watch(reportTypeProvider);
-  final withoutGold = ref.watch(reportWithoutGoldProvider);
+  final withInvestments = ref.watch(reportWithInvestmentsProvider);
+  final investments = ref.watch(investmentsProvider).value ?? const [];
+  final sales = ref.watch(investmentSalesProvider).value ?? const [];
   final now = ref.watch(nowProvider);
 
   if (categoriesAsync.hasError) {
@@ -44,7 +47,9 @@ final periodReportProvider = Provider<AsyncValue<PeriodReport>>((ref) {
       transactions: transactions,
       categories: categories,
       type: type,
-      withoutGold: withoutGold && type == TransactionType.expense,
+      investments: investments,
+      sales: sales,
+      withInvestments: withInvestments,
     ),
   );
 });

@@ -67,9 +67,8 @@ void main() {
       client,
       store,
       () async => sampleBackup(),
-      render: ({required period, required data, required now,
-              withoutGold = false}) async =>
-          utf8.encode('${period.label}${withoutGold ? ' بدون طلا' : ''}'),
+      render: ({required period, required data, required now}) async =>
+          utf8.encode(period.label),
     );
     // Connecting in Aban marks Mehr as already sent.
     await store.connect(
@@ -101,15 +100,21 @@ void main() {
     expect(client.sent, isEmpty);
   });
 
-  test('keeps the months already delivered when a later report fails', () async {
-    client.reportsBeforeFailure = 1;
+  test(
+    'keeps the months already delivered when a later report fails',
+    () async {
+      client.reportsBeforeFailure = 1;
 
-    await expectLater(service.sendDue(now), throwsA(isA<TelegramException>()));
+      await expectLater(
+        service.sendDue(now),
+        throwsA(isA<TelegramException>()),
+      );
 
-    final settings = (await store.read())!;
-    expect(settings.sentUntil, const JalaliMonth(1405, 8).endExclusive);
-    expect(settings.lastFileMonth, mehr);
-  });
+      final settings = (await store.read())!;
+      expect(settings.sentUntil, const JalaliMonth(1405, 8).endExclusive);
+      expect(settings.lastFileMonth, mehr);
+    },
+  );
 
   test('after a failed file, the retry sends only the file', () async {
     client.filesFail = true;
@@ -143,13 +148,9 @@ void main() {
   });
 
   test('sends a chosen period without moving the schedule', () async {
-    await service.sendPeriod(
-      ReportPeriod.of(PeriodKind.year, now),
-      now,
-      withoutGold: true,
-    );
+    await service.sendPeriod(ReportPeriod.of(PeriodKind.year, now), now);
 
-    expect(client.sent, ['سال 1405 بدون طلا']);
+    expect(client.sent, ['سال 1405']);
     expect((await store.read())!.sentUntil, mehr.endExclusive);
   });
 

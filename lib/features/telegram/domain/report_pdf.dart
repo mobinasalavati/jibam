@@ -113,24 +113,19 @@ class ReportDocument {
     required ReportPeriod period,
     required this.data,
     required DateTime now,
-    bool withoutGold = false,
   }) : running = period.contains(now),
        report = buildPeriodReport(
          period: period,
          now: now,
          transactions: data.transactions,
          categories: data.categories,
-         withoutGold: withoutGold,
        ),
        title =
            'گزارش ${period.kind == PeriodKind.day ? 'روز' : ''}'
                    '${period.kind == PeriodKind.week ? 'هفته‌ی' : ''} '
                    '${period.label}'
                .replaceAll('  ', ' '),
-       subtitle = [
-         if (period.contains(now)) 'تا ${formatJalaliDate(now)}',
-         if (withoutGold) 'بدون طلا',
-       ].join(' · ');
+       subtitle = period.contains(now) ? 'تا ${formatJalaliDate(now)}' : '';
 
   final BackupData data;
   final PeriodReport report;
@@ -143,20 +138,11 @@ class ReportDocument {
   };
 
   /// Every entry of the period that the report counts, oldest first.
-  late final List<TransactionEntry> entries = () {
-    final gold = {
-      if (subtitle.contains('بدون طلا'))
-        for (final c in data.categories)
-          if (c.icon == goldIcon) c.id,
-    };
-    return [
-      for (final t in data.transactions)
-        if (report.period.contains(t.date) &&
-            t.type != TransactionType.transfer &&
-            !gold.contains(t.categoryId))
-          t,
-    ]..sort((a, b) => a.date.compareTo(b.date));
-  }();
+  late final List<TransactionEntry> entries = [
+    for (final t in data.transactions)
+      if (report.period.contains(t.date) && t.type != TransactionType.transfer)
+        t,
+  ]..sort((a, b) => a.date.compareTo(b.date));
 
   /// Limits are monthly, so they are told for a month only.
   late final List<BudgetStatus> limits = report.period.kind != PeriodKind.month
@@ -230,11 +216,7 @@ List<ui.Picture> drawReport(ReportDocument document) {
       pages.text(category.name, right: right - 36, maxWidth: 320);
       pages.text(formatToman(category.amount), right: 500);
       final moved = changePercent(category.amount, category.previous);
-      pages.text(
-        '${category.percent}٪',
-        right: 220,
-        color: _muted,
-      );
+      pages.text('${category.percent}٪', right: 220, color: _muted);
       pages.text(
         report.previousTotal == 0
             ? ''
@@ -249,19 +231,25 @@ List<ui.Picture> drawReport(ReportDocument document) {
     }
 
     heading('مقایسه‌ی دسته‌ها', room: 420);
-    _bars(pages, [for (final c in report.categories) c.name], [
-      for (final c in report.categories) c.amount,
-    ]);
+    _bars(
+      pages,
+      [for (final c in report.categories) c.name],
+      [for (final c in report.categories) c.amount],
+    );
 
     if (report.buckets.isNotEmpty) {
       heading('روند هزینه', room: 420);
-      _trend(pages, [for (final b in report.buckets) b.bucket.label], [
-        for (final b in report.buckets) b.amount,
-      ]);
+      _trend(
+        pages,
+        [for (final b in report.buckets) b.bucket.label],
+        [for (final b in report.buckets) b.amount],
+      );
     }
 
     heading('بزرگ‌ترین خرج‌ها');
-    for (final t in report.largest) {
+    // The file's report is built without investments.
+    for (final row in report.largest.whereType<TransactionReportEntry>()) {
+      final t = row.entry;
       line(
         '${formatJalaliDate(t.date)}  ${document.names[t.categoryId] ?? ''}'
         '${t.note.isEmpty ? '' : ' · ${t.note}'}',
@@ -454,15 +442,9 @@ Future<Uint8List> buildReportPdf({
   required ReportPeriod period,
   required BackupData data,
   required DateTime now,
-  bool withoutGold = false,
 }) async {
   final document = pw.Document();
-  final report = ReportDocument(
-    period: period,
-    data: data,
-    now: now,
-    withoutGold: withoutGold,
-  );
+  final report = ReportDocument(period: period, data: data, now: now);
   for (final picture in drawReport(report)) {
     final image = await picture.toImage(_width.toInt(), _height.toInt());
     final pixels = await image.toByteData();
