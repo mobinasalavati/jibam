@@ -7,10 +7,17 @@ import 'history_account.dart';
 /// The key of the notice about a removed recurring gold rule.
 const goldRuleNotice = 'gold-rule-removed';
 
-/// The expense category that gold used to be recorded in.
-bool isGoldCategory(Category c) =>
-    c.kind == CategoryKind.expense &&
-    ((c.isDefault && c.icon == 'gold') || isGoldName(c.name));
+/// The expense category that gold used to be recorded in. A default category
+/// cannot be deleted, so one with the gold icon may have been renamed for
+/// something else; its name has to still speak of gold.
+bool isGoldCategory(Category c) {
+  if (c.kind != CategoryKind.expense) return false;
+  if (isGoldName(c.name)) return true;
+  final name = foldName(c.name);
+  return c.isDefault &&
+      c.icon == 'gold' &&
+      (name.contains('طلا') || name.contains('زیور'));
+}
 
 bool isGoldName(String name) => foldName(name) == foldName('طلا و زیورآلات');
 

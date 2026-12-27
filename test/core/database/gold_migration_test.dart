@@ -128,6 +128,23 @@ void main() {
     expect(await db.select(db.transactionEntries).get(), hasLength(1));
   });
 
+  test('a default gold category given to something else stays', () async {
+    final books = await category(db, 'کتاب');
+    await entry(db, await history(db), books, 50);
+    final renamed = await category(db, 'طلا');
+    await entry(
+      db,
+      (await db.select(db.accounts).get()).single.id,
+      renamed,
+      70,
+    );
+
+    await moveGoldToInvestments(db);
+
+    expect((await db.select(db.investments).get()).single.amount, 70);
+    expect((await db.select(db.transactionEntries).get()).single.amount, 50);
+  });
+
   test('a recurring gold rule is removed and noted', () async {
     final gold = await category(db, 'طلا و زیورآلات');
     await rule(db, await history(db), gold);
