@@ -318,4 +318,60 @@ void main() {
       expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
     });
   });
+
+  group('claims', () {
+    Claim claim(
+      int id,
+      String person,
+      int amount,
+      DateTime date, [
+      ClaimDirection direction = ClaimDirection.theyOwe,
+    ]) => Claim(
+      id: id,
+      person: person,
+      direction: direction,
+      amount: amount,
+      date: date,
+      note: '',
+    );
+    ClaimPayment paid(int id, int claimId, int amount, DateTime date) =>
+        ClaimPayment(id: id, claimId: claimId, amount: amount, date: date);
+    final earlier = DateTime(2026, 11, 1);
+    BackupData withClaims() => BackupData(
+      accounts: data.accounts,
+      categories: data.categories,
+      transactions: const [],
+      recurring: const [],
+      claims: [
+        claim(1, 'علی', 100, earlier),
+        claim(2, 'رضا', 50, earlier),
+        claim(3, 'مینا', 70, DateTime(2027, 2, 1)),
+        claim(4, 'علي', 40, DateTime(2027, 1, 2)),
+        claim(5, 'علی', 30, DateTime(2027, 1, 3), ClaimDirection.iOwe),
+      ],
+      claimPayments: [
+        paid(1, 1, 25, DateTime(2027, 1, 4)),
+        // After the period: not yet paid at its end.
+        paid(2, 1, 75, DateTime(2027, 2, 1)),
+        paid(3, 2, 50, DateTime(2027, 1, 4)),
+      ],
+    );
+
+    test('lists what is still owed at the end of the period', () {
+      expect(document(dey, withClaims()).claimRows, [
+        (person: 'علی', direction: ClaimDirection.theyOwe, remaining: 115),
+        (person: 'علی', direction: ClaimDirection.iOwe, remaining: 30),
+      ]);
+    });
+
+    test('the file is drawn with them', () async {
+      expect(document(dey, data).claimRows, isEmpty);
+      final bytes = await buildReportPdf(
+        period: dey,
+        data: withClaims(),
+        now: now,
+      );
+      expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
+    });
+  });
 }

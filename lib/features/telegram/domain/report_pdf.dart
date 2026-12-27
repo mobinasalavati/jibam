@@ -12,6 +12,7 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../backup/domain/backup_codec.dart';
 import '../../budget/domain/budget_status.dart';
+import '../../claims/domain/claim_math.dart';
 import '../../debts/domain/debt_math.dart';
 import '../../investments/domain/holdings.dart';
 import '../../investments/domain/investment_labels.dart';
@@ -242,6 +243,35 @@ class ReportDocument {
     return rows;
   }();
 
+  /// What was still owed at the end of the period, one row per person and
+  /// direction. The two directions are never netted.
+  late final List<({String person, ClaimDirection direction, int remaining})>
+  claimRows = () {
+    final end = report.period.endExclusive;
+    final open = claimStates(
+      claims: [
+        for (final c in data.claims)
+          if (c.date.isBefore(end)) c,
+      ],
+      payments: [
+        for (final p in data.claimPayments)
+          if (p.date.isBefore(end)) p,
+      ],
+    ).where((s) => s.remaining > 0).toList();
+    return [
+      for (final group in byPerson(open))
+        for (final direction in ClaimDirection.values)
+          if (group.states.any((s) => s.claim.direction == direction))
+            (
+              person: group.person,
+              direction: direction,
+              remaining: group.states
+                  .where((s) => s.claim.direction == direction)
+                  .fold<int>(0, (sum, s) => sum + s.remaining),
+            ),
+    ];
+  }();
+
   late final int investedAtEnd = portfolioAsOf(
     data.investments,
     data.sales,
@@ -401,6 +431,17 @@ List<ui.Picture> drawReport(ReportDocument document) {
         row.name,
         'این دوره ${formatNumber(row.paidInPeriod)} · '
         'مانده ${formatNumber(row.remainingAtEnd)}',
+      );
+    }
+  }
+
+  if (document.claimRows.isNotEmpty) {
+    heading('طلب و بدهی');
+    for (final row in document.claimRows) {
+      final mine = row.direction == ClaimDirection.theyOwe;
+      line(
+        row.person,
+        '${mine ? 'طلب' : 'بدهی'} ${formatNumber(row.remaining)}',
       );
     }
   }
