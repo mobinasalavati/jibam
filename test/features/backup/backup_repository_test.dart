@@ -141,6 +141,29 @@ void main() {
     expect(data.investments, sample.investments);
   });
 
+  test('restore replaces claims and their payments', () async {
+    await repository.replaceAll(sampleBackup());
+    await repository.replaceAll(sampleBackup());
+
+    var data = await repository.read();
+    expect(data.claims, sampleBackup().claims);
+    expect(data.claimPayments, sampleBackup().claimPayments);
+
+    final sample = sampleBackup();
+    await repository.replaceAll(
+      BackupData(
+        accounts: sample.accounts,
+        categories: sample.categories,
+        transactions: const [],
+        recurring: sample.recurring,
+        version: 4,
+      ),
+    );
+    data = await repository.read();
+    expect(data.claims, isEmpty);
+    expect(data.claimPayments, isEmpty);
+  });
+
   test('a version 1 restore leaves budgets and goals empty', () async {
     await repository.replaceAll(sampleBackup());
     final sample = sampleBackup();

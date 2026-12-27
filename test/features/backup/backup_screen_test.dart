@@ -188,6 +188,23 @@ void main() {
     );
   });
 
+  testWidgets('a version 4 file warns that claims will go', (tester) async {
+    files.picked =
+        '{"version":4,"accounts":[],"categories":[],"transactions":[],'
+        '"recurring":[],"budgets":[],"goals":[],"investments":[],'
+        '"sales":[],"debts":[],"investmentPayments":[]}';
+    await pump(tester, const BackupScreen());
+
+    await tester.tap(find.text('بازیابی از فایل'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('طلب و بدهی‌های فعلی پاک می‌شوند.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('وام و قسط‌های فعلی'), findsNothing);
+  });
+
   testWidgets('invalid file shows a message', (tester) async {
     files.picked = '{';
     await pump(tester, const BackupScreen());

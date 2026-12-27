@@ -1,11 +1,13 @@
 import 'dart:convert';
 
 import '../../../core/database/database.dart';
+import '../../claims/domain/claim_math.dart';
 import '../../debts/domain/debt_math.dart';
 
 /// Version 2 added budgets and goals, version 3 investments and their sales,
-/// version 4 debts and their payments. Older files are still read.
-const backupVersion = 4;
+/// version 4 debts and their payments, version 5 claims and their payments.
+/// Older files are still read.
+const backupVersion = 5;
 
 class BackupData {
   const BackupData({
@@ -19,6 +21,8 @@ class BackupData {
     this.sales = const [],
     this.debts = const [],
     this.investmentPayments = const [],
+    this.claims = const [],
+    this.claimPayments = const [],
     this.version = backupVersion,
   });
 
@@ -32,6 +36,8 @@ class BackupData {
   final List<InvestmentSale> sales;
   final List<Debt> debts;
   final List<InvestmentPayment> investmentPayments;
+  final List<Claim> claims;
+  final List<ClaimPayment> claimPayments;
 
   /// The version of the file this was read from.
   final int version;
@@ -169,6 +175,26 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'date': _seconds(p.date),
           'note': p.note,
           'beforeSchedule': p.beforeSchedule,
+        },
+    ],
+    'claims': [
+      for (final c in data.claims)
+        {
+          'id': c.id,
+          'person': c.person,
+          'direction': c.direction.index,
+          'amount': c.amount,
+          'date': _seconds(c.date),
+          'note': c.note,
+        },
+    ],
+    'claimPayments': [
+      for (final p in data.claimPayments)
+        {
+          'id': p.id,
+          'claimId': p.claimId,
+          'amount': p.amount,
+          'date': _seconds(p.date),
         },
     ],
   });
@@ -346,6 +372,30 @@ BackupData decodeBackup(String source) {
   ];
   _checkDebtRows(debts, payments, investments, transactions);
 
+  final claims = <Claim>[
+    if (version >= 5)
+      for (final row in _rows(json, 'claims'))
+        Claim(
+          id: _read<int>(row, 'id'),
+          person: _read<String>(row, 'person'),
+          direction: _enum(ClaimDirection.values, row, 'direction'),
+          amount: _money(row),
+          date: _date(row, 'date'),
+          note: _read<String>(row, 'note'),
+        ),
+  ];
+  final claimPayments = <ClaimPayment>[
+    if (version >= 5)
+      for (final row in _rows(json, 'claimPayments'))
+        ClaimPayment(
+          id: _read<int>(row, 'id'),
+          claimId: _read<int>(row, 'claimId'),
+          amount: _money(row),
+          date: _date(row, 'date'),
+        ),
+  ];
+  _checkClaimRows(claims, claimPayments);
+
   return BackupData(
     accounts: accounts,
     categories: categories,
@@ -357,6 +407,8 @@ BackupData decodeBackup(String source) {
     sales: sales,
     debts: debts,
     investmentPayments: payments,
+    claims: claims,
+    claimPayments: claimPayments,
     version: version,
   );
 }
@@ -452,6 +504,24 @@ void _checkDebtRows(
     now: DateTime(2000),
   );
   if (states.any((s) => s.remaining < 0)) {
+    throw const BackupFormatException('paid more than owed');
+  }
+}
+
+/// Every payment has its claim, and nothing is paid more than is owed.
+void _checkClaimRows(List<Claim> claims, List<ClaimPayment> payments) {
+  final ids = _uniqueIds(claims.map((c) => c.id));
+  _uniqueIds(payments.map((p) => p.id));
+  if (claims.any((c) => c.person.trim().isEmpty)) {
+    throw const BackupFormatException('claim without a name');
+  }
+  if (payments.any((p) => !ids.contains(p.claimId))) {
+    throw const BackupFormatException('unknown claim');
+  }
+  if (claimStates(
+    claims: claims,
+    payments: payments,
+  ).any((s) => s.remaining < 0)) {
     throw const BackupFormatException('paid more than owed');
   }
 }

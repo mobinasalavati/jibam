@@ -112,6 +112,19 @@ BackupData sampleBackup() => BackupData(
       note: 'سکه',
     ),
   ],
+  claims: [
+    Claim(
+      id: 21,
+      person: 'علی',
+      direction: ClaimDirection.theyOwe,
+      amount: 300,
+      date: DateTime(2026, 12, 4),
+      note: 'شام',
+    ),
+  ],
+  claimPayments: [
+    ClaimPayment(id: 31, claimId: 21, amount: 100, date: DateTime(2026, 12, 5)),
+  ],
   budgets: const [Budget(categoryId: 40, monthlyLimit: 500, isFixed: true)],
   goals: [
     Goal(

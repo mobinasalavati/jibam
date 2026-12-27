@@ -96,6 +96,28 @@ void main() {
     expect(decoded.investments.first.quantity, 10.0);
   });
 
+  test('round trips a part settled claim', () {
+    final decoded = decodeBackup(encodedSample());
+    expect(decoded.claims, sampleBackup().claims);
+    expect(decoded.claimPayments, sampleBackup().claimPayments);
+  });
+
+  test('a version 4 file has no claims and keeps debts and investments', () {
+    final decoded = decodeBackup(
+      broken(
+        (j) => j
+          ..['version'] = 4
+          ..remove('claims')
+          ..remove('claimPayments'),
+      ),
+    );
+
+    expect(decoded.claims, isEmpty);
+    expect(decoded.claimPayments, isEmpty);
+    expect(decoded.debts, sampleBackup().debts);
+    expect(decoded.investments, sampleBackup().investments);
+  });
+
   test('version 2 round trips budgets and goals', () {
     final decoded = decodeBackup(encodedSample());
     expect(decoded.budgets, sampleBackup().budgets);
@@ -133,7 +155,7 @@ void main() {
   final invalid = <String, String>{
     'truncated text': '{',
     'not an object': '[]',
-    'unknown version': broken((j) => j['version'] = 5),
+    'unknown version': broken((j) => j['version'] = 6),
     'zero quantity': broken((j) => row(j, 'sales', 0)['quantity'] = 0),
     'negative quantity': broken(
       (j) => row(j, 'investments', 0)['quantity'] = -1,
@@ -197,6 +219,19 @@ void main() {
   };
 
   invalid.addAll({
+    'payment of a missing claim': broken(
+      (j) => row(j, 'claimPayments', 0)['claimId'] = 99,
+    ),
+    'claim paid above its amount': broken(
+      (j) => row(j, 'claimPayments', 0)['amount'] = 301,
+    ),
+    'claim of zero': broken((j) => row(j, 'claims', 0)['amount'] = 0),
+    'claim payment of zero': broken(
+      (j) => row(j, 'claimPayments', 0)['amount'] = 0,
+    ),
+    'claim without a name': broken(
+      (j) => row(j, 'claims', 0)['person'] = '  ',
+    ),
     'unknown debt': broken((j) => row(j, 'transactions', 0)['debtId'] = 99),
     'payment of an unknown debt': broken(
       (j) => row(j, 'investmentPayments', 0)['debtId'] = 99,

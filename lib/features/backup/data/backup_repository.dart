@@ -20,6 +20,8 @@ class BackupRepository {
         sales: await _db.select(_db.investmentSales).get(),
         debts: await _db.select(_db.debts).get(),
         investmentPayments: await _db.select(_db.investmentPayments).get(),
+        claims: await _db.select(_db.claims).get(),
+        claimPayments: await _db.select(_db.claimPayments).get(),
       ),
     );
   }
@@ -28,6 +30,8 @@ class BackupRepository {
   /// deleted first and parents inserted first, because foreign keys are on.
   Future<void> replaceAll(BackupData data) {
     return _db.transaction(() async {
+      await _db.delete(_db.claimPayments).go();
+      await _db.delete(_db.claims).go();
       await _db.delete(_db.transactionEntries).go();
       await _db.delete(_db.investmentPayments).go();
       await _db.delete(_db.debts).go();
@@ -50,6 +54,8 @@ class BackupRepository {
         batch.insertAll(_db.budgets, data.budgets);
         batch.insertAll(_db.goals, data.goals);
         batch.insertAll(_db.investmentSales, data.sales);
+        batch.insertAll(_db.claims, data.claims);
+        batch.insertAll(_db.claimPayments, data.claimPayments);
       });
       // Files from before investments recorded gold as an expense.
       if (data.version < 3) await moveGoldToInvestments(_db);
