@@ -18,6 +18,8 @@ class BackupRepository {
         goals: await _db.select(_db.goals).get(),
         investments: await _db.select(_db.investments).get(),
         sales: await _db.select(_db.investmentSales).get(),
+        debts: await _db.select(_db.debts).get(),
+        investmentPayments: await _db.select(_db.investmentPayments).get(),
       ),
     );
   }
@@ -27,6 +29,8 @@ class BackupRepository {
   Future<void> replaceAll(BackupData data) {
     return _db.transaction(() async {
       await _db.delete(_db.transactionEntries).go();
+      await _db.delete(_db.investmentPayments).go();
+      await _db.delete(_db.debts).go();
       await _db.delete(_db.recurringTransactions).go();
       await _db.delete(_db.budgets).go();
       await _db.delete(_db.goals).go();
@@ -39,10 +43,12 @@ class BackupRepository {
         batch.insertAll(_db.accounts, data.accounts);
         batch.insertAll(_db.categories, data.categories);
         batch.insertAll(_db.recurringTransactions, data.recurring);
+        batch.insertAll(_db.investments, data.investments);
+        batch.insertAll(_db.debts, data.debts);
+        batch.insertAll(_db.investmentPayments, data.investmentPayments);
         batch.insertAll(_db.transactionEntries, data.transactions);
         batch.insertAll(_db.budgets, data.budgets);
         batch.insertAll(_db.goals, data.goals);
-        batch.insertAll(_db.investments, data.investments);
         batch.insertAll(_db.investmentSales, data.sales);
       });
       // Files from before investments recorded gold as an expense.

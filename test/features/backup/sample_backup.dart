@@ -24,6 +24,8 @@ BackupData sampleBackup() => BackupData(
       categoryId: 40,
       note: 'ناهار',
       type: TransactionType.expense,
+      debtId: 11,
+      beforeSchedule: true,
     ),
     TransactionEntry(
       id: 8,
@@ -80,6 +82,34 @@ BackupData sampleBackup() => BackupData(
       name: '',
       quantity: 2,
       note: 'سفر',
+    ),
+  ],
+  debts: [
+    Debt(
+      id: 11,
+      kind: DebtKind.loan,
+      name: 'وام بانک',
+      total: 1000,
+      date: DateTime(2026, 10, 1),
+      paidBefore: 100,
+      monthly: 50,
+      firstDue: DateTime(2026, 11, 1),
+    ),
+    const Debt(
+      id: 12,
+      kind: DebtKind.investment,
+      name: '',
+      paidBefore: 1000,
+      investmentId: 4,
+    ),
+  ],
+  investmentPayments: [
+    InvestmentPayment(
+      id: 9,
+      debtId: 12,
+      amount: 1500,
+      date: DateTime(2026, 12, 1),
+      note: 'سکه',
     ),
   ],
   budgets: const [Budget(categoryId: 40, monthlyLimit: 500, isFixed: true)],

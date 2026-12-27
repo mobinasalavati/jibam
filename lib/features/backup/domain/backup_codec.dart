@@ -1,10 +1,11 @@
 import 'dart:convert';
 
 import '../../../core/database/database.dart';
+import '../../debts/domain/debt_math.dart';
 
-/// Version 2 added budgets and goals, version 3 investments and their sales.
-/// Older files are still read.
-const backupVersion = 3;
+/// Version 2 added budgets and goals, version 3 investments and their sales,
+/// version 4 debts and their payments. Older files are still read.
+const backupVersion = 4;
 
 class BackupData {
   const BackupData({
@@ -16,6 +17,8 @@ class BackupData {
     this.goals = const [],
     this.investments = const [],
     this.sales = const [],
+    this.debts = const [],
+    this.investmentPayments = const [],
     this.version = backupVersion,
   });
 
@@ -27,6 +30,8 @@ class BackupData {
   final List<Goal> goals;
   final List<Investment> investments;
   final List<InvestmentSale> sales;
+  final List<Debt> debts;
+  final List<InvestmentPayment> investmentPayments;
 
   /// The version of the file this was read from.
   final int version;
@@ -77,6 +82,8 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'note': t.note,
           'type': t.type.index,
           'toAccountId': t.toAccountId,
+          'debtId': t.debtId,
+          'beforeSchedule': t.beforeSchedule,
         },
     ],
     'recurring': [
@@ -139,6 +146,31 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'note': s.note,
         },
     ],
+    'debts': [
+      for (final d in data.debts)
+        {
+          'id': d.id,
+          'kind': d.kind.index,
+          'name': d.name,
+          'total': d.total,
+          'date': d.date == null ? null : _seconds(d.date!),
+          'paidBefore': d.paidBefore,
+          'monthly': d.monthly,
+          'firstDue': d.firstDue == null ? null : _seconds(d.firstDue!),
+          'investmentId': d.investmentId,
+        },
+    ],
+    'investmentPayments': [
+      for (final p in data.investmentPayments)
+        {
+          'id': p.id,
+          'debtId': p.debtId,
+          'amount': p.amount,
+          'date': _seconds(p.date),
+          'note': p.note,
+          'beforeSchedule': p.beforeSchedule,
+        },
+    ],
   });
 }
 
@@ -156,7 +188,7 @@ BackupData decodeBackup(String source) {
     throw const BackupFormatException('not a backup file');
   }
   final version = json['version'];
-  if (version != 1 && version != 2 && version != backupVersion) {
+  if (version is! int || version < 1 || version > backupVersion) {
     throw const BackupFormatException('unknown backup version');
   }
 
@@ -206,6 +238,8 @@ BackupData decodeBackup(String source) {
       note: _read<String>(row, 'note'),
       type: _enum(TransactionType.values, row, 'type'),
       toAccountId: _read<int?>(row, 'toAccountId'),
+      debtId: version >= 4 ? _read<int?>(row, 'debtId') : null,
+      beforeSchedule: version >= 4 ? _read<bool?>(row, 'beforeSchedule') : null,
     );
     checkReferences(entry.accountId, entry.categoryId, entry.amount);
     final destination = entry.toAccountId;
@@ -279,12 +313,12 @@ BackupData decodeBackup(String source) {
   _uniqueIds(goals.map((g) => g.id));
 
   final investments = <Investment>[
-    if (version == backupVersion)
+    if (version >= 3)
       for (final row in _rows(json, 'investments'))
         _investment(row),
   ];
   final sales = <InvestmentSale>[
-    if (version == backupVersion)
+    if (version >= 3)
       for (final row in _rows(json, 'sales'))
         _sale(row),
   ];
@@ -293,6 +327,24 @@ BackupData decodeBackup(String source) {
 
   _uniqueIds(transactions.map((t) => t.id));
   _uniqueIds(recurring.map((r) => r.id));
+
+  final debts = <Debt>[
+    if (version >= 4)
+      for (final row in _rows(json, 'debts')) _debt(row),
+  ];
+  final payments = <InvestmentPayment>[
+    if (version >= 4)
+      for (final row in _rows(json, 'investmentPayments'))
+        InvestmentPayment(
+          id: _read<int>(row, 'id'),
+          debtId: _read<int>(row, 'debtId'),
+          amount: _money(row),
+          date: _date(row, 'date'),
+          note: _read<String>(row, 'note'),
+          beforeSchedule: _read<bool?>(row, 'beforeSchedule'),
+        ),
+  ];
+  _checkDebtRows(debts, payments, investments, transactions);
 
   return BackupData(
     accounts: accounts,
@@ -303,7 +355,9 @@ BackupData decodeBackup(String source) {
     goals: goals,
     investments: investments,
     sales: sales,
-    version: version as int,
+    debts: debts,
+    investmentPayments: payments,
+    version: version,
   );
 }
 
@@ -335,6 +389,71 @@ InvestmentSale _sale(Map<String, dynamic> row) {
     quantity: _quantity(row, kind),
     note: _read<String>(row, 'note'),
   );
+}
+
+Debt _debt(Map<String, dynamic> row) {
+  final kind = _enum(DebtKind.values, row, 'kind');
+  final total = _read<int?>(row, 'total');
+  final date = row['date'] == null ? null : _date(row, 'date');
+  final paidBefore = _read<int>(row, 'paidBefore');
+  final monthly = _read<int?>(row, 'monthly');
+  final firstDue = row['firstDue'] == null ? null : _date(row, 'firstDue');
+  final investmentId = _read<int?>(row, 'investmentId');
+  final ofInvestment = kind == DebtKind.investment;
+  if (ofInvestment != (investmentId != null) ||
+      (!ofInvestment && (total == null || total <= 0 || date == null))) {
+    throw const BackupFormatException('incomplete debt');
+  }
+  if (paidBefore < 0 ||
+      (monthly != null && monthly <= 0) ||
+      (monthly == null) != (firstDue == null)) {
+    throw const BackupFormatException('bad debt amounts');
+  }
+  return Debt(
+    id: _read<int>(row, 'id'),
+    kind: kind,
+    name: _read<String>(row, 'name'),
+    total: total,
+    date: date,
+    paidBefore: paidBefore,
+    monthly: monthly,
+    firstDue: firstDue,
+    investmentId: investmentId,
+  );
+}
+
+/// Every link has its other end, and nothing is paid more than is owed.
+void _checkDebtRows(
+  List<Debt> debts,
+  List<InvestmentPayment> payments,
+  List<Investment> investments,
+  List<TransactionEntry> transactions,
+) {
+  final debtIds = _uniqueIds(debts.map((d) => d.id));
+  _uniqueIds(payments.map((p) => p.id));
+  if (transactions.any(
+        (t) => t.debtId != null && !debtIds.contains(t.debtId),
+      ) ||
+      payments.any((p) => !debtIds.contains(p.debtId))) {
+    throw const BackupFormatException('unknown debt');
+  }
+  final investmentIds = {for (final i in investments) i.id};
+  final owing = <int>{};
+  for (final id in debts.map((d) => d.investmentId).nonNulls) {
+    if (!investmentIds.contains(id) || !owing.add(id)) {
+      throw const BackupFormatException('bad investment of a debt');
+    }
+  }
+  final states = debtStates(
+    debts: debts,
+    investments: investments,
+    transactions: transactions,
+    payments: payments,
+    now: DateTime(2000),
+  );
+  if (states.any((s) => s.remaining < 0)) {
+    throw const BackupFormatException('paid more than owed');
+  }
 }
 
 int _money(Map<String, dynamic> row) {

@@ -35,7 +35,7 @@ void main() {
   test('round trip keeps investments and sales', () {
     final decoded = decodeBackup(encodedSample());
 
-    expect(decoded.version, 3);
+    expect(decoded.version, 4);
     expect(decoded.investments, sampleBackup().investments);
     expect(decoded.sales, sampleBackup().sales);
   });
@@ -56,6 +56,37 @@ void main() {
       expect(decoded.sales, isEmpty);
     });
   }
+
+  test('version 4 round-trips debts, payments and links', () {
+    final decoded = decodeBackup(encodedSample());
+
+    expect(decoded.debts, sampleBackup().debts);
+    expect(decoded.investmentPayments, sampleBackup().investmentPayments);
+    expect(decoded.transactions, sampleBackup().transactions);
+  });
+
+  // The file the app has been writing until now.
+  test('a version 3 file keeps its investments and sales', () {
+    final decoded = decodeBackup(
+      '{"version": 3, "createdAt": 0, '
+      '"accounts": [{"id": 1, "name": "نقد", "type": 0, "openingBalance": 0}], '
+      '"categories": [], '
+      '"transactions": [{"id": 1, "amount": 5, "date": 0, "accountId": 1, '
+      '"categoryId": null, "note": "", "type": 1, "toAccountId": null}], '
+      '"recurring": [], "budgets": [], "goals": [], '
+      '"investments": [{"id": 1, "amount": 900, "date": 0, "kind": 2, '
+      '"coinType": 2, "coinSoot": null, "name": "", "quantity": 1, "note": ""}], '
+      '"sales": [{"id": 1, "amount": 100, "date": 0, "kind": 2, '
+      '"coinType": 2, "coinSoot": null, "name": "", "quantity": 1, "note": ""}]}',
+    );
+
+    expect(decoded.version, 3);
+    expect(decoded.investments.single.amount, 900);
+    expect(decoded.sales.single.amount, 100);
+    expect(decoded.transactions.single.debtId, isNull);
+    expect(decoded.debts, isEmpty);
+    expect(decoded.investmentPayments, isEmpty);
+  });
 
   test('a whole quantity written without a point is read', () {
     final decoded = decodeBackup(
@@ -102,7 +133,7 @@ void main() {
   final invalid = <String, String>{
     'truncated text': '{',
     'not an object': '[]',
-    'unknown version': broken((j) => j['version'] = 4),
+    'unknown version': broken((j) => j['version'] = 5),
     'zero quantity': broken((j) => row(j, 'sales', 0)['quantity'] = 0),
     'negative quantity': broken(
       (j) => row(j, 'investments', 0)['quantity'] = -1,
@@ -164,6 +195,51 @@ void main() {
     ),
     'duplicate id': broken((j) => row(j, 'accounts', 1)['id'] = 1),
   };
+
+  invalid.addAll({
+    'unknown debt': broken((j) => row(j, 'transactions', 0)['debtId'] = 99),
+    'payment of an unknown debt': broken(
+      (j) => row(j, 'investmentPayments', 0)['debtId'] = 99,
+    ),
+    'debt on an unknown investment': broken(
+      (j) => row(j, 'debts', 1)['investmentId'] = 99,
+    ),
+    'two debts on one investment': broken(
+      (j) => (j['debts'] as List).add({...row(j, 'debts', 1), 'id': 13}),
+    ),
+    'a loan paid more than owed': broken(
+      (j) => row(j, 'debts', 0)['total'] = 149,
+    ),
+    'a coin paid more than its price': broken(
+      (j) => row(j, 'investmentPayments', 0)['amount'] = 4001,
+    ),
+    'zero installment': broken((j) => row(j, 'debts', 0)['monthly'] = 0),
+    'installment without a date': broken(
+      (j) => row(j, 'debts', 0)['firstDue'] = null,
+    ),
+    'date without an installment': broken(
+      (j) => row(j, 'debts', 0)['monthly'] = null,
+    ),
+    'loan without a total': broken(
+      (j) => row(j, 'debts', 0)['total'] = null,
+    ),
+    'loan without a date': broken((j) => row(j, 'debts', 0)['date'] = null),
+    'investment debt without an investment': broken(
+      (j) => row(j, 'debts', 1)['investmentId'] = null,
+    ),
+    'negative paid before': broken(
+      (j) => row(j, 'debts', 0)['paidBefore'] = -1,
+    ),
+    'zero payment': broken(
+      (j) => row(j, 'investmentPayments', 0)['amount'] = 0,
+    ),
+    'duplicate debt id': broken((j) => row(j, 'debts', 1)['id'] = 11),
+    'duplicate payment id': broken(
+      (j) => (j['investmentPayments'] as List).add(
+        row(j, 'investmentPayments', 0),
+      ),
+    ),
+  });
 
   invalid.forEach((name, source) {
     test('rejects $name', () {

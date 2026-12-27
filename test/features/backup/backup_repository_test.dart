@@ -107,6 +107,40 @@ void main() {
     expect(data.goals, sampleBackup().goals);
   });
 
+  test('a full round trip keeps debts and payments', () async {
+    await repository.replaceAll(sampleBackup());
+    await repository.replaceAll(sampleBackup());
+
+    final data = decodeBackup(
+      encodeBackup(await repository.read(), createdAt: DateTime(2026)),
+    );
+
+    expect(data.debts, sampleBackup().debts);
+    expect(data.investmentPayments, sampleBackup().investmentPayments);
+    expect(data.transactions, sampleBackup().transactions);
+  });
+
+  test('restoring a version 3 file empties debts', () async {
+    await repository.replaceAll(sampleBackup());
+    final sample = sampleBackup();
+    await repository.replaceAll(
+      BackupData(
+        accounts: sample.accounts,
+        categories: sample.categories,
+        transactions: const [],
+        recurring: sample.recurring,
+        investments: sample.investments,
+        sales: sample.sales,
+        version: 3,
+      ),
+    );
+
+    final data = await repository.read();
+    expect(data.debts, isEmpty);
+    expect(data.investmentPayments, isEmpty);
+    expect(data.investments, sample.investments);
+  });
+
   test('a version 1 restore leaves budgets and goals empty', () async {
     await repository.replaceAll(sampleBackup());
     final sample = sampleBackup();
@@ -114,7 +148,8 @@ void main() {
       BackupData(
         accounts: sample.accounts,
         categories: sample.categories,
-        transactions: sample.transactions,
+        // A file that old has no debts to link to.
+        transactions: [sample.transactions[1]],
         recurring: sample.recurring,
         version: 1,
       ),
