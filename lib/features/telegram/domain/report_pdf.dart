@@ -12,6 +12,8 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../backup/domain/backup_codec.dart';
 import '../../budget/domain/budget_status.dart';
+import '../../investments/domain/holdings.dart';
+import '../../investments/domain/investment_labels.dart';
 import '../../reports/domain/period_report.dart';
 import '../../reports/domain/report_period.dart';
 
@@ -144,6 +146,63 @@ class ReportDocument {
         t,
   ]..sort((a, b) => a.date.compareTo(b.date));
 
+  /// The period's purchases and sales, oldest first.
+  late final List<ReportEntry> investmentEntries = <ReportEntry>[
+    for (final p in data.investments)
+      if (report.period.contains(p.date)) PurchaseReportEntry(p),
+    for (final s in data.sales)
+      if (report.period.contains(s.date)) SaleReportEntry(s),
+  ]..sort((a, b) => a.date.compareTo(b.date));
+
+  /// What was bought in the period, one row per item. [amount] counts the
+  /// purchases without a quantity too, [quantity] cannot.
+  late final List<
+    ({
+      ItemKey item,
+      String label,
+      double quantity,
+      int amount,
+      int unquantified,
+    })
+  >
+  bought = () {
+    final rows =
+        <
+          ItemKey,
+          ({
+            ItemKey item,
+            String label,
+            double quantity,
+            int amount,
+            int unquantified,
+          })
+        >{};
+    for (final entry in investmentEntries.whereType<PurchaseReportEntry>()) {
+      final p = entry.purchase;
+      final key = itemKey(p.kind, p.coinType, p.coinSoot, p.name);
+      final row = rows[key];
+      rows[key] = (
+        item: key,
+        label: row?.label ?? itemLabel(p.kind, p.coinType, p.coinSoot, p.name),
+        quantity: (row?.quantity ?? 0) + (p.quantity ?? 0),
+        amount: (row?.amount ?? 0) + p.amount,
+        unquantified: (row?.unquantified ?? 0) + (p.quantity == null ? 1 : 0),
+      );
+    }
+    return rows.values.toList()
+      ..sort((a, b) => a.item.kind.index - b.item.kind.index);
+  }();
+
+  late final int boughtTotal = bought.fold(0, (sum, b) => sum + b.amount);
+
+  late final int expenseWithInvestments = report.expense + boughtTotal;
+
+  late final int investedAtEnd = portfolioAsOf(
+    data.investments,
+    data.sales,
+    before: report.period.endExclusive,
+  ).totalCost;
+
   /// Limits are monthly, so they are told for a month only.
   late final List<BudgetStatus> limits = report.period.kind != PeriodKind.month
       ? const []
@@ -183,6 +242,9 @@ List<ui.Picture> drawReport(ReportDocument document) {
 
   line('درآمد', formatToman(report.income));
   line('هزینه', formatToman(report.expense));
+  if (document.boughtTotal > 0) {
+    line('هزینه با سرمایه', formatToman(document.expenseWithInvestments));
+  }
   line('میانگین هزینه‌ی روزانه', formatToman(report.dailyAverage));
   final change = changePercent(report.expense, report.previousTotal);
   line(
@@ -284,6 +346,8 @@ List<ui.Picture> drawReport(ReportDocument document) {
     }
   }
 
+  _investments(pages, document, heading, line);
+
   if (document.entries.isNotEmpty) {
     void columns() {
       pages.text('تاریخ', right: right, color: _muted, size: 20);
@@ -314,6 +378,89 @@ List<ui.Picture> drawReport(ReportDocument document) {
   }
   pages.finish();
   return pages.pictures;
+}
+
+/// What was bought and sold in the period and what it all came to.
+void _investments(
+  _Pages pages,
+  ReportDocument document,
+  void Function(String, {double room}) heading,
+  void Function(String, String, {Color color}) line,
+) {
+  final rows = document.investmentEntries;
+  if (rows.isEmpty && document.investedAtEnd == 0) return;
+  const right = _width - _margin;
+  heading('سرمایه', room: 220);
+
+  if (document.bought.isNotEmpty) {
+    line('خرید این دوره', '');
+    for (final row in document.bought) {
+      line(
+        [
+          row.label,
+          if (row.quantity > 0) quantityText(row.item.kind, row.quantity),
+          if (row.unquantified > 0) '${row.unquantified} خرید بی‌مقدار',
+        ].join(' · '),
+        formatToman(row.amount),
+      );
+    }
+    line('جمع خرید', formatToman(document.boughtTotal));
+    pages.rule();
+    pages.y += 12;
+  }
+
+  for (final entry in rows) {
+    final (
+      String word,
+      InvestmentKind kind,
+      String label,
+      double? quantity,
+      String note,
+    ) = switch (entry) {
+      PurchaseReportEntry(purchase: final p) => (
+        'خرید',
+        p.kind,
+        itemLabel(p.kind, p.coinType, p.coinSoot, p.name),
+        p.quantity,
+        p.note,
+      ),
+      SaleReportEntry(sale: final s) => (
+        'فروش',
+        s.kind,
+        itemLabel(s.kind, s.coinType, s.coinSoot, s.name),
+        s.quantity,
+        s.note,
+      ),
+      TransactionReportEntry() => throw StateError('not an investment'),
+    };
+    pages.ensure(note.isEmpty ? 40 : 70);
+    pages.text(formatJalaliDate(entry.date), right: right, size: 20);
+    pages.text(
+      [
+        '$word $label',
+        if (quantity != null) quantityText(kind, quantity),
+      ].join(' · '),
+      right: right - 170,
+      size: 20,
+      maxWidth: 480,
+    );
+    pages.text(formatToman(entry.amount), right: 280, size: 20);
+    pages.y += 34;
+    if (note.isNotEmpty) {
+      pages.text(
+        note,
+        right: right - 170,
+        size: 18,
+        color: _muted,
+        maxWidth: 690,
+      );
+      pages.y += 30;
+    }
+    pages.y += 6;
+  }
+
+  pages.y += 10;
+  line('جمع سرمایه تا پایان دوره', formatToman(document.investedAtEnd));
 }
 
 /// Horizontal bars, one per name, the longest filling the room there is.

@@ -50,8 +50,11 @@ void main() {
   final now = DateTime(2027, 3, 1);
   final dey = ReportPeriod.of(PeriodKind.month, DateTime(2026, 12, 23));
 
-  ReportDocument document(ReportPeriod period, BackupData from, {DateTime? at}) =>
-      ReportDocument(period: period, data: from, now: at ?? now);
+  ReportDocument document(
+    ReportPeriod period,
+    BackupData from, {
+    DateTime? at,
+  }) => ReportDocument(period: period, data: from, now: at ?? now);
 
   test('holds the period, its totals and every entry', () {
     final report = document(dey, data);
@@ -87,5 +90,87 @@ void main() {
     final empty = ReportPeriod.of(PeriodKind.year, DateTime(2020));
 
     expect(drawReport(document(empty, data)), hasLength(1));
+  });
+
+  group('investments', () {
+    Investment purchase(
+      int id,
+      int amount,
+      DateTime date, {
+      CoinType type = CoinType.quarter,
+      int? soot,
+    }) => Investment(
+      id: id,
+      amount: amount,
+      date: date,
+      kind: InvestmentKind.coin,
+      coinType: type,
+      coinSoot: soot,
+      name: '',
+      quantity: 1,
+      note: '',
+    );
+    BackupData withInvestments(
+      List<Investment> investments, [
+      List<InvestmentSale> sales = const [],
+    ]) => BackupData(
+      accounts: data.accounts,
+      categories: data.categories,
+      transactions: data.transactions,
+      recurring: const [],
+      investments: investments,
+      sales: sales,
+    );
+    final sale = InvestmentSale(
+      id: 1,
+      amount: 150,
+      date: DateTime(2027, 1, 6),
+      kind: InvestmentKind.coin,
+      coinType: CoinType.quarter,
+      name: '',
+      quantity: 1,
+      note: 'سفر',
+    );
+
+    test('what was bought is summed up by item', () {
+      final report = document(
+        dey,
+        withInvestments([
+          purchase(1, 100, DateTime(2026, 12, 23)),
+          purchase(2, 200, DateTime(2026, 12, 24)),
+          purchase(
+            3,
+            50,
+            DateTime(2026, 12, 24),
+            type: CoinType.parsian,
+            soot: 200,
+          ),
+        ]),
+      );
+
+      expect(
+        [for (final b in report.bought) (b.label, b.quantity, b.amount)],
+        [('ربع سکه', 2.0, 300), ('سکه پارسیان 200 سوتی', 1.0, 50)],
+      );
+      expect(report.boughtTotal, 350);
+    });
+
+    test('are told apart from expenses, up to the end of the period', () async {
+      final from = withInvestments(
+        [
+          purchase(1, 400, DateTime(2026, 12, 23)),
+          purchase(2, 999, DateTime(2027, 2, 1)),
+        ],
+        [sale],
+      );
+      final report = document(dey, from);
+
+      expect(report.report.expense, 1500);
+      expect(report.expenseWithInvestments, 1900);
+      expect(report.investedAtEnd, 0);
+      expect([for (final e in report.investmentEntries) e.amount], [400, 150]);
+      final bytes = await buildReportPdf(period: dey, data: from, now: now);
+      expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
+    });
   });
 }
