@@ -163,13 +163,11 @@ class _Line extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          Expanded(
-            flex: 3,
-            child: Text(label, style: style, overflow: TextOverflow.ellipsis),
-          ),
+          // Wraps, so that a weight in the name is never cut off.
+          Expanded(flex: 4, child: Text(label, style: style)),
           if (quantity != null)
             Expanded(
-              flex: 3,
+              flex: 2,
               child: Text(
                 quantity!,
                 style: style,

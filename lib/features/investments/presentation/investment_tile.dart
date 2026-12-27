@@ -40,17 +40,21 @@ class InvestmentTile extends StatelessWidget {
     );
     final quantity = p == null ? s!.quantity : p.quantity;
     final note = p?.note ?? s!.note;
-    final what = [
-      label,
-      if (quantity != null) maskable(context, quantityText(kind, quantity)),
-    ].join(' · ');
+    final word = p != null ? 'خرید' : 'فروش';
+    final amountOf = quantity == null
+        ? null
+        : maskable(context, quantityText(kind, quantity));
     return TransactionTile(
       type: p != null ? TransactionType.expense : TransactionType.income,
       amount: p?.amount ?? s!.amount,
       iconKey: isNamed(kind) ? 'salary' : 'gold',
-      title: note.isNotEmpty ? note : '${p != null ? 'خرید' : 'فروش'} $label',
+      title: note.isNotEmpty ? note : '$word $label',
+      titleLines: 2,
+      // Without a note the title already says what it is.
       details: [
-        '${p != null ? 'خرید' : 'فروش'}: $what',
+        note.isNotEmpty
+            ? '$word: ${[label, ?amountOf].join(' · ')}'
+            : amountOf ?? '',
         dayLabel ?? formatJalaliDate(p?.date ?? s!.date),
       ],
       onTap: () => Navigator.of(context).push(

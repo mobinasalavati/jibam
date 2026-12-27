@@ -259,6 +259,7 @@ List<ui.Picture> drawReport(ReportDocument document) {
   if (report.categories.isEmpty) {
     pages.y += 30;
     pages.text('در این دوره هزینه‌ای ثبت نشده است.', right: right);
+    pages.y += 44;
   } else {
     heading('سهم هر دسته', room: 500);
     _donut(pages, report);

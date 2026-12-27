@@ -52,9 +52,25 @@ void main() {
     await pumpScreen(tester, const InvestmentsScreen(), investments: holdings);
 
     expect(find.text('338,000,000'), findsOneWidget);
-    expect(find.text('12.5 گرم'), findsOneWidget);
-    expect(find.text('3 عدد'), findsOneWidget);
+    expect(find.text('12.5 گرم'), findsWidgets);
+    expect(find.text('3 عدد'), findsWidgets);
     expect(find.textContaining('مقدارشان نوشته نشده'), findsOneWidget);
+  });
+
+  testWidgets('a row without a note does not say its kind twice', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const InvestmentsScreen(),
+      investments: [
+        buy(1, 500, 300, kind: InvestmentKind.currency, name: 'دلار'),
+      ],
+    );
+
+    expect(find.text('خرید دلار'), findsOneWidget);
+    expect(find.textContaining('خرید: '), findsNothing);
+    expect(find.text('300'), findsWidgets);
   });
 
   testWidgets('hidden amounts hide quantities too', (tester) async {

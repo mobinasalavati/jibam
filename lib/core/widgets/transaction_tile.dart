@@ -17,6 +17,7 @@ class TransactionTile extends StatelessWidget {
     required this.details,
     this.iconKey,
     this.onTap,
+    this.titleLines = 1,
   });
 
   final TransactionType type;
@@ -29,6 +30,7 @@ class TransactionTile extends StatelessWidget {
   /// The category's icon key; ignored for transfers.
   final String? iconKey;
   final VoidCallback? onTap;
+  final int titleLines;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +56,7 @@ class TransactionTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
+                    maxLines: titleLines,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 13,
