@@ -5,6 +5,7 @@ import 'package:financial_management/core/time/now_provider.dart';
 import 'package:financial_management/features/accounts/presentation/providers/accounts_provider.dart';
 import 'package:financial_management/features/budget/presentation/providers/budget_provider.dart';
 import 'package:financial_management/features/categories/presentation/providers/categories_provider.dart';
+import 'package:financial_management/features/debts/presentation/providers/debts_provider.dart';
 import 'package:financial_management/features/investments/presentation/providers/investments_provider.dart';
 import 'package:financial_management/features/recurring/presentation/providers/recurring_provider.dart';
 import 'package:financial_management/features/security/presentation/providers/security_provider.dart';
@@ -79,6 +80,8 @@ Future<void> pumpScreen(
   List<RecurringTransaction> recurring = const [],
   List<Investment> investments = const [],
   List<InvestmentSale> sales = const [],
+  List<Debt> debts = const [],
+  List<InvestmentPayment> investmentPayments = const [],
   DateTime? now,
   AppDatabase? db,
 }) async {
@@ -110,6 +113,10 @@ Future<void> pumpScreen(
         recurringTransactionsProvider.overrideWith((ref) => Stream.value(recurring)),
         investmentsProvider.overrideWith((ref) => Stream.value(investments)),
         investmentSalesProvider.overrideWith((ref) => Stream.value(sales)),
+        debtsProvider.overrideWith((ref) => Stream.value(debts)),
+        investmentPaymentsProvider.overrideWith(
+          (ref) => Stream.value(investmentPayments),
+        ),
         budgetsProvider.overrideWith((ref) => Stream.value(budgets)),
         goalsProvider.overrideWith((ref) => Stream.value(goals)),
         if (now != null) nowProvider.overrideWith((ref) => now),

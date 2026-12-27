@@ -143,9 +143,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               categories: categories,
               dayLabel: formatJalaliDate(entry.date),
             ),
-            PurchaseReportEntry(:final purchase) => InvestmentTile.purchase(
-              purchase,
-            ),
+            PurchaseReportEntry(:final purchase, :final counted) =>
+              InvestmentTile.purchase(purchase, counted: counted),
+            InstallmentReportEntry(:final payment, :final purchase) =>
+              InvestmentTile.installment(payment, purchase),
             SaleReportEntry(:final sale) => InvestmentTile.sale(sale),
           },
       ],

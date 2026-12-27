@@ -14,15 +14,37 @@ class InvestmentTile extends StatelessWidget {
     Investment this.purchase, {
     super.key,
     this.dayLabel,
-  }) : sale = null;
+    this.counted,
+  }) : sale = null,
+       payment = null,
+       onPayment = null;
   const InvestmentTile.sale(
     InvestmentSale this.sale, {
     super.key,
     this.dayLabel,
-  }) : purchase = null;
+  }) : purchase = null,
+       counted = null,
+       payment = null,
+       onPayment = null;
+
+  /// A later payment for an investment bought in installments.
+  const InvestmentTile.installment(
+    InvestmentPayment this.payment,
+    Investment this.purchase, {
+    super.key,
+    this.dayLabel,
+    this.onPayment,
+  }) : sale = null,
+       counted = null;
 
   final Investment? purchase;
   final InvestmentSale? sale;
+
+  final InvestmentPayment? payment;
+  final VoidCallback? onPayment;
+
+  /// Shown instead of the price, when only that much of it was paid.
+  final int? counted;
 
   /// Shown instead of the Jalali date.
   final String? dayLabel;
@@ -38,6 +60,21 @@ class InvestmentTile extends StatelessWidget {
       p?.coinSoot ?? s?.coinSoot,
       p?.name ?? s!.name,
     );
+    final paid = payment;
+    if (paid != null) {
+      return TransactionTile(
+        type: TransactionType.expense,
+        amount: paid.amount,
+        iconKey: isNamed(kind) ? 'salary' : 'gold',
+        title: 'قسط $label',
+        titleLines: 2,
+        details: [
+          paid.note == label ? '' : paid.note,
+          dayLabel ?? formatJalaliDate(paid.date),
+        ],
+        onTap: onPayment,
+      );
+    }
     final quantity = p == null ? s!.quantity : p.quantity;
     final note = p?.note ?? s!.note;
     final word = p != null ? 'خرید' : 'فروش';
@@ -46,7 +83,7 @@ class InvestmentTile extends StatelessWidget {
         : maskable(context, quantityText(kind, quantity));
     return TransactionTile(
       type: p != null ? TransactionType.expense : TransactionType.income,
-      amount: p?.amount ?? s!.amount,
+      amount: counted ?? p?.amount ?? s!.amount,
       iconKey: isNamed(kind) ? 'salary' : 'gold',
       title: note.isNotEmpty ? note : '$word $label',
       titleLines: 2,

@@ -108,6 +108,53 @@ void main() {
     });
   }
 
+  testWidgets('a partly paid coin counts what was paid, not its price', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const ReportsScreen(),
+      size: const Size(360, 1800),
+      investments: [
+        Investment(
+          id: 1,
+          amount: 60000000,
+          date: DateTime.now(),
+          kind: InvestmentKind.coin,
+          coinType: CoinType.half,
+          name: '',
+          quantity: 1,
+          note: '',
+        ),
+      ],
+      debts: const [
+        Debt(
+          id: 2,
+          kind: DebtKind.investment,
+          name: '',
+          paidBefore: 10000000,
+          investmentId: 1,
+        ),
+      ],
+      investmentPayments: [
+        InvestmentPayment(
+          id: 1,
+          debtId: 2,
+          amount: 5000000,
+          date: DateTime.now(),
+          note: 'نیم سکه',
+        ),
+      ],
+    );
+    await tester.tap(find.text('با سرمایه'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('-10,000,000'), findsWidgets);
+    expect(find.text('-5,000,000'), findsWidgets);
+    expect(find.textContaining('60,000,000'), findsNothing);
+    expect(find.text('قسط نیم سکه'), findsWidgets);
+  });
+
   testWidgets('the home button hides the amounts', (tester) async {
     await pumpScreen(tester, const HomeScreen());
     expect(find.text('250,000'), findsWidgets);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/time/now_provider.dart';
 import '../../../categories/presentation/providers/categories_provider.dart';
+import '../../../debts/presentation/providers/debts_provider.dart';
 import '../../../investments/presentation/providers/investments_provider.dart';
 import '../../../transactions/presentation/providers/transactions_provider.dart';
 import '../../domain/period_report.dart';
@@ -29,6 +30,8 @@ final periodReportProvider = Provider<AsyncValue<PeriodReport>>((ref) {
   final withInvestments = ref.watch(reportWithInvestmentsProvider);
   final investments = ref.watch(investmentsProvider).value ?? const [];
   final sales = ref.watch(investmentSalesProvider).value ?? const [];
+  final debts = ref.watch(debtsProvider).value ?? const [];
+  final payments = ref.watch(investmentPaymentsProvider).value ?? const [];
   final now = ref.watch(nowProvider);
 
   if (categoriesAsync.hasError) {
@@ -49,6 +52,8 @@ final periodReportProvider = Provider<AsyncValue<PeriodReport>>((ref) {
       type: type,
       investments: investments,
       sales: sales,
+      debts: debts,
+      investmentPayments: payments,
       withInvestments: withInvestments,
     ),
   );

@@ -81,6 +81,63 @@ void main() {
     expect(report.hasInvestments, isFalse);
   });
 
+  group('an installment coin', () {
+    final coin = Investment(
+      id: 1,
+      amount: 60,
+      date: DateTime(2026, 11, 22), // 1 Azar
+      kind: InvestmentKind.coin,
+      name: '',
+      note: '',
+    );
+    InvestmentPayment payment(int id, DateTime date) =>
+        InvestmentPayment(id: id, debtId: 2, amount: 15, date: date, note: '');
+    PeriodReport report(
+      DateTime day, {
+      int paidBefore = 0,
+      bool withInvestments = true,
+      List<InvestmentPayment>? payments,
+    }) => buildPeriodReport(
+      period: ReportPeriod.of(PeriodKind.month, day),
+      now: today,
+      categories: _categories,
+      transactions: const [],
+      investments: [coin],
+      debts: [
+        Debt(
+          id: 2,
+          kind: DebtKind.investment,
+          name: '',
+          paidBefore: paidBefore,
+          investmentId: 1,
+        ),
+      ],
+      investmentPayments:
+          payments ?? [payment(1, DateTime(2026, 11, 25)), payment(2, today)],
+      withInvestments: withInvestments,
+    );
+    final azar = DateTime(2026, 11, 25);
+
+    test('counts each payment in its own month, never the price', () {
+      expect(report(azar).expense, 15);
+      expect(report(today).expense, 15);
+      expect(report(today).categories.single.key, InvestmentKind.coin);
+    });
+
+    test('counts what was paid before on the day it was bought', () {
+      expect(report(azar, paidBefore: 10).expense, 25);
+      expect(report(today, paidBefore: 10).expense, 15);
+    });
+
+    test('is not counted without investments', () {
+      expect(report(today, withInvestments: false).expense, 0);
+    });
+
+    test('a month with only a payment still has investments', () {
+      expect(report(today, withInvestments: false).hasInvestments, isTrue);
+    });
+  });
+
   group('investments', () {
     Investment purchase(int amount, DateTime date) => Investment(
       id: 1,

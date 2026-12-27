@@ -29,16 +29,65 @@ class TransactionReportEntry extends ReportEntry {
 
 /// Money put into an investment, counted like an expense.
 class PurchaseReportEntry extends ReportEntry {
-  PurchaseReportEntry(this.purchase);
+  PurchaseReportEntry(this.purchase, {this.counted});
   final Investment purchase;
+
+  /// What was paid when it was bought, if it was bought in installments.
+  final int? counted;
   @override
   DateTime get date => purchase.date;
   @override
-  int get amount => purchase.amount;
+  int get amount => counted ?? purchase.amount;
   @override
   TransactionType get type => TransactionType.expense;
   @override
   Object get shareKey => purchase.kind;
+}
+
+/// A later payment for an investment bought in installments, counted on its
+/// own date.
+class InstallmentReportEntry extends ReportEntry {
+  InstallmentReportEntry(this.payment, this.purchase, this.debt);
+  final InvestmentPayment payment;
+  final Investment purchase;
+  final Debt debt;
+  @override
+  DateTime get date => payment.date;
+  @override
+  int get amount => payment.amount;
+  @override
+  TransactionType get type => TransactionType.expense;
+  @override
+  Object get shareKey => purchase.kind;
+}
+
+/// The money that went into and came out of investments, as it moved: an
+/// installment purchase counts what was paid, when it was paid.
+List<ReportEntry> investmentEntriesOf(
+  List<Investment> investments,
+  List<InvestmentSale> sales,
+  List<Debt> debts,
+  List<InvestmentPayment> payments,
+) {
+  final byInvestment = {
+    for (final d in debts)
+      if (d.investmentId != null) d.investmentId!: d,
+  };
+  final byId = {for (final d in debts) d.id: d};
+  final purchases = {for (final p in investments) p.id: p};
+  return [
+    for (final p in investments)
+      if (byInvestment[p.id] case final debt?) ...[
+        if (debt.paidBefore > 0)
+          PurchaseReportEntry(p, counted: debt.paidBefore),
+      ] else
+        PurchaseReportEntry(p),
+    for (final payment in payments)
+      if (byId[payment.debtId] case final debt?)
+        if (purchases[debt.investmentId] case final purchase?)
+          InstallmentReportEntry(payment, purchase, debt),
+    for (final s in sales) SaleReportEntry(s),
+  ];
 }
 
 /// Money a sale brought back, counted like income.
@@ -132,6 +181,8 @@ PeriodReport buildPeriodReport({
   TransactionType type = TransactionType.expense,
   List<Investment> investments = const [],
   List<InvestmentSale> sales = const [],
+  List<Debt> debts = const [],
+  List<InvestmentPayment> investmentPayments = const [],
   bool withInvestments = false,
 }) {
   final running = period.contains(now);
@@ -140,10 +191,8 @@ PeriodReport buildPeriodReport({
   final all = <ReportEntry>[
     for (final t in transactions)
       if (t.type != TransactionType.transfer) TransactionReportEntry(t),
-    if (withInvestments) ...[
-      for (final p in investments) PurchaseReportEntry(p),
-      for (final s in sales) SaleReportEntry(s),
-    ],
+    if (withInvestments)
+      ...investmentEntriesOf(investments, sales, debts, investmentPayments),
   ];
   final inPeriod = [
     for (final e in all)
@@ -215,7 +264,8 @@ PeriodReport buildPeriodReport({
     ]..sort((a, b) => b.amount.compareTo(a.amount))).take(5).toList(),
     hasInvestments:
         investments.any((p) => period.contains(p.date)) ||
-        sales.any((s) => period.contains(s.date)),
+        sales.any((s) => period.contains(s.date)) ||
+        investmentPayments.any((p) => period.contains(p.date)),
   );
 }
 

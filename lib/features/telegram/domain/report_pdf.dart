@@ -432,6 +432,13 @@ void _investments(
         s.quantity,
         s.note,
       ),
+      InstallmentReportEntry(purchase: final p, payment: final paid) => (
+        'قسط',
+        p.kind,
+        itemLabel(p.kind, p.coinType, p.coinSoot, p.name),
+        null,
+        paid.note,
+      ),
       TransactionReportEntry() => throw StateError('not an investment'),
     };
     pages.ensure(note.isEmpty ? 40 : 70);
