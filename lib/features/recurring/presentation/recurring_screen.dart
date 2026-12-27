@@ -51,10 +51,13 @@ class RecurringScreen extends ConsumerWidget {
                       type: item.type,
                       amount: item.amount,
                       iconKey: categories[item.categoryId]?.icon,
-                      title: categories[item.categoryId]?.name ?? 'بدون دسته',
+                      title: item.note.isNotEmpty
+                          ? item.note
+                          : categories[item.categoryId]?.name ?? 'بدون دسته',
                       details: [
                         '${recurrenceFrequencyLabels[item.frequency]}',
-                        item.note,
+                        if (item.note.isNotEmpty)
+                          categories[item.categoryId]?.name ?? 'بدون دسته',
                       ],
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(

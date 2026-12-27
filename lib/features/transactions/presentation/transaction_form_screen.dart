@@ -210,6 +210,17 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             return null;
           },
         ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _noteController,
+          decoration: InputDecoration(
+            labelText: switch (_type) {
+              TransactionType.expense => 'چه خریدی؟ (اختیاری)',
+              TransactionType.income => 'بابت چه؟ (اختیاری)',
+              TransactionType.transfer => 'یادداشت (اختیاری)',
+            },
+          ),
+        ),
         if (_type != TransactionType.transfer) ...[
           const SizedBox(height: 16),
           labeledDropdownField<Category>(
@@ -225,11 +236,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         ],
         const SizedBox(height: 16),
         DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _noteController,
-          decoration: const InputDecoration(labelText: 'یادداشت (اختیاری)'),
-        ),
       ],
     );
   }

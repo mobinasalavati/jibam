@@ -23,12 +23,15 @@ class EntryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isTransfer = entry.type == TransactionType.transfer;
     final category = categories[entry.categoryId];
+    final name = isTransfer ? 'انتقال' : category?.name ?? 'بدون دسته';
+    final hasNote = entry.note.isNotEmpty;
     return TransactionTile(
       type: entry.type,
       amount: entry.amount,
       iconKey: category?.icon,
-      title: isTransfer ? 'انتقال' : category?.name ?? 'بدون دسته',
-      details: [?dayLabel, entry.note],
+      // What was bought says more than its category, which the icon shows too.
+      title: hasNote ? entry.note : name,
+      details: [?dayLabel, if (hasNote) name],
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => TransactionFormScreen(entry: entry)),
       ),

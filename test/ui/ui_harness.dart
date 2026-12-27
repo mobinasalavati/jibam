@@ -73,6 +73,7 @@ Future<void> pumpScreen(
   List<Account> accountList = accounts,
   List<Budget> budgets = const [],
   List<Goal> goals = const [],
+  List<RecurringTransaction> recurring = const [],
   DateTime? now,
 }) async {
   tester.view.physicalSize = size;
@@ -96,7 +97,7 @@ Future<void> pumpScreen(
         ),
         allTransactionsProvider.overrideWith((ref) => Stream.value(data)),
         filteredTransactionsProvider.overrideWith((ref) => Stream.value(data)),
-        recurringTransactionsProvider.overrideWith((ref) => Stream.value([])),
+        recurringTransactionsProvider.overrideWith((ref) => Stream.value(recurring)),
         budgetsProvider.overrideWith((ref) => Stream.value(budgets)),
         goalsProvider.overrideWith((ref) => Stream.value(goals)),
         if (now != null) nowProvider.overrideWith((ref) => now),
