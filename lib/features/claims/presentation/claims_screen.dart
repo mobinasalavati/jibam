@@ -15,6 +15,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../../investments/presentation/labels.dart';
 import '../domain/claim_math.dart';
+import 'bill_form_screen.dart';
 import 'claim_detail_screen.dart';
 import 'claim_form_screen.dart';
 import 'providers/claims_provider.dart';
@@ -34,16 +35,32 @@ class ClaimsScreen extends ConsumerWidget {
       hidden: ref.watch(hideAmountsProvider),
       child: AppScaffold(
         appBar: AppBar(title: const Text('طلب و بدهی')),
-        bottomAction: GradientButton(
-          label: 'قرض',
-          onPressed: () => _open(context, const ClaimFormScreen()),
+        bottomAction: Row(
+          children: [
+            Expanded(
+              child: GradientButton(
+                label: 'قرض',
+                onPressed: () => _open(context, const ClaimFormScreen()),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
+                onPressed: () => _open(context, const BillFormScreen()),
+                child: const Text('دنگی'),
+              ),
+            ),
+          ],
         ),
         body: states.when(
           loading: () => const LoadingView(),
           error: (error, _) => ErrorView(error),
           data: (all) => all.isEmpty
               ? const EmptyState(
-                  'پولی که قرض داده‌ای یا گرفته‌ای را اینجا ثبت کن.',
+                  'پولی که قرض داده‌ای یا گرفته‌ای، یا دنگِ دوستانت را اینجا ثبت کن.',
                   icon: Icons.handshake_outlined,
                 )
               : _list(all),

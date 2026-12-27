@@ -55,18 +55,24 @@ class AmountField extends StatelessWidget {
     this.validator,
     this.helperText,
     this.enabled,
+    this.focusNode,
+    this.onChanged,
   });
   final TextEditingController controller;
   final String label;
   final String? Function(String?)? validator;
   final String? helperText;
   final bool? enabled;
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
       enabled: enabled,
+      focusNode: focusNode,
+      onChanged: onChanged,
       keyboardType: TextInputType.number,
       inputFormatters: const [ThousandsFormatter()],
       textDirection: TextDirection.ltr,
