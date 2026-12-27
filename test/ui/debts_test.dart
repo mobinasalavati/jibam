@@ -1,0 +1,294 @@
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/native.dart';
+import 'package:financial_management/core/database/database.dart';
+import 'package:financial_management/features/debts/presentation/debt_detail_screen.dart';
+import 'package:financial_management/features/debts/presentation/debts_screen.dart';
+import 'package:financial_management/features/debts/presentation/loan_form_screen.dart';
+import 'package:financial_management/features/debts/presentation/payment_form_screen.dart';
+import 'package:financial_management/features/debts/presentation/purchase_debt_form_screen.dart';
+import 'package:financial_management/features/home/presentation/home_screen.dart';
+import 'package:financial_management/features/transactions/presentation/transaction_form_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'ui_harness.dart';
+
+const m = 1000000;
+
+/// 6 Dey 1405.
+final now = DateTime(2026, 12, 27);
+
+/// 10m on the first of each month from Azar: two are past, 5m of them paid.
+final loan = Debt(
+  id: 1,
+  kind: DebtKind.loan,
+  name: 'وام بانک',
+  total: 60 * m,
+  date: DateTime(2026, 10, 1),
+  paidBefore: 0,
+  monthly: 10 * m,
+  firstDue: DateTime(2026, 11, 22),
+);
+final phone = Debt(
+  id: 2,
+  kind: DebtKind.purchase,
+  name: 'گوشی',
+  total: 20 * m,
+  date: DateTime(2026, 10, 1),
+  paidBefore: 8 * m,
+);
+final settled = Debt(
+  id: 3,
+  kind: DebtKind.purchase,
+  name: 'یخچال',
+  total: 7 * m,
+  date: DateTime(2026, 10, 1),
+  paidBefore: 7 * m,
+);
+
+final paid = TransactionEntry(
+  id: 9,
+  amount: 5 * m,
+  date: DateTime(2026, 11, 25),
+  accountId: 1,
+  note: 'قسط اول',
+  type: TransactionType.expense,
+  debtId: 1,
+);
+
+const coinDebt = Debt(
+  id: 4,
+  kind: DebtKind.investment,
+  name: '',
+  paidBefore: 10 * m,
+  investmentId: 1,
+);
+final coin = Investment(
+  id: 1,
+  amount: 60 * m,
+  date: DateTime(2026, 10, 1),
+  kind: InvestmentKind.coin,
+  coinType: CoinType.half,
+  name: '',
+  quantity: 1,
+  note: '',
+);
+final coinPayment = InvestmentPayment(
+  id: 1,
+  debtId: 4,
+  amount: 15 * m,
+  date: DateTime(2026, 11, 1),
+  note: 'قسط سکه',
+);
+
+Future<void> show(
+  WidgetTester tester,
+  Widget screen, {
+  List<Debt>? debts,
+  List<TransactionEntry>? entries,
+  bool hidden = false,
+  Size size = const Size(360, 1600),
+  double textScale = 1,
+}) => pumpScreen(
+  tester,
+  screen,
+  size: size,
+  textScale: textScale,
+  now: now,
+  hidden: hidden,
+  debts: debts ?? [loan, phone, settled, coinDebt],
+  entries: entries ?? [paid],
+  investments: [coin],
+  investmentPayments: [coinPayment],
+);
+
+String field(WidgetTester tester, String label) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.widgetWithText(TextFormField, label),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .controller
+    .text;
+
+void main() {
+  testWidgets('shows what is left, what is due and the settled ones', (
+    tester,
+  ) async {
+    await show(tester, const DebtsScreen());
+
+    // 55m on the loan, 12m on the phone, 35m on the coin.
+    expect(find.text('102,000,000'), findsOneWidget);
+    expect(
+      find.text('تا آخر این ماه: 15,000,000 (15,000,000 عقب‌افتاده)'),
+      findsOneWidget,
+    );
+    expect(find.text('تسویه‌شده‌ها'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('یخچال')).dy,
+      greaterThan(tester.getTopLeft(find.text('تسویه‌شده‌ها')).dy),
+    );
+    expect(find.text('پرداخت'), findsNWidgets(3));
+  });
+
+  testWidgets('a month with nothing late has no bracket', (tester) async {
+    await show(
+      tester,
+      const DebtsScreen(),
+      debts: [loan.copyWith(firstDue: const Value(null))],
+    );
+
+    expect(find.textContaining('تا آخر این ماه'), findsNothing);
+    expect(find.textContaining('عقب‌افتاده'), findsNothing);
+  });
+
+  testWidgets('paying starts with the next installment', (tester) async {
+    await show(tester, const DebtsScreen(), debts: [loan]);
+    await tester.tap(find.text('پرداخت'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PaymentFormScreen), findsOneWidget);
+    expect(field(tester, 'مبلغ'), '5,000,000');
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'مبلغ'), '99000000');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('اگر دیرکرد یا کارمزد داده‌ای، اول کل مبلغ را اصلاح کن.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('without a schedule the amount starts empty', (tester) async {
+    await show(tester, const DebtsScreen(), debts: [phone]);
+    await tester.tap(find.text('پرداخت'));
+    await tester.pumpAndSettle();
+
+    expect(field(tester, 'مبلغ'), '');
+  });
+
+  testWidgets('a payment of a loan opens its transaction', (tester) async {
+    await show(tester, const DebtDetailScreen(1));
+    await tester.tap(find.text('قسط اول'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TransactionFormScreen), findsOneWidget);
+  });
+
+  testWidgets('a payment of a coin can be edited and deleted', (tester) async {
+    await show(tester, const DebtDetailScreen(4));
+    await tester.tap(find.text('قسط سکه'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PaymentFormScreen), findsOneWidget);
+    expect(field(tester, 'مبلغ'), '15,000,000');
+    expect(find.byTooltip('حذف'), findsOneWidget);
+  });
+
+  testWidgets('a new loan is recorded as income only if it is just taken', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const LoanFormScreen(), size: const Size(360, 1600));
+    bool on() => tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value;
+    expect(on(), isTrue);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'تا الان چقدر پس داده‌ام (اختیاری)'),
+      '1000',
+    );
+    await tester.pumpAndSettle();
+    expect(on(), isFalse);
+  });
+
+  testWidgets('editing a loan offers no income', (tester) async {
+    await show(tester, const DebtDetailScreen(1));
+    await tester.tap(find.byTooltip('ویرایش'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoanFormScreen), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(field(tester, 'مبلغ هر قسط (اختیاری)'), '10,000,000');
+  });
+
+  testWidgets('saving a loan and a purchase writes them', (tester) async {
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    Future<void> type(String label, String text) =>
+        tester.enterText(find.widgetWithText(TextFormField, label), text);
+
+    await pumpScreen(tester, const LoanFormScreen(), db: db, size: const Size(360, 1600));
+    await type('اسم وام', 'وام دوستم');
+    await type('کل مبلغی که باید پس بدهم', '3000');
+    await type('مبلغی که گرفتم (اختیاری)', '2500');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpScreen(tester, const PurchaseDebtFormScreen(), db: db, size: const Size(360, 1600));
+    await type('چه خریدی؟', 'گوشی');
+    await type('قیمت کامل', '900');
+    await type('تا الان چقدر داده‌ام (اختیاری)', '100');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    expect(
+      [for (final d in await db.select(db.debts).get()) (d.name, d.total)],
+      [('وام دوستم', 3000), ('گوشی', 900)],
+    );
+    expect(
+      [for (final t in await db.select(db.transactionEntries).get()) (t.type, t.amount)],
+      [(TransactionType.income, 2500), (TransactionType.expense, 100)],
+    );
+  });
+
+  testWidgets('one of the two schedule fields is not enough', (tester) async {
+    await pumpScreen(tester, const PurchaseDebtFormScreen(), size: const Size(360, 1600));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'مبلغ هر قسط (اختیاری)'),
+      '100',
+    );
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('تاریخ را هم انتخاب کنید'), findsOneWidget);
+  });
+
+  testWidgets('hidden amounts hide every number', (tester) async {
+    for (final screen in [const DebtsScreen(), const DebtDetailScreen(4)]) {
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, screen, hidden: true);
+      expect(find.textContaining(',000'), findsNothing);
+      expect(find.textContaining('••••'), findsWidgets);
+    }
+  });
+
+  testWidgets('home tells of installments only when some are due', (
+    tester,
+  ) async {
+    await show(tester, const HomeScreen());
+    expect(find.text('قسط تا آخر این ماه'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, const HomeScreen(), debts: [phone]);
+    expect(find.text('قسط تا آخر این ماه'), findsNothing);
+  });
+
+  testWidgets('fits a small phone with large text', (tester) async {
+    for (final screen in [
+      const DebtsScreen(),
+      const DebtDetailScreen(1),
+      const LoanFormScreen(),
+      const PurchaseDebtFormScreen(),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, screen, size: const Size(360, 640), textScale: 1.3);
+      expect(tester.takeException(), isNull);
+    }
+  });
+}

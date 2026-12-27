@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/utils/currency_format.dart';
+import '../../../core/widgets/amount_field.dart';
+import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/jalali_date_picker.dart';
+import '../data/debt_check.dart';
+import '../domain/debt_math.dart';
+import '../../investments/presentation/quantity_field.dart';
+import 'debt_messages.dart';
+import 'providers/debts_provider.dart';
+import 'schedule_fields.dart';
+
+/// Something bought in installments that is not an investment.
+class PurchaseDebtFormScreen extends ConsumerStatefulWidget {
+  const PurchaseDebtFormScreen({super.key, this.existing});
+  final DebtState? existing;
+
+  @override
+  ConsumerState<PurchaseDebtFormScreen> createState() =>
+      _PurchaseDebtFormScreenState();
+}
+
+class _PurchaseDebtFormScreenState
+    extends ConsumerState<PurchaseDebtFormScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _total = TextEditingController();
+  final _paid = TextEditingController();
+  final _monthly = TextEditingController();
+  DateTime? _due;
+  late DateTime _date;
+
+  /// Null until the user touches the switch.
+  bool? _asExpense;
+
+  @override
+  void initState() {
+    super.initState();
+    final old = widget.existing;
+    _date = old?.date ?? DateTime.now();
+    if (old != null) _fill(old);
+    // Added last: the switch's default depends on this field.
+    _paid.addListener(() => setState(() {}));
+  }
+
+  void _fill(DebtState old) {
+    _name.text = old.name;
+    _total.text = formatNumber(old.total);
+    if (old.debt.paidBefore > 0) {
+      _paid.text = formatNumber(old.debt.paidBefore);
+    }
+    final monthly = old.debt.monthly;
+    if (monthly != null) {
+      _monthly.text = formatNumber(monthly);
+      _due = old.formDue;
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _total, _paid, _monthly]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Money paid today is most likely not in the expenses yet.
+  bool get _recordExpense {
+    final now = DateTime.now();
+    return _asExpense ??
+        (_date.year == now.year &&
+            _date.month == now.month &&
+            _date.day == now.day);
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await pickJalaliDate(context, _date);
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    try {
+      await ref
+          .read(debtRepositoryProvider)
+          .savePurchase(
+            old: widget.existing?.debt,
+            name: _name.text.trim(),
+            total: parseAmount(_total.text)!,
+            date: _date,
+            paidBefore: parseAmount(_paid.text) ?? 0,
+            schedule: scheduleOf(_monthly, _due),
+            recordPaidAsExpense: widget.existing == null && _recordExpense,
+          );
+      if (mounted) Navigator.of(context).pop();
+    } on DebtError catch (error) {
+      if (mounted) showDebtError(context, error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = SizedBox(height: 16);
+    return FormPage(
+      title: widget.existing == null ? 'خرید قسطی' : 'ویرایش خرید قسطی',
+      formKey: _formKey,
+      onSave: _save,
+      children: [
+        TextFormField(
+          controller: _name,
+          decoration: const InputDecoration(labelText: 'چه خریدی؟'),
+          validator: (value) =>
+              (value ?? '').trim().isEmpty ? 'اسم را بنویسید' : null,
+        ),
+        gap,
+        AmountField(
+          controller: _total,
+          label: 'قیمت کامل',
+          validator: validateAmount,
+        ),
+        gap,
+        DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
+        gap,
+        AmountField(
+          controller: _paid,
+          label: 'تا الان چقدر داده‌ام (اختیاری)',
+        ),
+        if (widget.existing == null && (parseAmount(_paid.text) ?? 0) > 0)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('در هزینه ثبت شود'),
+            value: _recordExpense,
+            onChanged: (value) => setState(() => _asExpense = value),
+          ),
+        gap,
+        ScheduleFields(
+          amount: _monthly,
+          date: _due,
+          onDate: (date) => setState(() => _due = date),
+        ),
+        const SizedBox(height: 8),
+        const Text(paidOnlyHint, style: TextStyle(fontSize: 12)),
+      ],
+    );
+  }
+}

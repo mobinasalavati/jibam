@@ -8,6 +8,7 @@ import '../../core/widgets/icon_box.dart';
 import '../backup/presentation/backup_screen.dart';
 import '../categories/presentation/categories_screen.dart';
 import '../import/presentation/import_screen.dart';
+import '../debts/presentation/debts_screen.dart';
 import '../investments/presentation/investments_screen.dart';
 import '../recurring/presentation/recurring_screen.dart';
 import '../security/presentation/pin_setup_screen.dart';
@@ -47,6 +48,11 @@ class AppDrawer extends ConsumerWidget {
               Icons.diamond_outlined,
               'سرمایه‌ی من',
               const InvestmentsScreen(),
+            ),
+            item(
+              Icons.account_balance_outlined,
+              'وام و قسط‌ها',
+              const DebtsScreen(),
             ),
             item(Icons.category_outlined, 'دسته‌ها', const CategoriesScreen()),
             item(Icons.repeat, 'تراکنش‌های تکراری', const RecurringScreen()),

@@ -6,6 +6,7 @@ import 'package:financial_management/features/accounts/presentation/providers/ac
 import 'package:financial_management/features/budget/presentation/providers/budget_provider.dart';
 import 'package:financial_management/features/categories/presentation/providers/categories_provider.dart';
 import 'package:financial_management/features/debts/presentation/providers/debts_provider.dart';
+import 'package:financial_management/features/home/presentation/providers/hide_amounts_provider.dart';
 import 'package:financial_management/features/investments/presentation/providers/investments_provider.dart';
 import 'package:financial_management/features/recurring/presentation/providers/recurring_provider.dart';
 import 'package:financial_management/features/security/presentation/providers/security_provider.dart';
@@ -84,6 +85,7 @@ Future<void> pumpScreen(
   List<InvestmentPayment> investmentPayments = const [],
   DateTime? now,
   AppDatabase? db,
+  bool hidden = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -119,6 +121,7 @@ Future<void> pumpScreen(
         ),
         budgetsProvider.overrideWith((ref) => Stream.value(budgets)),
         goalsProvider.overrideWith((ref) => Stream.value(goals)),
+        if (hidden) hideAmountsProvider.overrideWith(_Hidden.new),
         if (now != null) nowProvider.overrideWith((ref) => now),
         securityEnabledProvider.overrideWith((ref) async => false),
       ],
@@ -142,4 +145,9 @@ Future<void> pumpScreen(
     ),
   );
   await tester.pumpAndSettle();
+}
+
+class _Hidden extends HideAmounts {
+  @override
+  bool build() => true;
 }

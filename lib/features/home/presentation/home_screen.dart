@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../debts/domain/debt_math.dart';
+import '../../debts/presentation/debts_screen.dart';
+import '../../debts/presentation/providers/debts_provider.dart';
+
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_format.dart';
@@ -102,6 +106,7 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
               if (!hidden) const _LimitsLeft(),
+              const _Installments(),
               const SizedBox(height: 12),
               AppCard(
                 padding: EdgeInsets.zero,
@@ -218,6 +223,32 @@ class _MonthCard extends StatelessWidget {
     if (change == 0) return 'مثل ماه قبل تا همین روز';
     return '${change.abs()}٪ ${change > 0 ? 'بیشتر' : 'کمتر'} '
         'از ماه قبل تا همین روز';
+  }
+}
+
+/// Installments due this month, when there are any.
+class _Installments extends ConsumerWidget {
+  const _Installments();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final states = ref.watch(debtStatesProvider).value ?? const <DebtState>[];
+    if (dueLine(states) == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: ListTile(
+          leading: const IconBox(Icons.account_balance_outlined),
+          title: const Text('قسط تا آخر این ماه'),
+          subtitle: Text(maskedDueLine(context, states)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const DebtsScreen()),
+          ),
+        ),
+      ),
+    );
   }
 }
 

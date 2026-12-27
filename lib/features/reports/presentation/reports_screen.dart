@@ -14,6 +14,7 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_cards.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import '../../debts/presentation/debt_detail_screen.dart';
 import '../../investments/presentation/investment_tile.dart';
 import '../../telegram/data/telegram_client.dart';
 import '../../telegram/presentation/providers/telegram_provider.dart';
@@ -146,7 +147,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             PurchaseReportEntry(:final purchase, :final counted) =>
               InvestmentTile.purchase(purchase, counted: counted),
             InstallmentReportEntry(:final payment, :final purchase) =>
-              InvestmentTile.installment(payment, purchase),
+              InvestmentTile.installment(
+                payment,
+                purchase,
+                onPayment: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => DebtDetailScreen(payment.debtId),
+                  ),
+                ),
+              ),
             SaleReportEntry(:final sale) => InvestmentTile.sale(sale),
           },
       ],
