@@ -26,6 +26,9 @@ enum CoinType { emami, azadi, half, quarter, gram, parsian }
 // Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
 enum DebtKind { loan, purchase, investment }
 
+// Persisted by index via intEnum<T>() — append-only, never reorder or remove values.
+enum ClaimDirection { theyOwe, iOwe }
+
 class Accounts extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
@@ -158,6 +161,25 @@ class InvestmentPayments extends Table {
   BoolColumn get beforeSchedule => boolean().nullable()();
 }
 
+/// Money owed to or by a person. It is never a transaction, and what remains
+/// is never stored.
+class Claims extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get person => text()();
+  IntColumn get direction => intEnum<ClaimDirection>()();
+  IntColumn get amount => integer()();
+  DateTimeColumn get date => dateTime()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+}
+
+/// Part or all of a claim being settled.
+class ClaimPayments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get claimId => integer().references(Claims, #id)();
+  IntColumn get amount => integer()();
+  DateTimeColumn get date => dateTime()();
+}
+
 /// Things to tell the user once. A row goes away when they close it.
 class Notices extends Table {
   TextColumn get key => text()();
@@ -179,13 +201,15 @@ class Notices extends Table {
     Notices,
     Debts,
     InvestmentPayments,
+    Claims,
+    ClaimPayments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -211,6 +235,10 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(investmentPayments);
             await _addMissingColumn(m, transactionEntries.debtId);
             await _addMissingColumn(m, transactionEntries.beforeSchedule);
+          }
+          if (from < 6) {
+            await m.createTable(claims);
+            await m.createTable(claimPayments);
           }
           // Last, as it reads transactions with all their current columns.
           if (from < 4) await moveGoldToInvestments(this);

@@ -35,7 +35,7 @@ void main() {
       db.into(db.budgets).insert(BudgetsCompanion.insert(categoryId: const Value(99))),
       throwsA(anything),
     );
-    expect(db.schemaVersion, 5);
+    expect(db.schemaVersion, 6);
   });
 
   test('upgrading renames the old default categories and adds new ones', () async {
