@@ -272,11 +272,11 @@ void main() {
     tester,
   ) async {
     await show(tester, const HomeScreen());
-    expect(find.text('قسط تا آخر این ماه'), findsOneWidget);
+    expect(find.text('وام و قسط‌ها'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await show(tester, const HomeScreen(), debts: [phone]);
-    expect(find.text('قسط تا آخر این ماه'), findsNothing);
+    expect(find.text('وام و قسط‌ها'), findsNothing);
   });
 
   testWidgets('fits a small phone with large text', (tester) async {

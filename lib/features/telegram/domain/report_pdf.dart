@@ -399,7 +399,7 @@ List<ui.Picture> drawReport(ReportDocument document) {
     for (final row in document.debtRows) {
       line(
         row.name,
-        'داده‌شده ${formatNumber(row.paidInPeriod)} · '
+        'این دوره ${formatNumber(row.paidInPeriod)} · '
         'مانده ${formatNumber(row.remainingAtEnd)}',
       );
     }

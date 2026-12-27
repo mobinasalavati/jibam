@@ -240,7 +240,7 @@ class _Installments extends ConsumerWidget {
         padding: EdgeInsets.zero,
         child: ListTile(
           leading: const IconBox(Icons.account_balance_outlined),
-          title: const Text('قسط تا آخر این ماه'),
+          title: const Text('وام و قسط‌ها'),
           subtitle: Text(maskedDueLine(context, states)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(
