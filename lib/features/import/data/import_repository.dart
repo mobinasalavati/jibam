@@ -1,11 +1,10 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/database.dart';
+import '../../../core/database/history_account.dart';
 import '../domain/entry_import.dart';
 
-/// Holds imported entries, whose real account is not known. Its opening
-/// balance offsets them, so they change no balance.
-const historyAccountName = 'هزینه‌های قبلی';
+export '../../../core/database/history_account.dart';
 
 class ImportRepository {
   ImportRepository(this._db);

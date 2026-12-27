@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import 'connection/connection.dart';
+import 'gold_migration.dart';
 
 part 'database.g.dart';
 
@@ -145,7 +146,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -159,6 +160,12 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(goals);
           }
           if (from < 3) await _updateDefaultCategories();
+          if (from < 4) {
+            await m.createTable(investments);
+            await m.createTable(investmentSales);
+            await m.createTable(notices);
+            await moveGoldToInvestments(this);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
@@ -177,7 +184,6 @@ class AppDatabase extends _$AppDatabase {
     ('آموزش و فرهنگ', 'education'),
     ('اینترنت و اشتراک', 'internet'),
     ('اقساط', 'installments'),
-    ('طلا و زیورآلات', 'gold'),
     ('هدیه', 'gift'),
     ('کمک و خیریه', 'charity'),
     ('قبض', 'bills'),
