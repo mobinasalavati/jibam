@@ -48,6 +48,40 @@ BackupData sampleBackup() => BackupData(
       lastGeneratedDate: DateTime(2026, 12, 15),
     ),
   ],
+  investments: [
+    Investment(
+      id: 4,
+      amount: 5000,
+      date: DateTime(2026, 11, 1),
+      kind: InvestmentKind.coin,
+      coinType: CoinType.parsian,
+      coinSoot: 200,
+      name: '',
+      quantity: 10,
+      note: 'سکه',
+    ),
+    Investment(
+      id: 5,
+      amount: 700,
+      date: DateTime(2026, 11, 2),
+      kind: InvestmentKind.currency,
+      name: 'دلار',
+      note: '',
+    ),
+  ],
+  sales: [
+    InvestmentSale(
+      id: 2,
+      amount: 900,
+      date: DateTime(2026, 12, 3),
+      kind: InvestmentKind.coin,
+      coinType: CoinType.parsian,
+      coinSoot: 200,
+      name: '',
+      quantity: 2,
+      note: 'سفر',
+    ),
+  ],
   budgets: const [Budget(categoryId: 40, monthlyLimit: 500, isFixed: true)],
   goals: [
     Goal(

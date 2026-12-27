@@ -171,6 +171,23 @@ void main() {
     expect(find.textContaining('سقف‌ها و هدف‌های فعلی'), findsOneWidget);
   });
 
+  testWidgets('a version 2 file warns that investments will go', (
+    tester,
+  ) async {
+    files.picked =
+        '{"version":2,"accounts":[],"categories":[],"transactions":[],'
+        '"recurring":[],"budgets":[],"goals":[]}';
+    await pump(tester, const BackupScreen());
+
+    await tester.tap(find.text('بازیابی از فایل'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('سرمایه‌ها و فروش‌های فعلی پاک می‌شوند'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('invalid file shows a message', (tester) async {
     files.picked = '{';
     await pump(tester, const BackupScreen());

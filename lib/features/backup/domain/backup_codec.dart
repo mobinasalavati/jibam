@@ -2,8 +2,9 @@ import 'dart:convert';
 
 import '../../../core/database/database.dart';
 
-/// Version 2 added budgets and goals; version 1 files are still read.
-const backupVersion = 2;
+/// Version 2 added budgets and goals, version 3 investments and their sales.
+/// Older files are still read.
+const backupVersion = 3;
 
 class BackupData {
   const BackupData({
@@ -13,6 +14,8 @@ class BackupData {
     required this.recurring,
     this.budgets = const [],
     this.goals = const [],
+    this.investments = const [],
+    this.sales = const [],
     this.version = backupVersion,
   });
 
@@ -22,6 +25,8 @@ class BackupData {
   final List<RecurringTransaction> recurring;
   final List<Budget> budgets;
   final List<Goal> goals;
+  final List<Investment> investments;
+  final List<InvestmentSale> sales;
 
   /// The version of the file this was read from.
   final int version;
@@ -106,6 +111,34 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'targetDate': _seconds(g.targetDate),
         },
     ],
+    'investments': [
+      for (final i in data.investments)
+        {
+          'id': i.id,
+          'amount': i.amount,
+          'date': _seconds(i.date),
+          'kind': i.kind.index,
+          'coinType': i.coinType?.index,
+          'coinSoot': i.coinSoot,
+          'name': i.name,
+          'quantity': i.quantity,
+          'note': i.note,
+        },
+    ],
+    'sales': [
+      for (final s in data.sales)
+        {
+          'id': s.id,
+          'amount': s.amount,
+          'date': _seconds(s.date),
+          'kind': s.kind.index,
+          'coinType': s.coinType?.index,
+          'coinSoot': s.coinSoot,
+          'name': s.name,
+          'quantity': s.quantity,
+          'note': s.note,
+        },
+    ],
   });
 }
 
@@ -123,7 +156,7 @@ BackupData decodeBackup(String source) {
     throw const BackupFormatException('not a backup file');
   }
   final version = json['version'];
-  if (version != 1 && version != backupVersion) {
+  if (version != 1 && version != 2 && version != backupVersion) {
     throw const BackupFormatException('unknown backup version');
   }
 
@@ -245,6 +278,19 @@ BackupData decodeBackup(String source) {
   }
   _uniqueIds(goals.map((g) => g.id));
 
+  final investments = <Investment>[
+    if (version == backupVersion)
+      for (final row in _rows(json, 'investments'))
+        _investment(row),
+  ];
+  final sales = <InvestmentSale>[
+    if (version == backupVersion)
+      for (final row in _rows(json, 'sales'))
+        _sale(row),
+  ];
+  _uniqueIds(investments.map((i) => i.id));
+  _uniqueIds(sales.map((s) => s.id));
+
   _uniqueIds(transactions.map((t) => t.id));
   _uniqueIds(recurring.map((r) => r.id));
 
@@ -255,8 +301,74 @@ BackupData decodeBackup(String source) {
     recurring: recurring,
     budgets: budgets,
     goals: goals,
+    investments: investments,
+    sales: sales,
     version: version as int,
   );
+}
+
+Investment _investment(Map<String, dynamic> row) {
+  final kind = _enum(InvestmentKind.values, row, 'kind');
+  return Investment(
+    id: _read<int>(row, 'id'),
+    amount: _money(row),
+    date: _date(row, 'date'),
+    kind: kind,
+    coinType: _coinType(row),
+    coinSoot: _coinSoot(row),
+    name: _read<String>(row, 'name'),
+    quantity: row['quantity'] == null ? null : _quantity(row, kind),
+    note: _read<String>(row, 'note'),
+  );
+}
+
+InvestmentSale _sale(Map<String, dynamic> row) {
+  final kind = _enum(InvestmentKind.values, row, 'kind');
+  return InvestmentSale(
+    id: _read<int>(row, 'id'),
+    amount: _money(row),
+    date: _date(row, 'date'),
+    kind: kind,
+    coinType: _coinType(row),
+    coinSoot: _coinSoot(row),
+    name: _read<String>(row, 'name'),
+    quantity: _quantity(row, kind),
+    note: _read<String>(row, 'note'),
+  );
+}
+
+int _money(Map<String, dynamic> row) {
+  final amount = _read<int>(row, 'amount');
+  if (amount <= 0) throw const BackupFormatException('amount must be positive');
+  return amount;
+}
+
+CoinType? _coinType(Map<String, dynamic> row) =>
+    row['coinType'] == null ? null : _enum(CoinType.values, row, 'coinType');
+
+int? _coinSoot(Map<String, dynamic> row) {
+  final soot = _read<int?>(row, 'coinSoot');
+  if (soot != null && soot <= 0) {
+    throw const BackupFormatException('bad value for "coinSoot"');
+  }
+  return soot;
+}
+
+/// Gold is counted in soot and coins in pieces, so both are whole numbers.
+double _quantity(Map<String, dynamic> row, InvestmentKind kind) {
+  final value = _read<num>(row, 'quantity').toDouble();
+  final whole = switch (kind) {
+    InvestmentKind.goldMelted ||
+    InvestmentKind.goldJewelry ||
+    InvestmentKind.coin => true,
+    _ => false,
+  };
+  if (!value.isFinite ||
+      value <= 0 ||
+      (whole && value != value.roundToDouble())) {
+    throw const BackupFormatException('bad value for "quantity"');
+  }
+  return value;
 }
 
 List<Map<String, dynamic>> _rows(Map<String, dynamic> json, String key) {

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/backup/data/backup_repository.dart';
@@ -32,6 +33,67 @@ void main() {
     await repository.replaceAll(sampleBackup());
 
     expect((await repository.read()).transactions, hasLength(2));
+  });
+
+  BackupData oldFile({bool recurringGold = false}) => BackupData(
+    accounts: sampleBackup().accounts,
+    categories: const [
+      Category(
+        id: 41,
+        name: 'طلا و زیورآلات',
+        icon: 'gold',
+        kind: CategoryKind.expense,
+        isDefault: true,
+      ),
+    ],
+    transactions: [
+      TransactionEntry(
+        id: 1,
+        amount: 80,
+        date: DateTime(2026, 5, 1),
+        accountId: 1,
+        categoryId: 41,
+        note: 'انگشتر',
+        type: TransactionType.expense,
+      ),
+    ],
+    recurring: [
+      if (recurringGold)
+        sampleBackup().recurring.single.copyWith(
+          categoryId: const Value(41),
+        ),
+    ],
+    version: 2,
+  );
+
+  test('an old file moves its gold and clears investments', () async {
+    await repository.replaceAll(sampleBackup());
+    await repository.replaceAll(oldFile());
+
+    final data = await repository.read();
+    expect(data.investments.single.amount, 80);
+    expect(data.investments.single.note, 'انگشتر');
+    expect(data.sales, isEmpty);
+    expect(data.transactions, isEmpty);
+  });
+
+  test('an old gold rule restores while the notice is already there', () async {
+    await repository.replaceAll(oldFile(recurringGold: true));
+    await repository.replaceAll(oldFile(recurringGold: true));
+
+    expect((await repository.read()).recurring, isEmpty);
+    expect(await db.select(db.notices).get(), hasLength(1));
+  });
+
+  test('a full round trip keeps investments and sales', () async {
+    await repository.replaceAll(sampleBackup());
+
+    final data = decodeBackup(
+      encodeBackup(await repository.read(), createdAt: DateTime(2026)),
+    );
+
+    expect(data.investments, sampleBackup().investments);
+    expect(data.sales, sampleBackup().sales);
   });
 
   test('a full round trip keeps all six tables', () async {

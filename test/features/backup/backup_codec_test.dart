@@ -32,10 +32,41 @@ void main() {
     expect(decoded.transactions[1].categoryId, isNull);
   });
 
-  test('version 2 round trips budgets and goals', () {
+  test('round trip keeps investments and sales', () {
     final decoded = decodeBackup(encodedSample());
 
-    expect(decoded.version, 2);
+    expect(decoded.version, 3);
+    expect(decoded.investments, sampleBackup().investments);
+    expect(decoded.sales, sampleBackup().sales);
+  });
+
+  for (final version in [1, 2]) {
+    test('a version $version file has no investments', () {
+      final decoded = decodeBackup(
+        broken(
+          (j) => j
+            ..['version'] = version
+            ..remove('investments')
+            ..remove('sales'),
+        ),
+      );
+
+      expect(decoded.version, version);
+      expect(decoded.investments, isEmpty);
+      expect(decoded.sales, isEmpty);
+    });
+  }
+
+  test('a whole quantity written without a point is read', () {
+    final decoded = decodeBackup(
+      broken((j) => row(j, 'investments', 0)['quantity'] = 10),
+    );
+
+    expect(decoded.investments.first.quantity, 10.0);
+  });
+
+  test('version 2 round trips budgets and goals', () {
+    final decoded = decodeBackup(encodedSample());
     expect(decoded.budgets, sampleBackup().budgets);
     expect(decoded.goals, sampleBackup().goals);
   });
@@ -71,7 +102,28 @@ void main() {
   final invalid = <String, String>{
     'truncated text': '{',
     'not an object': '[]',
-    'unknown version': broken((j) => j['version'] = 3),
+    'unknown version': broken((j) => j['version'] = 4),
+    'zero quantity': broken((j) => row(j, 'sales', 0)['quantity'] = 0),
+    'negative quantity': broken(
+      (j) => row(j, 'investments', 0)['quantity'] = -1,
+    ),
+    'quantity as text': broken(
+      (j) => row(j, 'investments', 0)['quantity'] = '10',
+    ),
+    'endless quantity': encodedSample().replaceFirst(
+      RegExp(r'"quantity":10(\.0)?'),
+      '"quantity":1e999',
+    ),
+    'half a coin': broken((j) => row(j, 'sales', 0)['quantity'] = 1.5),
+    'sale without quantity': broken(
+      (j) => row(j, 'sales', 0)['quantity'] = null,
+    ),
+    'zero investment amount': broken(
+      (j) => row(j, 'investments', 0)['amount'] = 0,
+    ),
+    'duplicate investment id': broken(
+      (j) => row(j, 'investments', 1)['id'] = 4,
+    ),
     'budget for an unknown category': broken(
       (j) => row(j, 'budgets', 0)['categoryId'] = 99,
     ),

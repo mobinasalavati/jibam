@@ -1,4 +1,5 @@
 import '../../../core/database/database.dart';
+import '../../../core/database/gold_migration.dart';
 import '../domain/backup_codec.dart';
 
 class BackupRepository {
@@ -15,6 +16,8 @@ class BackupRepository {
         recurring: await _db.select(_db.recurringTransactions).get(),
         budgets: await _db.select(_db.budgets).get(),
         goals: await _db.select(_db.goals).get(),
+        investments: await _db.select(_db.investments).get(),
+        sales: await _db.select(_db.investmentSales).get(),
       ),
     );
   }
@@ -29,6 +32,8 @@ class BackupRepository {
       await _db.delete(_db.goals).go();
       await _db.delete(_db.categories).go();
       await _db.delete(_db.accounts).go();
+      await _db.delete(_db.investments).go();
+      await _db.delete(_db.investmentSales).go();
 
       await _db.batch((batch) {
         batch.insertAll(_db.accounts, data.accounts);
@@ -37,7 +42,11 @@ class BackupRepository {
         batch.insertAll(_db.transactionEntries, data.transactions);
         batch.insertAll(_db.budgets, data.budgets);
         batch.insertAll(_db.goals, data.goals);
+        batch.insertAll(_db.investments, data.investments);
+        batch.insertAll(_db.investmentSales, data.sales);
       });
+      // Files from before investments recorded gold as an expense.
+      if (data.version < 3) await moveGoldToInvestments(_db);
     });
   }
 }

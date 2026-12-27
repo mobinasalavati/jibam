@@ -95,7 +95,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         content: Text(
           'همه‌ی داده‌های فعلی پاک می‌شود و داده‌های این فایل جای آن‌ها را '
           'می‌گیرد.'
-          '${data.version == 1 ? '\nاین فایل قدیمی است؛ سقف‌ها و هدف‌های فعلی پاک می‌شوند.' : ''}',
+          '${data.version == 1 ? '\nاین فایل قدیمی است؛ سقف‌ها و هدف‌های فعلی پاک می‌شوند.' : ''}'
+          '${data.version < 3 ? '\nسرمایه‌ها و فروش‌های فعلی پاک می‌شوند.' : ''}',
         ),
         actions: [
           TextButton(
