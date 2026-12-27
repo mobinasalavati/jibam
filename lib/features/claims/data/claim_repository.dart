@@ -56,7 +56,7 @@ class ClaimRepository {
     if (total <= 0 || friends.any((f) => f.share < 0)) {
       throw ClaimError(ClaimRefusal.badAmount);
     }
-    final mine = total - friends.fold(0, (sum, f) => sum + f.share);
+    final mine = total - friends.fold<int>(0, (sum, f) => sum + f.share);
     if (mine < 0) throw ClaimError(ClaimRefusal.overShared);
     if (mine > 0) await _addExpense(mine, date, note, categoryId);
     for (final friend in friends) {
