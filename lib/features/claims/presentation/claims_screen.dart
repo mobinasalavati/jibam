@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/database/database.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/currency_format.dart';
+import '../../../core/utils/date_format.dart';
+import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/hidden_amounts.dart';
+import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../home/presentation/providers/hide_amounts_provider.dart';
+import '../../investments/presentation/labels.dart';
+import '../domain/claim_math.dart';
+import 'claim_detail_screen.dart';
+import 'claim_form_screen.dart';
+import 'providers/claims_provider.dart';
+import 'settle_form_screen.dart';
+
+void _open(BuildContext context, Widget screen) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+
+/// What people owe me and what I owe them.
+class ClaimsScreen extends ConsumerWidget {
+  const ClaimsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final states = ref.watch(claimStatesProvider);
+    return HiddenAmounts(
+      hidden: ref.watch(hideAmountsProvider),
+      child: AppScaffold(
+        appBar: AppBar(title: const Text('طلب و بدهی')),
+        bottomAction: GradientButton(
+          label: 'قرض',
+          onPressed: () => _open(context, const ClaimFormScreen()),
+        ),
+        body: states.when(
+          loading: () => const LoadingView(),
+          error: (error, _) => ErrorView(error),
+          data: (all) => all.isEmpty
+              ? const EmptyState(
+                  'پولی که قرض داده‌ای یا گرفته‌ای را اینجا ثبت کن.',
+                  icon: Icons.handshake_outlined,
+                )
+              : _list(all),
+        ),
+      ),
+    );
+  }
+
+  Widget _list(List<ClaimState> all) {
+    final open = [
+      for (final s in all)
+        if (s.remaining > 0) s,
+    ];
+    final settled = [
+      for (final s in all)
+        if (s.remaining <= 0) s,
+    ]..sort((a, b) => b.claim.date.compareTo(a.claim.date));
+    final totals = claimTotals(open);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      children: [
+        AppCard(
+          radius: 22,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _total('طلبم', totals.owedToMe),
+              const SizedBox(height: 8),
+              _total('بدهی‌ام', totals.iOwe),
+            ],
+          ),
+        ),
+        for (final group in byPerson(open)) ...[
+          SectionTitle(group.person),
+          for (final state in group.states) ...[
+            _ClaimCard(state),
+            const SizedBox(height: 10),
+          ],
+        ],
+        if (settled.isNotEmpty) ...[
+          const SectionTitle('تسویه‌شده‌ها'),
+          for (final state in settled) ...[
+            _ClaimCard(state),
+            const SizedBox(height: 10),
+          ],
+        ],
+      ],
+    );
+  }
+
+  Widget _total(String label, int amount) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+      ),
+      AmountText(amount, fontSize: 22),
+    ],
+  );
+}
+
+class _ClaimCard extends StatelessWidget {
+  const _ClaimCard(this.state);
+  final ClaimState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final claim = state.claim;
+    final mine = claim.direction == ClaimDirection.theyOwe;
+    final open = state.remaining > 0;
+    final side = mine ? 'طلب' : 'بدهی';
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => _open(context, ClaimDetailScreen(claim.id)),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                // A settled card has no heading above it to say whose it is.
+                '${open ? '' : '${claim.person} · '}$side: '
+                '${maskable(context, formatToman(open ? state.remaining : claim.amount))}',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                [
+                  if (claim.note.isNotEmpty) claim.note,
+                  formatJalaliDate(claim.date),
+                ].join(' · '),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                ),
+              ),
+              if (open)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FilledButton.tonal(
+                    onPressed: () => _open(context, SettleFormScreen(state)),
+                    child: Text(mine ? 'گرفتم' : 'دادم'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
