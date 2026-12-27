@@ -35,7 +35,7 @@ void main() {
   test('round trip keeps investments and sales', () {
     final decoded = decodeBackup(encodedSample());
 
-    expect(decoded.version, 4);
+    expect(decoded.version, 5);
     expect(decoded.investments, sampleBackup().investments);
     expect(decoded.sales, sampleBackup().sales);
   });
