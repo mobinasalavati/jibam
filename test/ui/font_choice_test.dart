@@ -71,6 +71,9 @@ void main() {
       ),
     );
 
+    // The last entry of the menu, below the fold of a short screen.
+    await tester.scrollUntilVisible(find.text('فونت برنامه'), 200);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('فونت برنامه'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('استعداد'));
