@@ -29,6 +29,14 @@ void main() {
     expect(theme.tabBarTheme.unselectedLabelStyle!.fontFamily, 'Estedad');
   });
 
+  // Vazirmatn and Sahel have no «←», which says who pays whom.
+  test('every font falls back to one that has the arrow', () {
+    for (final font in AppFont.values) {
+      final theme = buildAppTheme(font.family);
+      expect(theme.textTheme.bodyMedium!.fontFamilyFallback, ['Estedad']);
+    }
+  });
+
   test('the choice is remembered and an unknown value falls back', () async {
     const store = FontStore(FlutterSecureStorage());
     expect(await store.read(), AppFont.vazirmatn);

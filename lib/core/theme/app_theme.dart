@@ -28,6 +28,8 @@ ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
     useMaterial3: true,
     colorScheme: scheme,
     fontFamily: fontFamily,
+    // Vazirmatn and Sahel have no «←».
+    fontFamilyFallback: const ['Estedad'],
     scaffoldBackgroundColor: AppColors.background,
   );
   final textTheme = base.textTheme.apply(
