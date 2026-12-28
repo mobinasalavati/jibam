@@ -71,6 +71,18 @@ class OutingView {
   }
 }
 
+final _latin = RegExp('[A-Za-z]');
+
+/// «[first][between][second][rest]», read right to left wherever it is shown:
+/// a Latin name would otherwise turn the line, and the arrow, around.
+String _line(String first, String between, String second, String rest) {
+  if (!_latin.hasMatch(first) && !_latin.hasMatch(second)) {
+    return '$first$between$second$rest';
+  }
+  // A right-to-left mark, and each name isolated from its surroundings.
+  return '\u200F\u2068$first\u2069$between\u2068$second\u2069$rest';
+}
+
 /// Who still pays whom: between me and a friend what is left after settling,
 /// between friends what the costs say.
 List<String> outingLines(
@@ -108,17 +120,22 @@ List<String> outingLines(
     );
     mine.add(
       left == 0
-          ? '${friend.name} و ${me.name}: تسویه شد'
+          ? _line(friend.name, ' و ', me.name, ': تسویه شد')
           : left > 0
-          ? '${friend.name} ← ${me.name}: ${amount(left)}'
-          : '${me.name} ← ${friend.name}: ${amount(-left)}',
+          ? _line(friend.name, ' ← ', me.name, ': ${amount(left)}')
+          : _line(me.name, ' ← ', friend.name, ': ${amount(-left)}'),
     );
   }
   return [
     ...mine,
     for (final t in transfers)
       if (t.from != me.id && t.to != me.id)
-        '${view.nameOf(t.from)} ← ${view.nameOf(t.to)}: ${amount(t.amount)}',
+        _line(
+          view.nameOf(t.from),
+          ' ← ',
+          view.nameOf(t.to),
+          ': ${amount(t.amount)}',
+        ),
   ];
 }
 

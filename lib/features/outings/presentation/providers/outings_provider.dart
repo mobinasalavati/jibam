@@ -43,8 +43,14 @@ final outingViewsProvider = Provider<AsyncValue<List<OutingView>>>((ref) {
       final byDate = b.date.compareTo(a.date);
       return byDate != 0 ? byDate : b.id.compareTo(a.id);
     });
+  // Each table arrives on its own stream: an outing just saved can be here
+  // before its people, and is left out until they are.
+  final ready = {
+    for (final p in people.value!)
+      if (p.isMe) p.outingId,
+  };
   return AsyncValue.data([
-    for (final outing in newestFirst)
+    for (final outing in newestFirst.where((o) => ready.contains(o.id)))
       OutingView(
         outing: outing,
         people: [
