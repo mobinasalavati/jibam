@@ -7,6 +7,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/icon_box.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../reports/domain/report_period.dart';
 import '../data/telegram_client.dart';
@@ -142,12 +143,13 @@ class _TelegramScreenState extends ConsumerState<TelegramScreen> {
 
   List<Widget> _setup() => [
     const Text(
-      '۱. در تلگرام به @BotFather پیام /newbot بدهید و یک ربات بسازید.\n'
-      '۲. گفتگوی ربات تازه را باز کنید و Start بزنید.\n'
-      '۳. توکنی را که BotFather داده اینجا بچسبانید.',
+      '1. در تلگرام به @BotFather پیام /newbot بدهید و یک ربات بسازید.\n'
+      '2. گفتگوی ربات تازه را باز کنید و Start بزنید.\n'
+      '3. توکنی را که BotFather داده اینجا بچسبانید.',
     ),
     const SizedBox(height: 16),
     TextField(
+      inputFormatters: latinDigits,
       controller: _tokenController,
       obscureText: true,
       autocorrect: false,

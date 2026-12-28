@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/widgets/amount_field.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../investments/presentation/coin_fields.dart';
 import '../../investments/presentation/quantity_field.dart';
 import '../domain/received_kind.dart';
@@ -51,6 +52,7 @@ class ReceivedFields extends StatelessWidget {
     const gap = SizedBox(height: 16);
     final item = kind == ReceivedKind.item;
     final title = TextFormField(
+      inputFormatters: latinDigits,
       key: const ValueKey('what'),
       controller: what,
       decoration: InputDecoration(labelText: item ? 'چی؟' : 'چی؟ (اختیاری)'),

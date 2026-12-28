@@ -267,12 +267,12 @@ void main() {
       await save(tester);
 
       var saved = (await db.select(db.investments).get()).last;
-      expect(saved.description, 'هر گرم آن روز ۵ میلیون');
+      expect(saved.description, 'هر گرم آن روز 5 میلیون');
       expect(saved.note, '');
 
       await tester.pumpWidget(const SizedBox());
       await open(tester, const InvestmentsScreen());
-      expect(find.text('هر گرم آن روز ۵ میلیون'), findsOneWidget);
+      expect(find.text('هر گرم آن روز 5 میلیون'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
       await open(tester, InvestmentFormScreen(purchase: saved));

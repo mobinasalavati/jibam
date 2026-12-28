@@ -36,7 +36,7 @@ class SuggestionCard extends StatelessWidget {
       ],
       SuggestionStatus.reachable => const ['با این سقف‌ها به هدف‌ها می‌رسید.'],
       SuggestionStatus.unreachable => const [
-        'با کم کردن حداکثر ۳۰٪ هم هدف تا تاریخ خودش نمی‌رسد.',
+        'با کم کردن حداکثر 30٪ هم هدف تا تاریخ خودش نمی‌رسد.',
       ],
     },
     if (suggestion.spendingExceedsIncome) 'خرج شما از درآمد بیشتر است.',

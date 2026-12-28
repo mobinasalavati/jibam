@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../investments/presentation/quantity_field.dart';
 import '../data/outing_repository.dart';
 import '../domain/outing_math.dart';
@@ -186,6 +187,7 @@ class _CostFormScreenState extends ConsumerState<CostFormScreen> {
         ),
         gap,
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _note,
           decoration: const InputDecoration(labelText: 'برای چه؟ (اختیاری)'),
         ),

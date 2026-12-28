@@ -9,6 +9,8 @@ import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/icon_box.dart';
 import '../../recurring/domain/recurring_generation_service.dart';
 import '../../recurring/presentation/providers/recurring_provider.dart';
+import '../../telegram/data/telegram_client.dart';
+import '../../telegram/presentation/providers/telegram_provider.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/presentation/providers/transactions_provider.dart';
 import '../data/backup_file_service.dart';
@@ -55,11 +57,29 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           encodeBackup(data, createdAt: now),
           'Jibam-backup-${now.year}-${two(now.month)}-${two(now.day)}.json',
         );
-    if (result == ExportResult.dismissed) return;
-    if (result == ExportResult.unconfirmed && !await _confirmSaved()) return;
+    // After the share sheet, which a browser opens only right on the tap.
+    // A copy that reached Telegram is a backup, whatever the sheet did.
+    if (!await _sendToTelegram(now)) {
+      if (result == ExportResult.dismissed) return;
+      if (result == ExportResult.unconfirmed && !await _confirmSaved()) return;
+    }
     await rememberBackup(now);
     if (mounted) ref.invalidate(lastBackupAtProvider);
   }, 'ذخیره‌ی پشتیبان انجام نشد');
+
+  /// True when the file arrived there; says how it went when connected.
+  Future<bool> _sendToTelegram(DateTime now) async {
+    try {
+      final sent = await ref.read(monthlySendServiceProvider).sendBackup(now);
+      if (sent) _say('پشتیبان به تلگرام هم فرستاده شد');
+      return sent;
+    } on TelegramException catch (error) {
+      _say(telegramErrorText(error.kind));
+    } catch (_) {
+      // Without the settings there is no telling that it was wanted.
+    }
+    return false;
+  }
 
   Future<bool> _confirmSaved() async {
     if (!mounted) return false;
@@ -158,7 +178,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'فایل پشتیبان همه‌ی داده‌ها را دارد و رمزگذاری نشده است.',
+                'فایل پشتیبان همه‌ی داده‌ها را دارد و رمزگذاری نشده است. '
+                'اگر تلگرام وصل باشد، همان‌جا هم فرستاده می‌شود.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),

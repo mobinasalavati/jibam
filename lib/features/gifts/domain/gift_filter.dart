@@ -1,7 +1,6 @@
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/utils/date_format.dart';
 import '../../../core/utils/fold_name.dart';
 import '../../reports/domain/report_period.dart';
 
@@ -56,12 +55,8 @@ List<Gift> filterGifts(
   );
 }
 
-/// Direction, thing, occasion and date; the amount is shown apart.
-String giftLine(Gift gift) {
-  final date = gift.date;
-  return [
-    '${gift.source == GiftSource.received ? '↓' : '↑'} ${gift.title}',
-    if (gift.occasion.isNotEmpty) gift.occasion,
-    if (date != null) formatJalaliDate(date),
-  ].join(' · ');
-}
+/// Direction, thing and occasion; the date and amount are shown apart.
+String giftLine(Gift gift) => [
+  '${gift.source == GiftSource.received ? '↓' : '↑'} ${gift.title}',
+  if (gift.occasion.isNotEmpty) gift.occasion,
+].join(' · ');

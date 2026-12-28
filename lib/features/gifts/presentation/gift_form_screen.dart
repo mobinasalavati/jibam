@@ -9,6 +9,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../claims/presentation/person_field.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../investments/domain/holdings.dart';
@@ -501,6 +502,7 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
     final earlier = _source == GiftSource.earlier;
     return [
       TextFormField(
+        inputFormatters: latinDigits,
         controller: _what,
         decoration: InputDecoration(
           labelText: investment || picked ? 'چی؟ (اختیاری)' : 'چی؟',

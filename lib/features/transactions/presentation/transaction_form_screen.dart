@@ -10,6 +10,7 @@ import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../../core/utils/fold_name.dart';
 import '../../debts/data/debt_check.dart';
@@ -292,6 +293,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         ),
         const SizedBox(height: 16),
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _noteController,
           decoration: InputDecoration(
             labelText: switch (_type) {

@@ -9,12 +9,14 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/hidden_amounts.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../../investments/presentation/labels.dart';
 import '../../reports/domain/report_period.dart';
 import '../domain/gift_filter.dart';
+import 'gift_date.dart';
 import 'gift_form_screen.dart';
 import 'providers/gifts_provider.dart';
 
@@ -156,6 +158,7 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
         ),
         const SizedBox(height: 12),
         TextField(
+          inputFormatters: latinDigits,
           controller: _search,
           decoration: const InputDecoration(
             labelText: 'جستجوی اسم',
@@ -221,7 +224,15 @@ class _GiftRow extends StatelessWidget {
     ].join(' · ');
     return ListTile(
       title: Text(giftLine(gift)),
-      subtitle: details.isEmpty ? null : Text(details),
+      subtitle: details.isEmpty && gift.date == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (details.isNotEmpty) Text(details),
+                if (gift.date case final date?) GiftDate(date),
+              ],
+            ),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => GiftFormScreen(gift: gift)),
       ),

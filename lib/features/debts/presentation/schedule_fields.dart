@@ -21,7 +21,9 @@ class ScheduleFields extends StatelessWidget {
     required this.amount,
     required this.date,
     required this.onDate,
+    this.dateLabel = 'تاریخ قسط بعدی (اختیاری)',
   });
+  final String dateLabel;
   final TextEditingController amount;
   final DateTime? date;
   final ValueChanged<DateTime?> onDate;
@@ -61,7 +63,7 @@ class ScheduleFields extends StatelessWidget {
             child: InputDecorator(
               isEmpty: date == null,
               decoration: InputDecoration(
-                labelText: 'تاریخ قسط بعدی (اختیاری)',
+                labelText: dateLabel,
                 errorText: field.errorText,
                 suffixIcon: date == null
                     ? const Icon(

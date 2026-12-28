@@ -7,6 +7,7 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../debts/data/debt_check.dart';
 import '../../debts/domain/debt_math.dart';
 import '../../debts/presentation/debt_messages.dart';
@@ -224,6 +225,7 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
     return [
       gap,
       TextFormField(
+        inputFormatters: latinDigits,
         controller: _name,
         decoration: InputDecoration(labelText: 'اسم (${kindName(kind)})'),
         validator: (value) =>
@@ -273,6 +275,7 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
         ),
         const SizedBox(height: 16),
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _note,
           decoration: const InputDecoration(labelText: 'چه خریدی؟ (اختیاری)'),
         ),

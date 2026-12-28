@@ -6,6 +6,9 @@ import 'package:financial_management/features/backup/data/backup_file_service.da
 import 'package:financial_management/features/backup/domain/backup_codec.dart';
 import 'package:financial_management/features/backup/presentation/backup_screen.dart';
 import 'package:financial_management/features/backup/presentation/providers/backup_provider.dart';
+import 'package:financial_management/features/telegram/data/telegram_client.dart';
+import 'package:financial_management/features/telegram/domain/monthly_send_service.dart';
+import 'package:financial_management/features/telegram/presentation/providers/telegram_provider.dart';
 import 'package:financial_management/features/transactions/data/transaction_repository.dart';
 import 'package:financial_management/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:financial_management/features/transactions/presentation/transactions_screen.dart';
@@ -17,6 +20,20 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import 'sample_backup.dart';
+
+class FakeTelegram extends Fake implements MonthlySendService {
+  int backups = 0;
+  bool connected = false;
+  TelegramError? error;
+
+  @override
+  Future<bool> sendBackup(DateTime now) async {
+    if (error != null) throw TelegramException(error!);
+    if (!connected) return false;
+    backups++;
+    return true;
+  }
+}
 
 class FakeFiles implements BackupFileService {
   String? picked;
@@ -39,6 +56,7 @@ class FakeFiles implements BackupFileService {
 void main() {
   late AppDatabase db;
   late FakeFiles files;
+  late FakeTelegram telegram;
   late ProviderContainer container;
 
   setUp(() {
@@ -51,6 +69,7 @@ void main() {
       ),
     );
     files = FakeFiles();
+    telegram = FakeTelegram();
   });
   tearDown(() => db.close());
 
@@ -60,6 +79,7 @@ void main() {
         overrides: [
           databaseProviderOverride(db),
           backupFileServiceProvider.overrideWithValue(files),
+          monthlySendServiceProvider.overrideWithValue(telegram),
         ],
         child: MaterialApp(home: screen),
       ),
@@ -83,6 +103,34 @@ void main() {
 
   String sampleFile() =>
       encodeBackup(sampleBackup(), createdAt: DateTime(2026, 12, 20));
+
+  testWidgets('a backup also goes to Telegram, and counts if only there', (
+    tester,
+  ) async {
+    telegram.connected = true;
+    files.result = ExportResult.dismissed;
+    await pump(tester, const BackupScreen());
+
+    await tester.tap(find.text('گرفتن پشتیبان'));
+    await tester.pumpAndSettle();
+
+    expect(telegram.backups, 1);
+    expect(find.text('پشتیبان به تلگرام هم فرستاده شد'), findsOneWidget);
+    expect(find.text('آخرین پشتیبان: امروز'), findsOneWidget);
+  });
+
+  testWidgets('a backup is kept when Telegram cannot be reached', (
+    tester,
+  ) async {
+    telegram.error = TelegramError.network;
+    await pump(tester, const BackupScreen());
+
+    await tester.tap(find.text('گرفتن پشتیبان'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('ارسال به تلگرام انجام نشد'), findsOneWidget);
+    expect(find.text('آخرین پشتیبان: امروز'), findsOneWidget);
+  });
 
   testWidgets('export writes a dated file and remembers when', (tester) async {
     await pump(tester, const BackupScreen());

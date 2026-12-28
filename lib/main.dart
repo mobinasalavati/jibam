@@ -6,6 +6,7 @@ import 'app.dart';
 import 'core/database/connection/connection.dart';
 import 'core/database/database.dart';
 import 'core/database/database_provider.dart';
+import 'core/database/latin_digits.dart';
 import 'core/database/storage_status.dart';
 import 'core/theme/app_font.dart';
 import 'core/utils/currency_format.dart';
@@ -29,6 +30,12 @@ void main() async {
     // Recurring generation is a secondary feature; a failure here (e.g. a
     // corrupted DB file or a locked file from a prior crash) shouldn't
     // prevent the app from opening. It will be retried on the next launch.
+  }
+
+  try {
+    await latinizeStoredDigits(db);
+  } catch (_) {
+    // Only how old text looks; the app opens without it.
   }
 
   StorageStatus storage;

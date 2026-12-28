@@ -9,6 +9,7 @@ import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/hidden_amounts.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../domain/holdings.dart';
 import 'description_field.dart';
@@ -256,6 +257,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
           const SizedBox(height: 16),
           TextFormField(
+            inputFormatters: latinDigits,
             controller: _note,
             decoration: const InputDecoration(
               labelText: 'برای چی فروختی؟ (اختیاری)',

@@ -57,7 +57,7 @@ void main() {
     expect(find.text('هدیه‌ها'), findsOneWidget);
     expect(find.text('دادم'), findsOneWidget);
     expect(find.text('گرفتم'), findsOneWidget);
-    expect(find.text('مریم · عطر'), findsOneWidget);
+    expect(find.text('مریم · عطر · تولد'), findsOneWidget);
     expect(find.text('علی · کتاب'), findsOneWidget);
     expect(find.textContaining('تولد'), findsOneWidget);
     expect(find.textContaining('777,000'), findsOneWidget);
@@ -66,7 +66,7 @@ void main() {
     // Told only: the expense of the period stays what was spent.
     expect(find.textContaining('778,000'), findsNothing);
 
-    await tester.tap(find.text('مریم · عطر'));
+    await tester.tap(find.text('مریم · عطر · تولد'));
     await tester.pumpAndSettle();
     expect(find.byType(GiftFormScreen), findsOneWidget);
   });

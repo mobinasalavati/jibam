@@ -11,6 +11,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
@@ -92,6 +93,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: TextField(
+                      inputFormatters: latinDigits,
                       autofocus: true,
                       decoration: const InputDecoration(
                         labelText: 'جستجو در دسته، یادداشت یا مبلغ',

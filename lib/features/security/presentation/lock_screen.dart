@@ -7,6 +7,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/icon_box.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../telegram/data/telegram_client.dart';
 import '../../telegram/presentation/providers/telegram_provider.dart';
 import '../data/pin_recovery.dart';
@@ -119,12 +120,13 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       ),
       if (_codeSent) ...[
         const Text(
-          'یک کد به تلگرامت فرستادیم. تا ۱۰ دقیقه معتبر است.',
+          'یک کد به تلگرامت فرستادیم. تا 10 دقیقه معتبر است.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12),
         ),
         const SizedBox(height: 12),
         TextField(
+          inputFormatters: latinDigits,
           controller: _codeController,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
@@ -169,6 +171,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 ),
                 const SizedBox(height: 16),
                 TextField(
+                  inputFormatters: latinDigits,
                   controller: _pinController,
                   obscureText: true,
                   keyboardType: TextInputType.number,

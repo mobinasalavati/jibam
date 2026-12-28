@@ -66,7 +66,7 @@ void main() {
   test('a gift as one line', () {
     expect(
       giftLine(_gift(1, occasion: 'عروسی', date: _day(1405, 8, 12))),
-      '↑ عطر · عروسی · 1405/08/12',
+      '↑ عطر · عروسی',
     );
     expect(giftLine(_gift(1, source: GiftSource.received)), '↓ عطر');
   });

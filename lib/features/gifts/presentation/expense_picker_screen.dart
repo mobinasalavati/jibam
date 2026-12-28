@@ -7,6 +7,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../core/utils/fold_name.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/hidden_amounts.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
@@ -74,6 +75,7 @@ class _ExpensePickerScreenState extends ConsumerState<ExpensePickerScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: TextField(
+            inputFormatters: latinDigits,
             decoration: const InputDecoration(
               labelText: 'جست‌وجو',
               prefixIcon: Icon(Icons.search),

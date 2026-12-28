@@ -73,6 +73,17 @@ class MonthlySendService {
     await _store.setLastSuccessAt(now);
   }
 
+  /// Only the backup file, when the user takes one. False when Telegram is
+  /// not connected. The schedule is left as it was.
+  Future<bool> sendBackup(DateTime now) async {
+    final settings = await _store.read();
+    final token = settings?.token;
+    if (settings == null || token == null) return false;
+    await _sendFile(token, settings.chatId, await _readData(), now);
+    await _store.setLastSuccessAt(now);
+    return true;
+  }
+
   /// The report of one chosen period.
   Future<void> sendPeriod(ReportPeriod period, DateTime now) async {
     final settings = await _store.read();

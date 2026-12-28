@@ -7,6 +7,7 @@ import '../../../core/utils/category_icons.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../budget/presentation/providers/budget_provider.dart';
 import 'providers/categories_provider.dart';
 
@@ -120,6 +121,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
       onDelete: _isEditing && !widget.category!.isDefault ? _delete : null,
       children: [
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _nameController,
           decoration: const InputDecoration(labelText: 'نام دسته'),
           validator: (value) => (value == null || value.trim().isEmpty)

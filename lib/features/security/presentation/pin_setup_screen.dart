@@ -6,6 +6,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/icon_box.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../telegram/presentation/providers/telegram_provider.dart';
 import 'providers/security_provider.dart';
@@ -33,7 +34,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
     final pin = normalizeDigits(_pinController.text.trim());
     final confirm = normalizeDigits(_confirmController.text.trim());
     if (pin.length < 4) {
-      setState(() => _error = 'رمز باید حداقل ۴ رقم باشد');
+      setState(() => _error = 'رمز باید حداقل 4 رقم باشد');
       return;
     }
     if (pin != confirm) {
@@ -89,6 +90,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                   ),
                   const SizedBox(height: 16),
                   TextField(
+                    inputFormatters: latinDigits,
                     controller: _pinController,
                     obscureText: true,
                     keyboardType: TextInputType.number,
@@ -104,6 +106,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                   ),
                 ] else ...[
                   TextField(
+                    inputFormatters: latinDigits,
                     controller: _pinController,
                     obscureText: true,
                     keyboardType: TextInputType.number,
@@ -111,6 +114,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextField(
+                    inputFormatters: latinDigits,
                     controller: _confirmController,
                     obscureText: true,
                     keyboardType: TextInputType.number,

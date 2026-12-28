@@ -6,6 +6,7 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../investments/presentation/quantity_field.dart';
 import '../data/claim_repository.dart';
 import 'claim_messages.dart';
@@ -108,6 +109,7 @@ class _ClaimFormScreenState extends ConsumerState<ClaimFormScreen> {
         DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
         gap,
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _note,
           decoration: const InputDecoration(labelText: 'توضیح (اختیاری)'),
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/widgets/amount_field.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../domain/quantity.dart';
 import 'labels.dart';
 
@@ -76,6 +77,7 @@ class QuantityField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final field = TextFormField(
+      inputFormatters: latinDigits,
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textDirection: TextDirection.ltr,

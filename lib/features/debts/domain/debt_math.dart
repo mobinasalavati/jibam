@@ -60,6 +60,23 @@ class DebtState {
   final int dueByMonthEnd, overdue;
 }
 
+/// How many days before its day an installment is brought to the user's eye.
+const reminderDays = 5;
+
+/// The debts whose next installment is near or late, the most pressing first,
+/// each with the days left to it (negative when it has passed).
+List<(DebtState, int)> reminders(List<DebtState> states, DateTime now) {
+  // In UTC, where every day is as long as the next.
+  DateTime day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+  return [
+    for (final state in states)
+      if (state.nextDue case final due?)
+        if (day(due).difference(day(now)).inDays case final left
+            when left <= reminderDays)
+          (state, left),
+  ]..sort((a, b) => a.$2.compareTo(b.$2));
+}
+
 /// [first] moved [index] Jalali months ahead, on its day of the month or the
 /// last day of a shorter month.
 DateTime dueDate(DateTime first, int index) {

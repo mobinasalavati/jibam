@@ -5,6 +5,7 @@ import '../../../core/database/database.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../claims/presentation/person_field.dart';
 import '../../claims/presentation/providers/claims_provider.dart';
@@ -146,6 +147,7 @@ class _OutingFormScreenState extends ConsumerState<OutingFormScreen> {
       onSave: _save,
       children: [
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _title,
           decoration: const InputDecoration(labelText: 'اسم دورهمی (اختیاری)'),
         ),

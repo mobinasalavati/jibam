@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/currency_format.dart';
+import '../../../core/utils/digit_normalizer.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../data/debt_check.dart';
 import '../domain/debt_math.dart';
 import '../../investments/presentation/quantity_field.dart';
@@ -28,6 +30,7 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
   final _paid = TextEditingController();
   final _received = TextEditingController();
   final _monthly = TextEditingController();
+  final _count = TextEditingController();
   DateTime? _due;
   late DateTime _date;
 
@@ -41,12 +44,13 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
     _date = old?.date ?? DateTime.now();
     if (old != null) _fill(old);
     // Added last: the switch's default depends on this field.
-    _paid.addListener(() => setState(() {}));
+    for (final c in [_paid, _monthly, _count, _total, _received]) {
+      c.addListener(() => setState(() {}));
+    }
   }
 
   void _fill(DebtState old) {
     _name.text = old.name;
-    _total.text = formatNumber(old.total);
     if (old.debt.paidBefore > 0) {
       _paid.text = formatNumber(old.debt.paidBefore);
     }
@@ -54,12 +58,19 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
     if (monthly != null) {
       _monthly.text = formatNumber(monthly);
       _due = old.formDue;
+      if (monthly > 0) {
+        final count = (old.total + monthly - 1) ~/ monthly;
+        _count.text = '$count';
+        // Left empty, so that it follows the two fields it comes from.
+        if (count * monthly == old.total) return;
+      }
     }
+    _total.text = formatNumber(old.total);
   }
 
   @override
   void dispose() {
-    for (final c in [_name, _total, _paid, _received, _monthly]) {
+    for (final c in [_name, _total, _paid, _received, _monthly, _count]) {
       c.dispose();
     }
     super.dispose();
@@ -73,6 +84,41 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
         _date.month == now.month &&
         _date.day == now.day;
     return _asIncome ?? (today && _paid.text.trim().isEmpty);
+  }
+
+  /// The installments' amount times their number, when both are written.
+  int? get _computed {
+    final monthly = parseAmount(_monthly.text);
+    final count = int.tryParse(normalizeDigits(_count.text.trim()));
+    return monthly == null || monthly <= 0 || count == null || count <= 0
+        ? null
+        : monthly * count;
+  }
+
+  int? get _totalToPay =>
+      _total.text.trim().isEmpty ? _computed : parseAmount(_total.text);
+
+  String? get _totalHelper {
+    final total = _totalToPay;
+    if (total == null) return 'اگر قسط دارد، لازم نیست بنویسید';
+    final received = parseAmount(_received.text);
+    return [
+      if (_total.text.trim().isEmpty)
+        'خالی بگذارید؛ حساب می‌شود: ${formatToman(total)}',
+      if (received != null && received > 0 && total > received)
+        '${formatToman(total - received)} بیشتر از مبلغی که گرفته‌اید',
+    ].join('\n');
+  }
+
+  /// The next installment to pay. A new loan is given its first one, so
+  /// those already paid are stepped over.
+  Schedule? _schedule(int paidBefore) {
+    final schedule = scheduleOf(_monthly, _due);
+    if (schedule == null || widget.existing != null) return schedule;
+    return (
+      monthly: schedule.monthly,
+      firstDue: dueDate(schedule.firstDue, paidBefore ~/ schedule.monthly),
+    );
   }
 
   Future<void> _pickDate() async {
@@ -92,10 +138,10 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
           .saveLoan(
             old: old?.debt,
             name: _name.text.trim(),
-            total: parseAmount(_total.text)!,
+            total: _totalToPay!,
             date: _date,
             paidBefore: parseAmount(_paid.text) ?? 0,
-            schedule: scheduleOf(_monthly, _due),
+            schedule: _schedule(parseAmount(_paid.text) ?? 0),
             received: received != null && received > 0 ? received : null,
           );
       if (mounted) Navigator.of(context).pop();
@@ -113,25 +159,11 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
       onSave: _save,
       children: [
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _name,
           decoration: const InputDecoration(labelText: 'اسم وام'),
           validator: (value) =>
               (value ?? '').trim().isEmpty ? 'اسم را بنویسید' : null,
-        ),
-        gap,
-        AmountField(
-          controller: _total,
-          label: 'کل مبلغی که باید پس بدهم',
-          validator: validateAmount,
-        ),
-        gap,
-        DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
-        gap,
-        AmountField(
-          controller: _paid,
-          label: 'تا الان چقدر پس داده‌ام (اختیاری)',
-          validator: validatePaid,
-          helperText: paidHelper(widget.existing),
         ),
         if (widget.existing == null) ...[
           gap,
@@ -144,10 +176,50 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
           ),
         ] else
           gap,
+        DateField(label: 'تاریخ گرفتن وام', date: _date, onTap: _pickDate),
+        gap,
         ScheduleFields(
           amount: _monthly,
           date: _due,
           onDate: (date) => setState(() => _due = date),
+          dateLabel: widget.existing == null
+              ? 'تاریخ اولین قسط (اختیاری)'
+              : 'تاریخ قسط بعدی (اختیاری)',
+        ),
+        gap,
+        TextFormField(
+          inputFormatters: latinDigits,
+          controller: _count,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.right,
+          decoration: const InputDecoration(
+            labelText: 'چند قسط است؟ (چند ماه)',
+          ),
+          validator: (value) {
+            final text = normalizeDigits((value ?? '').trim());
+            return text.isEmpty || (int.tryParse(text) ?? 0) > 0
+                ? null
+                : 'یک عدد درست بنویسید';
+          },
+        ),
+        gap,
+        AmountField(
+          controller: _total,
+          label: 'کل مبلغی که باید پس بدهم',
+          helperText: _totalHelper,
+          validator: (value) => (value ?? '').trim().isNotEmpty
+              ? validateAmount(value)
+              : _computed == null
+              ? 'قسط و تعدادش، یا کل مبلغ را بنویسید'
+              : null,
+        ),
+        gap,
+        AmountField(
+          controller: _paid,
+          label: 'تا الان چقدر پس داده‌ام (اختیاری)',
+          validator: validatePaid,
+          helperText: paidHelper(widget.existing),
         ),
         const SizedBox(height: 8),
         const Text(paidOnlyHint, style: TextStyle(fontSize: 12)),

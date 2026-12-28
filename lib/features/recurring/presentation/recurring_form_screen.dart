@@ -9,6 +9,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/utils/recurrence_frequency_labels.dart';
 import '../../../core/widgets/labeled_dropdown_field.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/recurring_provider.dart';
@@ -173,6 +174,7 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
         DateField(label: 'تاریخ شروع', date: _startDate, onTap: _pickDate),
         const SizedBox(height: 16),
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _noteController,
           decoration: const InputDecoration(labelText: 'یادداشت (اختیاری)'),
         ),

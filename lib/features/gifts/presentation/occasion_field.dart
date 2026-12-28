@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/latin_digits.dart';
+
 const occasions = [
   'تولد',
   'عید',
@@ -22,6 +24,7 @@ class OccasionField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextFormField(
+          inputFormatters: latinDigits,
           controller: controller,
           decoration: const InputDecoration(labelText: 'دلیل (اختیاری)'),
         ),

@@ -6,6 +6,7 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
+import '../../../core/widgets/latin_digits.dart';
 import 'providers/budget_provider.dart';
 
 class GoalFormScreen extends ConsumerStatefulWidget {
@@ -109,6 +110,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
       onDelete: _isEditing ? _delete : null,
       children: [
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _name,
           decoration: const InputDecoration(labelText: 'نام هدف'),
           validator: (value) => (value == null || value.trim().isEmpty)

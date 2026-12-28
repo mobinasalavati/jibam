@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/database/database.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../domain/quantity.dart';
 import 'labels.dart';
 
@@ -38,6 +39,7 @@ class CoinFields extends StatelessWidget {
         if (type == CoinType.parsian) ...[
           const SizedBox(height: 16),
           TextFormField(
+            inputFormatters: latinDigits,
             controller: soot,
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(labelText: 'وزن سکه (سوت)'),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/fold_name.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../../gifts/presentation/providers/gifts_provider.dart';
 import 'providers/claims_provider.dart';
 
@@ -45,6 +46,7 @@ class _PersonFieldState extends ConsumerState<PersonField> {
       // A suggestion is taken by tapping it only: the keyboard's done key must
       // not swap the typed name for another one.
       fieldViewBuilder: (context, controller, focus, _) => TextFormField(
+        inputFormatters: latinDigits,
         controller: controller,
         focusNode: focus,
         decoration: InputDecoration(labelText: widget.label),

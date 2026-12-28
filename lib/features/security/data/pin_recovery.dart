@@ -38,7 +38,7 @@ class PinRecovery {
     await _client.sendMessage(
       token,
       settings!.chatId,
-      'کد برداشتن قفل جیبم: $code\nتا ۱۰ دقیقه معتبر است. '
+      'کد برداشتن قفل جیبم: $code\nتا 10 دقیقه معتبر است. '
       'اگر خودت نخواسته‌ای، به آن توجه نکن.',
     );
   }

@@ -6,7 +6,9 @@ import 'package:financial_management/features/gifts/presentation/gifts_screen.da
 import 'package:financial_management/features/investments/presentation/investment_form_screen.dart';
 import 'package:financial_management/features/investments/presentation/investments_screen.dart';
 import 'package:financial_management/features/accounts/data/account_repository.dart';
+import 'package:financial_management/core/utils/date_format.dart';
 import 'package:financial_management/features/gifts/data/gift_repository.dart';
+import 'package:financial_management/features/investments/domain/holdings.dart';
 import 'package:financial_management/features/transactions/data/transaction_repository.dart';
 import 'package:financial_management/features/transactions/presentation/entry_tile.dart';
 import 'package:financial_management/features/transactions/presentation/transaction_form_screen.dart';
@@ -454,6 +456,124 @@ void main() {
       },
     );
   }
+
+  testWidgets('a gift shows what and why, with its date below', (tester) async {
+    await pumpScreen(
+      tester,
+      const GiftsScreen(),
+      gifts: [
+        Gift(
+          id: 1,
+          person: 'مریم',
+          title: 'روسری',
+          source: GiftSource.earlier,
+          date: DateTime(2026, 5, 1),
+          name: '',
+          occasion: 'تولد',
+          toInvestments: false,
+        ),
+      ],
+      size: const Size(360, 1600),
+    );
+    final what = find.text('↑ روسری · تولد');
+    final when = find.text(formatJalaliDate(DateTime(2026, 5, 1)));
+    expect(what, findsOneWidget);
+    expect(tester.getTopLeft(when).dy, greaterThan(tester.getTopLeft(what).dy));
+    expect(tester.widget<Text>(when).style!.fontSize, 11);
+  });
+
+  testWidgets('a given coin tells in the investments what left them', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const InvestmentsScreen(),
+      investments: [
+        Investment(
+          id: 1,
+          amount: 1000,
+          date: DateTime(2026, 9, 1),
+          kind: InvestmentKind.coin,
+          coinType: CoinType.quarter,
+          name: '',
+          quantity: 2,
+          note: '',
+        ),
+      ],
+      gifts: [
+        Gift(
+          id: 1,
+          person: 'مریم',
+          title: 'ربع سکه',
+          source: GiftSource.investment,
+          date: DateTime(2026, 11, 1),
+          kind: InvestmentKind.coin,
+          coinType: CoinType.quarter,
+          name: '',
+          quantity: 1,
+          occasion: 'عروسی',
+          toInvestments: false,
+        ),
+      ],
+      size: const Size(360, 1600),
+    );
+    expect(find.text('ربع سکه · عروسی'), findsOneWidget);
+    expect(find.text('از سرمایه کم شد: 1 عدد'), findsOneWidget);
+    expect(find.text(formatJalaliDate(DateTime(2026, 11, 1))), findsOneWidget);
+  });
+
+  testWidgets('deleting a given coin puts it back in the investments', (
+    tester,
+  ) async {
+    final db = memory();
+    addTearDown(db.close);
+    await db
+        .into(db.investments)
+        .insert(
+          InvestmentsCompanion.insert(
+            amount: 1000,
+            date: DateTime(2026, 10, 1),
+            kind: InvestmentKind.coin,
+            coinType: const Value(CoinType.quarter),
+            quantity: const Value(1),
+          ),
+        );
+    await GiftRepository(db).save(
+      GiftsCompanion.insert(
+        person: 'مریم',
+        title: 'ربع سکه',
+        source: GiftSource.investment,
+        date: Value(DateTime(2026, 11, 1)),
+        kind: const Value(InvestmentKind.coin),
+        coinType: const Value(CoinType.quarter),
+        quantity: const Value(1),
+      ),
+    );
+    Future<double> held() async {
+      final portfolio = portfolioAsOf(
+        await db.select(db.investments).get(),
+        const [],
+        gifts: await db.select(db.gifts).get(),
+      );
+      return portfolio.holdings.fold<double>(0, (sum, h) => sum + h.quantity);
+    }
+
+    expect(await held(), 0);
+    await pumpScreen(
+      tester,
+      GiftFormScreen(gift: (await db.select(db.gifts).get()).single),
+      db: db,
+      investments: await db.select(db.investments).get(),
+      size: const Size(360, 1600),
+    );
+    await tester.tap(find.byTooltip('حذف'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'حذف'));
+    await tester.pumpAndSettle();
+
+    expect(await db.select(db.gifts).get(), isEmpty);
+    expect(await held(), 1);
+  });
 
   testWidgets('the chosen year and month can be read on a small screen', (
     tester,

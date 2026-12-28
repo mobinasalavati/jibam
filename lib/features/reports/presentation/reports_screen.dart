@@ -16,6 +16,7 @@ import '../../../core/widgets/summary_cards.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../debts/presentation/debt_detail_screen.dart';
 import '../../gifts/domain/gift_filter.dart';
+import '../../gifts/presentation/gift_date.dart';
 import '../../gifts/presentation/gift_form_screen.dart';
 import '../../gifts/presentation/providers/gifts_provider.dart';
 import '../../investments/presentation/investment_tile.dart';
@@ -306,14 +307,20 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             children: [
               for (final gift in list)
                 ListTile(
-                  title: Text('${gift.person} · ${gift.title}'),
-                  subtitle: Text(
+                  title: Text(
                     [
+                      gift.person,
+                      gift.title,
                       if (gift.occasion.isNotEmpty) gift.occasion,
-                      formatJalaliDate(gift.date!),
-                      if (gift.amount case final amount?)
-                        maskable(context, formatToman(amount)),
                     ].join(' · '),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (gift.amount case final amount?)
+                        Text(maskable(context, formatToman(amount))),
+                      GiftDate(gift.date!),
+                    ],
                   ),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(

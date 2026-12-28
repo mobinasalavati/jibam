@@ -6,6 +6,7 @@ import '../../claims/presentation/claims_screen.dart';
 import '../../claims/presentation/providers/claims_provider.dart';
 import '../../investments/presentation/labels.dart';
 import '../../debts/domain/debt_math.dart';
+import '../../debts/presentation/debt_detail_screen.dart';
 import '../../debts/presentation/debts_screen.dart';
 import '../../debts/presentation/providers/debts_provider.dart';
 
@@ -97,6 +98,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              const _Reminders(),
               // Its messages spell out amounts.
               if (!hidden) const BudgetBanner(),
               _MonthCard(report: dashboard.month),
@@ -216,6 +218,51 @@ class _MonthCard extends StatelessWidget {
     if (change == 0) return 'مثل ماه قبل تا همین روز';
     return '${change.abs()}٪ ${change > 0 ? 'بیشتر' : 'کمتر'} '
         'از ماه قبل تا همین روز';
+  }
+}
+
+/// The installments to be paid in the next few days, and the late ones.
+class _Reminders extends ConsumerWidget {
+  const _Reminders();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final due = reminders(
+      ref.watch(debtStatesProvider).value ?? const <DebtState>[],
+      ref.watch(nowProvider),
+    );
+    if (due.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppListCard(
+        children: [
+          for (final (state, left) in due)
+            ListTile(
+              leading: Icon(
+                Icons.notifications_active_outlined,
+                color: left < 0 ? AppColors.expense : AppColors.primary,
+              ),
+              title: Text(
+                'قسط ${state.name}: ${switch (left) {
+                  < 0 => '${-left} روز از سررسید گذشته',
+                  0 => 'امروز',
+                  1 => 'فردا',
+                  _ => '$left روز دیگر',
+                }}',
+              ),
+              subtitle: Text(
+                '${formatJalaliDate(state.nextDue!)} · '
+                '${HiddenAmounts.of(context) ? HiddenAmounts.mask : formatToman(state.nextDueAmount)}',
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => DebtDetailScreen(state.debt.id),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 

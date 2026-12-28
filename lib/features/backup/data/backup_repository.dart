@@ -1,4 +1,5 @@
 import '../../../core/database/database.dart';
+import '../../../core/database/latin_digits.dart';
 import '../../../core/database/gold_migration.dart';
 import '../domain/backup_codec.dart';
 
@@ -77,6 +78,7 @@ class BackupRepository {
       });
       // Files from before investments recorded gold as an expense.
       if (data.version < 3) await moveGoldToInvestments(_db);
+      await latinizeStoredDigits(_db);
     });
   }
 }

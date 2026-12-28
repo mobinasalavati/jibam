@@ -8,6 +8,7 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
+import '../../../core/widgets/latin_digits.dart';
 import '../data/debt_check.dart';
 import '../domain/debt_math.dart';
 import '../../investments/presentation/quantity_field.dart';
@@ -122,6 +123,7 @@ class _PaymentFormScreenState extends ConsumerState<PaymentFormScreen> {
         DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
         const SizedBox(height: 16),
         TextFormField(
+          inputFormatters: latinDigits,
           controller: _note,
           decoration: const InputDecoration(labelText: 'یادداشت (اختیاری)'),
         ),
