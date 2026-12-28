@@ -15,7 +15,11 @@ import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_cards.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../debts/presentation/debt_detail_screen.dart';
+import '../../gifts/domain/gift_filter.dart';
+import '../../gifts/presentation/gift_form_screen.dart';
+import '../../gifts/presentation/providers/gifts_provider.dart';
 import '../../investments/presentation/investment_tile.dart';
+import '../../investments/presentation/labels.dart';
 import '../../telegram/data/telegram_client.dart';
 import '../../telegram/presentation/providers/telegram_provider.dart';
 import '../../telegram/presentation/telegram_screen.dart';
@@ -273,6 +277,53 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               : report.entries,
         ),
       ],
+      ..._giftSection(report.period),
+    ];
+  }
+
+  /// Who was given what, and who gave what; told only, never added up.
+  List<Widget> _giftSection(ReportPeriod period) {
+    final gifts = giftsIn(
+      ref.watch(giftsProvider).value ?? const <Gift>[],
+      period,
+    );
+    if (gifts.given.isEmpty && gifts.received.isEmpty) return const [];
+    return [
+      const SectionTitle('هدیه‌ها'),
+      for (final (label, list) in [
+        ('دادم', gifts.given),
+        ('گرفتم', gifts.received),
+      ])
+        if (list.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+            ),
+          ),
+          AppListCard(
+            children: [
+              for (final gift in list)
+                ListTile(
+                  title: Text('${gift.person} · ${gift.title}'),
+                  subtitle: Text(
+                    [
+                      if (gift.occasion.isNotEmpty) gift.occasion,
+                      formatJalaliDate(gift.date!),
+                      if (gift.amount case final amount?)
+                        maskable(context, formatToman(amount)),
+                    ].join(' · '),
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => GiftFormScreen(gift: gift),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
     ];
   }
 

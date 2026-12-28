@@ -15,6 +15,7 @@ import '../../budget/domain/budget_status.dart';
 import '../../claims/domain/claim_math.dart';
 import '../../budget/domain/goal_math.dart';
 import '../../debts/domain/debt_math.dart';
+import '../../gifts/domain/gift_filter.dart';
 import '../../investments/domain/holdings.dart';
 import '../../investments/domain/investment_labels.dart';
 import '../../reports/domain/period_report.dart';
@@ -46,7 +47,10 @@ class _Pages {
   late Canvas canvas;
   double y = 0;
 
-  _Pages() {
+  /// Told of every piece of text, and whether any of it was cut.
+  final void Function(String value, bool clipped)? onText;
+
+  _Pages([this.onText]) {
     _start();
   }
 
@@ -70,7 +74,38 @@ class _Pages {
     return true;
   }
 
-  /// One line of text whose right edge is at [right], or centred on it.
+  TextPainter _lay(
+    String value, {
+    required double maxWidth,
+    required double size,
+    bool bold = false,
+    bool wrap = false,
+    Color color = _ink,
+  }) => TextPainter(
+    text: TextSpan(
+      text: value,
+      style: TextStyle(
+        fontFamily: 'Vazirmatn',
+        fontSize: size,
+        fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+        color: color,
+      ),
+    ),
+    textDirection: TextDirection.rtl,
+    maxLines: wrap ? null : 1,
+    ellipsis: wrap ? null : '…',
+  )..layout(maxWidth: maxWidth);
+
+  /// How tall [value] is when it wraps within [maxWidth].
+  double heightOf(String value, {required double maxWidth, double size = 24}) {
+    final painter = _lay(value, maxWidth: maxWidth, size: size, wrap: true);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  /// One line of text whose right edge is at [right], or centred on it; with
+  /// [wrap] as many lines as it needs.
   void text(
     String value, {
     required double right,
@@ -79,22 +114,18 @@ class _Pages {
     double size = 24,
     bool bold = false,
     bool centred = false,
+    bool wrap = false,
     Color color = _ink,
   }) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          fontFamily: 'Vazirmatn',
-          fontSize: size,
-          fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-          color: color,
-        ),
-      ),
-      textDirection: TextDirection.rtl,
-      maxLines: 1,
-      ellipsis: '…',
-    )..layout(maxWidth: maxWidth);
+    final painter = _lay(
+      value,
+      maxWidth: maxWidth,
+      size: size,
+      bold: bold,
+      wrap: wrap,
+      color: color,
+    );
+    onText?.call(value, painter.didExceedMaxLines);
     painter.paint(
       canvas,
       Offset(right - painter.width / (centred ? 2 : 1), top ?? y),
@@ -278,6 +309,11 @@ class ReportDocument {
     ];
   }();
 
+  late final ({List<Gift> given, List<Gift> received}) gifts = giftsIn(
+    data.gifts,
+    report.period,
+  );
+
   late final int investedAtEnd = portfolioAsOf(
     data.investments,
     data.sales,
@@ -338,8 +374,11 @@ class ReportDocument {
 }
 
 /// The pages of the report, drawn but not yet turned into pixels.
-List<ui.Picture> drawReport(ReportDocument document) {
-  final pages = _Pages();
+List<ui.Picture> drawReport(
+  ReportDocument document, {
+  void Function(String value, bool clipped)? onText,
+}) {
+  final pages = _Pages(onText);
   const right = _width - _margin;
   final report = document.report;
 
@@ -495,6 +534,8 @@ List<ui.Picture> drawReport(ReportDocument document) {
     }
   }
 
+  _gifts(pages, document, heading);
+
   if (document.entries.isNotEmpty) {
     void columns() {
       pages.text('تاریخ', right: right, color: _muted, size: 20);
@@ -622,6 +663,64 @@ void _investments(
 
   pages.y += 10;
   line('جمع سرمایه تا پایان دوره', formatToman(document.investedAtEnd));
+}
+
+/// The gifts of the period. Each has its own lines, so that no name, thing or
+/// occasion is cut.
+void _gifts(
+  _Pages pages,
+  ReportDocument document,
+  void Function(String, {double room}) heading,
+) {
+  final (:given, :received) = document.gifts;
+  if (given.isEmpty && received.isEmpty) return;
+  const right = _width - _margin;
+  const size = 20.0;
+  const nameWidth = 440.0;
+  const restWidth = _width - 2 * _margin;
+  heading('هدیه‌ها', room: 220);
+  for (final (label, list) in [('دادم', given), ('گرفتم', received)]) {
+    if (list.isEmpty) continue;
+    pages.ensure(140);
+    pages.text(label, right: right, bold: true, size: 22);
+    pages.y += 40;
+    for (final gift in list) {
+      final lines = [
+        gift.title,
+        if (gift.occasion.isNotEmpty) gift.occasion,
+      ];
+      double height(String value, double width) =>
+          pages.heightOf(value, maxWidth: width, size: size);
+      final first = height(gift.person, nameWidth);
+      pages.ensure(
+        lines.fold(first + 12, (sum, l) => sum + height(l, restWidth)),
+      );
+      pages.text(
+        gift.person,
+        right: right,
+        maxWidth: nameWidth,
+        size: size,
+        wrap: true,
+      );
+      pages.text(formatJalaliDate(gift.date!), right: right - 480, size: size);
+      if (gift.amount case final amount?) {
+        pages.text(formatToman(amount), right: 280, size: size);
+      }
+      pages.y += first;
+      for (final line in lines) {
+        pages.text(
+          line,
+          right: right,
+          maxWidth: restWidth,
+          size: size,
+          color: _muted,
+          wrap: true,
+        );
+        pages.y += height(line, restWidth);
+      }
+      pages.y += 12;
+    }
+  }
 }
 
 /// Horizontal bars, one per name, the longest filling the room there is.
