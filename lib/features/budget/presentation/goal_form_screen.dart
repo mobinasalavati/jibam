@@ -22,6 +22,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   late final TextEditingController _target;
   late final TextEditingController _saved;
   late DateTime _date;
+  late bool _countsInvestments;
 
   bool get _isEditing => widget.goal != null;
 
@@ -41,6 +42,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
     );
     final now = DateTime.now();
     _date = goal?.targetDate ?? DateTime(now.year + 1, now.month, now.day);
+    _countsInvestments = goal?.countsInvestments ?? false;
   }
 
   @override
@@ -72,6 +74,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
           targetAmount: target,
           savedAmount: saved,
           targetDate: _date,
+          countsInvestments: _countsInvestments,
         ),
       );
     } else {
@@ -80,6 +83,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
         targetAmount: target,
         savedAmount: saved,
         targetDate: _date,
+        countsInvestments: _countsInvestments,
       );
     }
     if (mounted) Navigator.of(context).pop();
@@ -136,6 +140,16 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
         ),
         const SizedBox(height: 16),
         DateField(label: 'تاریخ هدف', date: _date, onTap: _pickDate),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('سرمایه‌ام هم حساب شود'),
+          subtitle: const Text(
+            'به قیمت خرید به «پس‌انداز شده» اضافه می‌شود؛ فقط برای یک هدف.',
+          ),
+          value: _countsInvestments,
+          onChanged: (value) => setState(() => _countsInvestments = value),
+        ),
       ],
     );
   }

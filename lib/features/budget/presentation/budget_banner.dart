@@ -38,7 +38,7 @@ class BudgetBanner extends ConsumerWidget {
     final impact = impactMessage(
       overspend: totalOverspend(statuses),
       requiredMonthly: totalRequiredMonthly(
-        ref.watch(goalsProvider).value ?? const [],
+        ref.watch(countedGoalsProvider).value ?? const [],
         now,
       ),
     );

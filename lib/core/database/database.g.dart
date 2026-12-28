@@ -3649,6 +3649,21 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _countsInvestmentsMeta = const VerificationMeta(
+    'countsInvestments',
+  );
+  @override
+  late final GeneratedColumn<bool> countsInvestments = GeneratedColumn<bool>(
+    'counts_investments',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("counts_investments" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3656,6 +3671,7 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     targetAmount,
     savedAmount,
     targetDate,
+    countsInvestments,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3708,6 +3724,15 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     } else if (isInserting) {
       context.missing(_targetDateMeta);
     }
+    if (data.containsKey('counts_investments')) {
+      context.handle(
+        _countsInvestmentsMeta,
+        countsInvestments.isAcceptableOrUnknown(
+          data['counts_investments']!,
+          _countsInvestmentsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3737,6 +3762,10 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}target_date'],
       )!,
+      countsInvestments: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}counts_investments'],
+      )!,
     );
   }
 
@@ -3752,12 +3781,17 @@ class Goal extends DataClass implements Insertable<Goal> {
   final int targetAmount;
   final int savedAmount;
   final DateTime targetDate;
+
+  /// Whether the money in investments is part of what is saved for this goal.
+  /// True for at most one goal.
+  final bool countsInvestments;
   const Goal({
     required this.id,
     required this.name,
     required this.targetAmount,
     required this.savedAmount,
     required this.targetDate,
+    required this.countsInvestments,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3767,6 +3801,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     map['target_amount'] = Variable<int>(targetAmount);
     map['saved_amount'] = Variable<int>(savedAmount);
     map['target_date'] = Variable<DateTime>(targetDate);
+    map['counts_investments'] = Variable<bool>(countsInvestments);
     return map;
   }
 
@@ -3777,6 +3812,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       targetAmount: Value(targetAmount),
       savedAmount: Value(savedAmount),
       targetDate: Value(targetDate),
+      countsInvestments: Value(countsInvestments),
     );
   }
 
@@ -3791,6 +3827,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       targetAmount: serializer.fromJson<int>(json['targetAmount']),
       savedAmount: serializer.fromJson<int>(json['savedAmount']),
       targetDate: serializer.fromJson<DateTime>(json['targetDate']),
+      countsInvestments: serializer.fromJson<bool>(json['countsInvestments']),
     );
   }
   @override
@@ -3802,6 +3839,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       'targetAmount': serializer.toJson<int>(targetAmount),
       'savedAmount': serializer.toJson<int>(savedAmount),
       'targetDate': serializer.toJson<DateTime>(targetDate),
+      'countsInvestments': serializer.toJson<bool>(countsInvestments),
     };
   }
 
@@ -3811,12 +3849,14 @@ class Goal extends DataClass implements Insertable<Goal> {
     int? targetAmount,
     int? savedAmount,
     DateTime? targetDate,
+    bool? countsInvestments,
   }) => Goal(
     id: id ?? this.id,
     name: name ?? this.name,
     targetAmount: targetAmount ?? this.targetAmount,
     savedAmount: savedAmount ?? this.savedAmount,
     targetDate: targetDate ?? this.targetDate,
+    countsInvestments: countsInvestments ?? this.countsInvestments,
   );
   Goal copyWithCompanion(GoalsCompanion data) {
     return Goal(
@@ -3831,6 +3871,9 @@ class Goal extends DataClass implements Insertable<Goal> {
       targetDate: data.targetDate.present
           ? data.targetDate.value
           : this.targetDate,
+      countsInvestments: data.countsInvestments.present
+          ? data.countsInvestments.value
+          : this.countsInvestments,
     );
   }
 
@@ -3841,14 +3884,21 @@ class Goal extends DataClass implements Insertable<Goal> {
           ..write('name: $name, ')
           ..write('targetAmount: $targetAmount, ')
           ..write('savedAmount: $savedAmount, ')
-          ..write('targetDate: $targetDate')
+          ..write('targetDate: $targetDate, ')
+          ..write('countsInvestments: $countsInvestments')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, targetAmount, savedAmount, targetDate);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    targetAmount,
+    savedAmount,
+    targetDate,
+    countsInvestments,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3857,7 +3907,8 @@ class Goal extends DataClass implements Insertable<Goal> {
           other.name == this.name &&
           other.targetAmount == this.targetAmount &&
           other.savedAmount == this.savedAmount &&
-          other.targetDate == this.targetDate);
+          other.targetDate == this.targetDate &&
+          other.countsInvestments == this.countsInvestments);
 }
 
 class GoalsCompanion extends UpdateCompanion<Goal> {
@@ -3866,12 +3917,14 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   final Value<int> targetAmount;
   final Value<int> savedAmount;
   final Value<DateTime> targetDate;
+  final Value<bool> countsInvestments;
   const GoalsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.targetAmount = const Value.absent(),
     this.savedAmount = const Value.absent(),
     this.targetDate = const Value.absent(),
+    this.countsInvestments = const Value.absent(),
   });
   GoalsCompanion.insert({
     this.id = const Value.absent(),
@@ -3879,6 +3932,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     required int targetAmount,
     this.savedAmount = const Value.absent(),
     required DateTime targetDate,
+    this.countsInvestments = const Value.absent(),
   }) : name = Value(name),
        targetAmount = Value(targetAmount),
        targetDate = Value(targetDate);
@@ -3888,6 +3942,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Expression<int>? targetAmount,
     Expression<int>? savedAmount,
     Expression<DateTime>? targetDate,
+    Expression<bool>? countsInvestments,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3895,6 +3950,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       if (targetAmount != null) 'target_amount': targetAmount,
       if (savedAmount != null) 'saved_amount': savedAmount,
       if (targetDate != null) 'target_date': targetDate,
+      if (countsInvestments != null) 'counts_investments': countsInvestments,
     });
   }
 
@@ -3904,6 +3960,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Value<int>? targetAmount,
     Value<int>? savedAmount,
     Value<DateTime>? targetDate,
+    Value<bool>? countsInvestments,
   }) {
     return GoalsCompanion(
       id: id ?? this.id,
@@ -3911,6 +3968,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       targetAmount: targetAmount ?? this.targetAmount,
       savedAmount: savedAmount ?? this.savedAmount,
       targetDate: targetDate ?? this.targetDate,
+      countsInvestments: countsInvestments ?? this.countsInvestments,
     );
   }
 
@@ -3932,6 +3990,9 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     if (targetDate.present) {
       map['target_date'] = Variable<DateTime>(targetDate.value);
     }
+    if (countsInvestments.present) {
+      map['counts_investments'] = Variable<bool>(countsInvestments.value);
+    }
     return map;
   }
 
@@ -3942,7 +4003,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
           ..write('name: $name, ')
           ..write('targetAmount: $targetAmount, ')
           ..write('savedAmount: $savedAmount, ')
-          ..write('targetDate: $targetDate')
+          ..write('targetDate: $targetDate, ')
+          ..write('countsInvestments: $countsInvestments')
           ..write(')'))
         .toString();
   }
@@ -10804,6 +10866,7 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   required int targetAmount,
   Value<int> savedAmount,
   required DateTime targetDate,
+  Value<bool> countsInvestments,
 });
 typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<int> id,
@@ -10811,6 +10874,7 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<int> targetAmount,
   Value<int> savedAmount,
   Value<DateTime> targetDate,
+  Value<bool> countsInvestments,
 });
 
 class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
@@ -10843,6 +10907,11 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
 
   ColumnFilters<DateTime> get targetDate => $composableBuilder(
     column: $table.targetDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get countsInvestments => $composableBuilder(
+    column: $table.countsInvestments,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10880,6 +10949,11 @@ class $$GoalsTableOrderingComposer
     column: $table.targetDate,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get countsInvestments => $composableBuilder(
+    column: $table.countsInvestments,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$GoalsTableAnnotationComposer
@@ -10909,6 +10983,11 @@ class $$GoalsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get targetDate => $composableBuilder(
     column: $table.targetDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get countsInvestments => $composableBuilder(
+    column: $table.countsInvestments,
     builder: (column) => column,
   );
 }
@@ -10946,12 +11025,14 @@ class $$GoalsTableTableManager
                 Value<int> targetAmount = const Value.absent(),
                 Value<int> savedAmount = const Value.absent(),
                 Value<DateTime> targetDate = const Value.absent(),
+                Value<bool> countsInvestments = const Value.absent(),
               }) => GoalsCompanion(
                 id: id,
                 name: name,
                 targetAmount: targetAmount,
                 savedAmount: savedAmount,
                 targetDate: targetDate,
+                countsInvestments: countsInvestments,
               ),
           createCompanionCallback:
               ({
@@ -10960,12 +11041,14 @@ class $$GoalsTableTableManager
                 required int targetAmount,
                 Value<int> savedAmount = const Value.absent(),
                 required DateTime targetDate,
+                Value<bool> countsInvestments = const Value.absent(),
               }) => GoalsCompanion.insert(
                 id: id,
                 name: name,
                 targetAmount: targetAmount,
                 savedAmount: savedAmount,
                 targetDate: targetDate,
+                countsInvestments: countsInvestments,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -169,7 +169,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       final transactions = await ref
           .read(transactionRepositoryProvider)
           .getAll();
-      final goals = await ref.read(goalRepositoryProvider).getAll();
+      final goals = await ref.read(goalRepositoryProvider).getCounted();
       final categories = await ref.read(categoryRepositoryProvider).getAll();
       final month = JalaliMonth.of(_date);
       final statuses = budgetStatuses(

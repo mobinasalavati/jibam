@@ -35,7 +35,7 @@ void main() {
   test('round trip keeps investments and sales', () {
     final decoded = decodeBackup(encodedSample());
 
-    expect(decoded.version, 6);
+    expect(decoded.version, 7);
     expect(decoded.investments, sampleBackup().investments);
     expect(decoded.sales, sampleBackup().sales);
   });
@@ -56,6 +56,17 @@ void main() {
       expect(decoded.sales, isEmpty);
     });
   }
+
+  test('the goal that counts the investments is kept', () {
+    final flagged = broken((j) => row(j, 'goals', 0)['countsInvestments'] = true);
+    expect(decodeBackup(flagged).goals.first.countsInvestments, isTrue);
+
+    final older = broken((j) {
+      j['version'] = 6;
+      row(j, 'goals', 0).remove('countsInvestments');
+    });
+    expect(decodeBackup(older).goals.first.countsInvestments, isFalse);
+  });
 
   test('version 4 round-trips debts, payments and links', () {
     final decoded = decodeBackup(encodedSample());
@@ -155,7 +166,7 @@ void main() {
   final invalid = <String, String>{
     'truncated text': '{',
     'not an object': '[]',
-    'unknown version': broken((j) => j['version'] = 7),
+    'unknown version': broken((j) => j['version'] = 8),
     'zero quantity': broken((j) => row(j, 'sales', 0)['quantity'] = 0),
     'negative quantity': broken(
       (j) => row(j, 'investments', 0)['quantity'] = -1,

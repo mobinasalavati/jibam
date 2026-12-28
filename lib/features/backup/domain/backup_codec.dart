@@ -8,8 +8,9 @@ import '../../outings/domain/outing_math.dart';
 
 /// Version 2 added budgets and goals, version 3 investments and their sales,
 /// version 4 debts and their payments, version 5 claims and their payments,
-/// version 6 outings. Older files are still read.
-const backupVersion = 6;
+/// version 6 outings, version 7 the goal that counts the investments. Older
+/// files are still read.
+const backupVersion = 7;
 
 class BackupData {
   const BackupData({
@@ -131,6 +132,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'id': g.id,
           'name': g.name,
           'targetAmount': g.targetAmount,
+          'countsInvestments': g.countsInvestments,
           'savedAmount': g.savedAmount,
           'targetDate': _seconds(g.targetDate),
         },
@@ -377,6 +379,9 @@ BackupData decodeBackup(String source) {
           name: _read<String>(row, 'name'),
           targetAmount: _read<int>(row, 'targetAmount'),
           savedAmount: _read<int>(row, 'savedAmount'),
+          countsInvestments: version >= 7
+              ? _read<bool>(row, 'countsInvestments')
+              : false,
           targetDate: _date(row, 'targetDate'),
         ),
   ];

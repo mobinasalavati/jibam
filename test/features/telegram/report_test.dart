@@ -56,6 +56,42 @@ void main() {
     DateTime? at,
   }) => ReportDocument(period: period, data: from, now: at ?? now);
 
+  test('the goal that counts the investments includes what was held', () {
+    final from = BackupData(
+      accounts: data.accounts,
+      categories: data.categories,
+      transactions: const [],
+      recurring: const [],
+      goals: [
+        Goal(
+          id: 1,
+          name: 'خانه',
+          targetAmount: 1000,
+          savedAmount: 10,
+          targetDate: DateTime(2028),
+          countsInvestments: true,
+        ),
+      ],
+      investments: [
+        for (final (id, date) in [
+          (1, DateTime(2026, 12, 23)),
+          // Bought after the period.
+          (2, DateTime(2027, 2, 1)),
+        ])
+          Investment(
+            id: id,
+            amount: 400,
+            date: date,
+            kind: InvestmentKind.goldMelted,
+            name: '',
+            note: '',
+          ),
+      ],
+    );
+
+    expect(document(dey, from).goals.single.savedAmount, 410);
+  });
+
   test('holds the period, its totals and every entry', () {
     final report = document(dey, data);
 

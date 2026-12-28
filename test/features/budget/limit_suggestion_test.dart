@@ -29,6 +29,7 @@ Goal goal(int id, int target, JalaliMonth month) => Goal(
   name: '$id',
   targetAmount: target,
   savedAmount: 0,
+  countsInvestments: false,
   targetDate: month.start.add(const Duration(days: 14)),
 );
 

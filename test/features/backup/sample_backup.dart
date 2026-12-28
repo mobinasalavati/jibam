@@ -132,6 +132,7 @@ BackupData sampleBackup() => BackupData(
       name: 'خانه',
       targetAmount: 1000000,
       savedAmount: 10,
+      countsInvestments: false,
       targetDate: DateTime(2028, 3, 20),
     ),
   ],

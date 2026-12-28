@@ -1,18 +1,67 @@
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/budget/domain/goal_math.dart';
+import 'package:financial_management/features/debts/domain/debt_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Goal goal(DateTime date, {int target = 10, int saved = 0}) => Goal(
+Goal goal(
+  DateTime date, {
+  int target = 10,
+  int saved = 0,
+  bool counts = false,
+}) => Goal(
   id: 1,
   name: 'خانه',
   targetAmount: target,
   savedAmount: saved,
   targetDate: date,
+  countsInvestments: counts,
 );
 
 void main() {
   // 1405/10/05.
   final today = DateTime(2026, 12, 26, 15);
+
+  test('only the chosen goal gets the investments added', () {
+    final goals = [
+      goal(DateTime(2027), saved: 1, counts: true),
+      goal(DateTime(2027), saved: 2),
+    ];
+    expect(
+      [for (final g in withInvestments(goals, 100)) g.savedAmount],
+      [101, 2],
+    );
+  });
+
+  test('what is still owed on installments is not yet savings', () {
+    Investment bought(int id, int amount) => Investment(
+      id: id,
+      amount: amount,
+      date: DateTime(2026, 10, 1),
+      kind: InvestmentKind.goldMelted,
+      name: '',
+      note: '',
+    );
+    final debt = Debt(
+      id: 1,
+      kind: DebtKind.investment,
+      name: 'سکه',
+      total: 500,
+      date: DateTime(2026, 10, 1),
+      paidBefore: 200,
+      investmentId: 2,
+    );
+    final states = debtStates(
+      debts: [debt],
+      investments: [bought(1, 1000), bought(2, 500)],
+      transactions: const [],
+      payments: const [],
+      now: today,
+    );
+    expect(
+      investedMoney([bought(1, 1000), bought(2, 500)], const [], states),
+      1200,
+    );
+  });
 
   test('a goal dated today is active with one month left', () {
     final g = goal(DateTime(2026, 12, 26));

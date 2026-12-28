@@ -1,7 +1,31 @@
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
+import '../../debts/domain/debt_math.dart';
+import '../../investments/domain/holdings.dart';
 
 enum GoalState { active, completed, overdue }
+
+/// The money in what is still held, less what is not yet paid of it.
+int investedMoney(
+  List<Investment> investments,
+  List<InvestmentSale> sales,
+  List<DebtState> debts,
+) {
+  final owed = debts
+      .where((s) => s.investment != null)
+      .fold(0, (sum, s) => sum + s.remaining);
+  final paid = portfolioAsOf(investments, sales).totalCost - owed;
+  return paid < 0 ? 0 : paid;
+}
+
+/// The goals with [invested] added to the one that counts it. For showing
+/// only: saving one of these would keep the added money.
+List<Goal> withInvestments(List<Goal> goals, int invested) => [
+  for (final goal in goals)
+    goal.countsInvestments
+        ? goal.copyWith(savedAmount: goal.savedAmount + invested)
+        : goal,
+];
 
 GoalState goalState(Goal goal, DateTime today) {
   if (goal.savedAmount >= goal.targetAmount) return GoalState.completed;

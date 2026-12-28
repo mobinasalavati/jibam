@@ -13,6 +13,7 @@ import '../../../core/utils/date_format.dart';
 import '../../backup/domain/backup_codec.dart';
 import '../../budget/domain/budget_status.dart';
 import '../../claims/domain/claim_math.dart';
+import '../../budget/domain/goal_math.dart';
 import '../../debts/domain/debt_math.dart';
 import '../../investments/domain/holdings.dart';
 import '../../investments/domain/investment_labels.dart';
@@ -278,6 +279,39 @@ class ReportDocument {
     before: report.period.endExclusive,
   ).totalCost;
 
+  /// The goals, with the investments at the period's end added to the one
+  /// that counts them.
+  late final List<Goal> goals = () {
+    final end = report.period.endExclusive;
+    final states = debtStates(
+      debts: data.debts,
+      investments: data.investments,
+      transactions: const [],
+      payments: [
+        for (final p in data.investmentPayments)
+          if (p.date.isBefore(end)) p,
+      ],
+      now: end,
+    );
+    return withInvestments(
+      data.goals,
+      investedMoney(
+        [
+          for (final p in data.investments)
+            if (p.date.isBefore(end)) p,
+        ],
+        [
+          for (final s in data.sales)
+            if (s.date.isBefore(end)) s,
+        ],
+        [
+          for (final s in states)
+            if (s.date.isBefore(end)) s,
+        ],
+      ),
+    );
+  }();
+
   /// Limits are monthly, so they are told for a month only.
   late final List<BudgetStatus> limits = report.period.kind != PeriodKind.month
       ? const []
@@ -411,9 +445,9 @@ List<ui.Picture> drawReport(ReportDocument document) {
     }
   }
 
-  if (document.data.goals.isNotEmpty) {
+  if (document.goals.isNotEmpty) {
     heading('هدف‌ها');
-    for (final goal in document.data.goals) {
+    for (final goal in document.goals) {
       line(
         goal.name,
         '${formatNumber(goal.savedAmount)} از '

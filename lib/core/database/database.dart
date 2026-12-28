@@ -102,6 +102,11 @@ class Goals extends Table {
   IntColumn get targetAmount => integer()();
   IntColumn get savedAmount => integer().withDefault(const Constant(0))();
   DateTimeColumn get targetDate => dateTime()();
+
+  /// Whether the money in investments is part of what is saved for this goal.
+  /// True for at most one goal.
+  BoolColumn get countsInvestments =>
+      boolean().withDefault(const Constant(false))();
 }
 
 /// Something bought to keep its value. It is not an expense, so it is kept
@@ -253,7 +258,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -303,6 +308,9 @@ class AppDatabase extends _$AppDatabase {
           transactionEntries.outingId,
         );
         await _addMissingColumn(m, claims, claims.outingPersonId);
+      }
+      if (from < 8) {
+        await _addMissingColumn(m, goals, goals.countsInvestments);
       }
       // Last, as it reads transactions with all their current columns.
       if (from < 4) await moveGoldToInvestments(this);

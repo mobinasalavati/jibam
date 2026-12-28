@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/database.dart';
+import '../../debts/data/debt_check.dart';
+import '../domain/goal_math.dart';
 
 class GoalRepository {
   GoalRepository(this._db);
@@ -13,29 +15,56 @@ class GoalRepository {
 
   Future<List<Goal>> getAll() => _db.select(_db.goals).get();
 
+  /// [getAll] with the investments added to the goal that counts them.
+  Future<List<Goal>> getCounted() async {
+    final goals = await getAll();
+    if (!goals.any((g) => g.countsInvestments)) return goals;
+    return withInvestments(
+      goals,
+      investedMoney(
+        await _db.select(_db.investments).get(),
+        await _db.select(_db.investmentSales).get(),
+        await loadDebtStates(_db),
+      ),
+    );
+  }
+
   Future<int> add({
     required String name,
     required int targetAmount,
     required int savedAmount,
     required DateTime targetDate,
+    bool countsInvestments = false,
   }) async {
     _check(targetAmount, savedAmount);
-    return _db
-        .into(_db.goals)
-        .insert(
-          GoalsCompanion.insert(
-            name: name,
-            targetAmount: targetAmount,
-            savedAmount: Value(savedAmount),
-            targetDate: targetDate,
-          ),
-        );
+    return _db.transaction(() async {
+      if (countsInvestments) await _clearCounting();
+      return _db
+          .into(_db.goals)
+          .insert(
+            GoalsCompanion.insert(
+              name: name,
+              targetAmount: targetAmount,
+              savedAmount: Value(savedAmount),
+              targetDate: targetDate,
+              countsInvestments: Value(countsInvestments),
+            ),
+          );
+    });
   }
 
   Future<void> update(Goal goal) async {
     _check(goal.targetAmount, goal.savedAmount);
-    await _db.update(_db.goals).replace(goal);
+    await _db.transaction(() async {
+      if (goal.countsInvestments) await _clearCounting();
+      await _db.update(_db.goals).replace(goal);
+    });
   }
+
+  /// The same money must not count towards two goals.
+  Future<void> _clearCounting() => _db
+      .update(_db.goals)
+      .write(const GoalsCompanion(countsInvestments: Value(false)));
 
   Future<void> delete(int id) =>
       (_db.delete(_db.goals)..where((g) => g.id.equals(id))).go();

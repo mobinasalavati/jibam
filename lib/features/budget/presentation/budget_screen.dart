@@ -27,7 +27,8 @@ class BudgetScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final budgetsAsync = ref.watch(budgetsProvider);
-    final goalsAsync = ref.watch(goalsProvider);
+    final goalsAsync = ref.watch(countedGoalsProvider);
+    final stored = ref.watch(goalsProvider).value ?? const <Goal>[];
     final categoriesAsync = ref.watch(allCategoriesProvider);
     final transactionsAsync = ref.watch(allTransactionsProvider);
     final now = ref.watch(nowProvider);
@@ -106,7 +107,10 @@ class BudgetScreen extends ConsumerWidget {
                       _GoalRow(
                         goal: goal,
                         today: now,
-                        onTap: () => _openGoal(context, goal),
+                        onTap: () => _openGoal(
+                          context,
+                          stored.firstWhere((g) => g.id == goal.id),
+                        ),
                       ),
                   ],
                 ),
@@ -244,6 +248,11 @@ class _GoalRow extends StatelessWidget {
             '${formatToman(goal.targetAmount)}',
           ),
           Text(formatDate(goal.targetDate)),
+          if (goal.countsInvestments)
+            const Text(
+              'سرمایه هم حساب شده',
+              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            ),
           Text(
             switch (state) {
               GoalState.completed => 'کامل شد',

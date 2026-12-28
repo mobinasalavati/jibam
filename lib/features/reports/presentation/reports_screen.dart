@@ -251,7 +251,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         ..._chartSection(report, chart, entries),
         const SectionTitle('دسته‌بندی'),
         _CategoryList(report: report),
-        SectionTitle('همه‌ی ${word}‌ها'),
+        SectionTitle('همه‌ی $word‌ها'),
         SegmentedButton<bool>(
           showSelectedIcon: false,
           segments: const [

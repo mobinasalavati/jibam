@@ -42,13 +42,20 @@ List<TransactionEntry> _history({int income = 1000, int expense = 500}) => [
   ],
 ];
 
-Goal _goal({int id = 1, int target = 900000, int saved = 0, DateTime? date}) =>
+Goal _goal({
+  int id = 1,
+  int target = 900000,
+  int saved = 0,
+  DateTime? date,
+  bool counts = false,
+}) =>
     Goal(
       id: id,
       name: 'خانه',
       targetAmount: target,
       savedAmount: saved,
       targetDate: date ?? DateTime(2027, 3, 1),
+      countsInvestments: counts,
     );
 
 void main() {
