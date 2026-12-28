@@ -49,7 +49,128 @@ void main() {
     expect(find.text('علی'), findsOneWidget);
     expect(find.textContaining('800,000'), findsOneWidget);
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(top('کتاب'), greaterThan(top('مریم')));
+    expect(top('↑ کتاب'), greaterThan(top('مریم')));
+  });
+
+  Gift listed(
+    int id,
+    String person,
+    String what, {
+    GiftSource source = GiftSource.earlier,
+    int? amount,
+  }) => Gift(
+    id: id,
+    person: person,
+    title: what,
+    source: source,
+    amount: amount,
+    name: '',
+    occasion: '',
+    toInvestments: false,
+  );
+
+  Future<void> choose(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a person has both directions, chosen by the chips', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const GiftsScreen(),
+      gifts: [
+        listed(1, 'يكتا', 'روسری'),
+        listed(2, 'یکتا', 'کتاب', source: GiftSource.received),
+        listed(3, 'علی', 'عطر'),
+      ],
+      size: const Size(360, 1600),
+    );
+    expect(find.text('↑ روسری'), findsOneWidget);
+    expect(find.text('↓ کتاب'), findsOneWidget);
+    // One heading for the two spellings.
+    expect(find.text('یکتا'), findsOneWidget);
+    expect(find.text('يكتا'), findsNothing);
+
+    await choose(tester, 'گرفتم');
+    expect(find.text('↓ کتاب'), findsOneWidget);
+    expect(find.text('↑ روسری'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'همه'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'علي');
+    await tester.pumpAndSettle();
+    expect(find.text('↑ عطر'), findsOneWidget);
+    expect(find.text('↓ کتاب'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'کسی');
+    await tester.pumpAndSettle();
+    expect(find.text('هدیه‌ای پیدا نشد.'), findsOneWidget);
+  });
+
+  testWidgets('deleting the only gift of the chosen year shows the rest', (
+    tester,
+  ) async {
+    final db = memory();
+    addTearDown(db.close);
+    final repository = GiftRepository(db);
+    for (final (what, date) in [
+      ('عطر', DateTime(2024, 10, 1)),
+      ('کتاب', DateTime(2026, 10, 1)),
+    ]) {
+      await repository.save(
+        GiftsCompanion.insert(
+          person: 'مریم',
+          title: what,
+          source: GiftSource.earlier,
+          date: Value(date),
+        ),
+      );
+    }
+    await pumpScreen(
+      tester,
+      const GiftsScreen(),
+      db: db,
+      size: const Size(360, 1600),
+    );
+
+    await choose(tester, 'سال');
+    await choose(tester, '1403');
+    expect(find.textContaining('کتاب'), findsNothing);
+    await choose(tester, 'ماه');
+    await choose(tester, 'مهر');
+    expect(find.textContaining('عطر'), findsOneWidget);
+
+    final old = (await db.select(db.gifts).get()).firstWhere(
+      (g) => g.title == 'عطر',
+    );
+    await repository.delete(old.id);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('کتاب'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('long names fit a small screen, amounts hidden', (tester) async {
+    await pumpScreen(
+      tester,
+      const GiftsScreen(),
+      gifts: [
+        listed(
+          1,
+          'خانم ابراهیمی‌نژاد همسایه‌ی طبقه‌ی سوم ساختمان قدیمی',
+          'سرویس کامل چینی گل‌سرخی دوازده‌نفره با قاشق و چنگال',
+          amount: 123456789,
+        ),
+      ],
+      size: const Size(360, 1600),
+      textScale: 1.3,
+      hidden: true,
+    );
+
+    expect(find.textContaining('123,456,789'), findsNothing);
+    expect(find.textContaining('••••••'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a bought thing is picked from the expenses', (tester) async {

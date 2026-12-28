@@ -189,4 +189,19 @@ void main() {
     await tap(tester, 'هدیه از مریم');
     expect(find.byType(GiftFormScreen), findsOneWidget);
   });
+
+  testWidgets('the form fits a small screen with large text', (tester) async {
+    await pumpScreen(
+      tester,
+      const GiftFormScreen(),
+      db: db,
+      size: const Size(360, 3000),
+      textScale: 1.3,
+    );
+    await tap(tester, 'گرفته‌ام');
+    for (final kind in ['سکه', 'طلا', 'پول نقد']) {
+      await tap(tester, kind);
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
