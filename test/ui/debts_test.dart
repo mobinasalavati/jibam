@@ -123,11 +123,12 @@ void main() {
     await show(tester, const DebtsScreen());
 
     // 55m on the loan, 12m on the phone, 35m on the coin.
-    expect(find.text('102,000,000'), findsOneWidget);
-    expect(
-      find.text('تا آخر این ماه: 15,000,000 (15,000,000 عقب‌افتاده)'),
-      findsOneWidget,
-    );
+    expect(find.text('مانده‌ی کل: 102,000,000 تومان'), findsOneWidget);
+    expect(find.text('تا آخر این ماه (دی)'), findsOneWidget);
+    expect(find.text('15,000,000'), findsOneWidget);
+    expect(find.text('15,000,000 عقب‌افتاده'), findsOneWidget);
+    // The months after this one, to the last installment.
+    expect(find.widgetWithText(ChoiceChip, 'بهمن'), findsOneWidget);
     expect(find.text('تسویه‌شده‌ها'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('یخچال')).dy,
@@ -143,7 +144,32 @@ void main() {
       debts: [loan.copyWith(firstDue: const Value(null))],
     );
 
+    // Nothing is scheduled, so only what is left is shown.
     expect(find.textContaining('تا آخر این ماه'), findsNothing);
+    expect(find.textContaining('عقب‌افتاده'), findsNothing);
+    expect(find.text('مانده‌ی کل'), findsOneWidget);
+  });
+
+  testWidgets('tapping a month lists its installments', (tester) async {
+    await show(tester, const DebtsScreen());
+    final list = find.byKey(const Key('month-installments'));
+    Finder inList(String text) =>
+        find.descendant(of: list, matching: find.text(text));
+
+    // This month, with what is late: half of Azar and all of Dey.
+    expect(inList('وام بانک'), findsNWidgets(2));
+    expect(inList('5,000,000'), findsOneWidget);
+    expect(inList('10,000,000'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'بهمن'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('قسط‌های بهمن'), findsOneWidget);
+    expect(find.text('تا آخر این ماه (دی)'), findsNothing);
+    expect(inList('وام بانک'), findsOneWidget);
+    expect(inList(formatJalaliDate(DateTime(2027, 1, 21))), findsOneWidget);
+    // The month's sum and its one row.
+    expect(find.text('10,000,000'), findsNWidgets(2));
     expect(find.textContaining('عقب‌افتاده'), findsNothing);
   });
 
@@ -304,10 +330,13 @@ void main() {
 
     expect(find.text('6 روز مانده'), findsOneWidget);
     expect(
-      find.text('5,000,000 تومان · ${formatJalaliDate(DateTime(2027, 1, 2))}'),
+      find.text(
+        'قسط 1 از 6: 5,000,000 تومان · '
+        '${formatJalaliDate(DateTime(2027, 1, 2))}',
+      ),
       findsOneWidget,
     );
-    expect(find.text('مانده: 55,000,000 تومان · 6 قسط از 6'), findsOneWidget);
+    expect(find.text('6 قسط مانده · 55,000,000 تومان'), findsOneWidget);
     expect(find.textContaining('پرداخت‌شده'), findsNothing);
   });
 
@@ -440,6 +469,54 @@ void main() {
     expect((paid.total, paid.remaining, paid.nextDueAmount), (380, 250, 250));
   });
 
+  test('the months add up every debt', () {
+    // 6 Dey: the loan's Azar is half paid; the plan has Dey and Esfand.
+    final states = debtStates(
+      debts: [
+        loan,
+        Debt(
+          id: 7,
+          kind: DebtKind.purchase,
+          name: 'اسنپ‌پی',
+          total: 700,
+          date: DateTime(2026, 12, 1),
+          paidBefore: 0,
+          installments: encodePlan([
+            (date: DateTime(2027, 1, 19), amount: 300),
+            (date: DateTime(2027, 3, 1), amount: 400),
+          ]),
+        ),
+      ],
+      investments: const [],
+      transactions: [paid],
+      payments: const [],
+      now: now,
+    );
+    final months = installmentMonths(states, now);
+    expect(
+      [
+        for (final (month, list) in months)
+          (month.month, list.fold(0, (sum, e) => sum + e.$2.amount)),
+      ],
+      [
+        (10, 15 * m + 300),
+        (11, 10 * m),
+        (12, 10 * m + 400),
+        (1, 10 * m),
+        (2, 10 * m),
+      ],
+    );
+    expect([for (final (name, _) in months.first.$2) name], [
+      'وام بانک',
+      'وام بانک',
+      'اسنپ‌پی',
+    ]);
+    expect(
+      months.expand((e) => e.$2).fold(0, (sum, e) => sum + e.$2.amount),
+      states.fold(0, (sum, s) => sum + s.remaining),
+    );
+  });
+
   testWidgets('one of the two schedule fields is not enough', (tester) async {
     await pumpScreen(tester, const PurchaseDebtFormScreen(), size: const Size(360, 1600));
     await tester.enterText(
@@ -568,7 +645,7 @@ void main() {
   ) async {
     const note = '5,000,000 تومان پرداختِ ثبت‌شده جدا حساب شده؛ اینجا ننویس';
     await show(tester, const DebtsScreen(), debts: [loan]);
-    await tester.tap(find.text('وام بانک'));
+    await tester.tap(find.text('وام بانک').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('ویرایش'));
     await tester.pumpAndSettle();

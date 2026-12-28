@@ -36,6 +36,7 @@ class DebtState {
     required this.nextDueAmount,
     required this.dueByMonthEnd,
     required this.overdue,
+    this.upcoming = const [],
   });
   final Debt debt;
   final Investment? investment;
@@ -76,7 +77,41 @@ class DebtState {
 
   /// What should be paid before this Jalali month ends, overdue included.
   final int dueByMonthEnd, overdue;
+
+  /// The installments not yet paid, each with what is left of it.
+  final List<Installment> upcoming;
 }
+
+/// The unpaid installments of each month, under the debt's name, from this month
+/// (late ones included) to the last month that has any. Empty when none are
+/// scheduled.
+List<(JalaliMonth, List<(String, Installment)>)> installmentMonths(
+  List<DebtState> states,
+  DateTime now,
+) {
+  final current = JalaliMonth.of(now);
+  final byMonth = <JalaliMonth, List<(String, Installment)>>{};
+  for (final state in states) {
+    for (final i in state.upcoming) {
+      var month = JalaliMonth.of(i.date);
+      if (month.compareTo(current) < 0) month = current;
+      byMonth.putIfAbsent(month, () => []).add((state.name, i));
+    }
+  }
+  if (byMonth.isEmpty) return const [];
+  for (final list in byMonth.values) {
+    list.sort((a, b) => a.$2.date.compareTo(b.$2.date));
+  }
+  final last = byMonth.keys.reduce((a, b) => a.compareTo(b) > 0 ? a : b);
+  return [
+    for (var m = current; m.compareTo(last) <= 0; m = m.next)
+      (m, byMonth[m] ?? const []),
+  ];
+}
+
+/// How far ahead installments are listed: fifty years, so that a tiny one on a
+/// huge debt is not listed millions of times.
+const _listed = 600;
 
 /// How many days before its day an installment is brought to the user's eye.
 const reminderDays = 5;
@@ -202,6 +237,7 @@ DebtState _state(
 ) {
   DateTime? nextDue;
   var nextDueAmount = 0, dueByMonthEnd = 0, overdue = 0;
+  final upcoming = <Installment>[];
   final monthly = debt.monthly;
   final first = debt.firstDue;
   if (debt.installments case final text?) {
@@ -212,6 +248,9 @@ DebtState _state(
     var sum = 0, beforeToday = 0, byMonthEnd = 0;
     for (final i in decodePlan(text)) {
       sum += i.amount;
+      if (sum > paid) {
+        upcoming.add((date: i.date, amount: min<int>(i.amount, sum - paid)));
+      }
       if (i.date.isBefore(today)) beforeToday = sum;
       if (i.date.isBefore(monthEnd)) byMonthEnd = sum;
       if (nextDue == null && sum > paid) {
@@ -243,6 +282,10 @@ DebtState _state(
     dueByMonthEnd = max(0, sumOf(months + 1) - covered);
 
     final next = covered ~/ monthly;
+    for (var k = next; k < min<int>(count, next + _listed); k++) {
+      final left = sumOf(k + 1) - max<int>(covered, sumOf(k));
+      if (left > 0) upcoming.add((date: dueDate(first, k), amount: left));
+    }
     if (next < count && scheduled > covered) {
       nextDue = dueDate(first, next);
       nextDueAmount = sumOf(next + 1) - covered;
@@ -259,5 +302,6 @@ DebtState _state(
     nextDueAmount: nextDueAmount,
     dueByMonthEnd: dueByMonthEnd,
     overdue: overdue,
+    upcoming: upcoming,
   );
 }
