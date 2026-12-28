@@ -160,6 +160,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 ),
               ),
             SaleReportEntry(:final sale) => InvestmentTile.sale(sale),
+            TopUpReportEntry(:final topUp, :final purchase) =>
+              InvestmentTile.topUp(topUp, purchase),
           },
       ],
     );

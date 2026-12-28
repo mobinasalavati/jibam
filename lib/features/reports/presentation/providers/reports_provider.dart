@@ -32,6 +32,7 @@ final periodReportProvider = Provider<AsyncValue<PeriodReport>>((ref) {
   final sales = ref.watch(investmentSalesProvider).value ?? const [];
   final debts = ref.watch(debtsProvider).value ?? const [];
   final payments = ref.watch(investmentPaymentsProvider).value ?? const [];
+  final topUps = ref.watch(investmentTopUpsProvider).value ?? const [];
   final now = ref.watch(nowProvider);
 
   if (categoriesAsync.hasError) {
@@ -54,6 +55,7 @@ final periodReportProvider = Provider<AsyncValue<PeriodReport>>((ref) {
       sales: sales,
       debts: debts,
       investmentPayments: payments,
+      investmentTopUps: topUps,
       withInvestments: withInvestments,
     ),
   );

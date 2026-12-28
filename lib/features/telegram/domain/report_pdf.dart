@@ -156,6 +156,7 @@ class ReportDocument {
       data.sales,
       data.debts,
       data.investmentPayments,
+      topUps: data.investmentTopUps,
     ))
       if (report.period.contains(e.date)) e,
   ]..sort((a, b) => a.date.compareTo(b.date));
@@ -184,7 +185,8 @@ class ReportDocument {
           })
         >{};
     // At full price, however much of it has been paid.
-    for (final p in data.investments) {
+    final unweighed = <int>{};
+    for (final p in withTopUps(data.investments, data.investmentTopUps)) {
       if (!report.period.contains(p.date)) continue;
       final key = itemKey(p.kind, p.coinType, p.coinSoot, p.name);
       final row = rows[key];
@@ -193,7 +195,10 @@ class ReportDocument {
         label: row?.label ?? itemLabel(p.kind, p.coinType, p.coinSoot, p.name),
         quantity: (row?.quantity ?? 0) + (p.quantity ?? 0),
         amount: (row?.amount ?? 0) + p.amount,
-        unquantified: (row?.unquantified ?? 0) + (p.quantity == null ? 1 : 0),
+        // Added money keeps the id of its purchase, which counts once.
+        unquantified:
+            (row?.unquantified ?? 0) +
+            (p.quantity == null && unweighed.add(p.id) ? 1 : 0),
       );
     }
     return rows.values.toList()
@@ -276,6 +281,7 @@ class ReportDocument {
   late final int investedAtEnd = portfolioAsOf(
     data.investments,
     data.sales,
+    topUps: data.investmentTopUps,
     before: report.period.endExclusive,
   ).totalCost;
 
@@ -307,6 +313,10 @@ class ReportDocument {
         [
           for (final s in states)
             if (s.date.isBefore(end)) s,
+        ],
+        topUps: [
+          for (final t in data.investmentTopUps)
+            if (t.date.isBefore(end)) t,
         ],
       ),
     );
@@ -569,6 +579,13 @@ void _investments(
         itemLabel(p.kind, p.coinType, p.coinSoot, p.name),
         null,
         paid.note,
+      ),
+      TopUpReportEntry(purchase: final p, topUp: final added) => (
+        'پول اضافه‌ی',
+        p.kind,
+        itemLabel(p.kind, p.coinType, p.coinSoot, p.name),
+        added.quantity,
+        p.note,
       ),
       TransactionReportEntry() => throw StateError('not an investment'),
     };

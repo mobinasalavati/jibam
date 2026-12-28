@@ -85,6 +85,7 @@ Future<void> pumpScreen(
   List<InvestmentSale> sales = const [],
   List<Debt> debts = const [],
   List<InvestmentPayment> investmentPayments = const [],
+  List<InvestmentTopUp>? topUps,
   // Claims and outings come from [db] when it is given without fixed rows.
   List<Claim>? claims,
   List<ClaimPayment>? claimPayments,
@@ -124,6 +125,10 @@ Future<void> pumpScreen(
         recurringTransactionsProvider.overrideWith((ref) => Stream.value(recurring)),
         investmentsProvider.overrideWith((ref) => Stream.value(investments)),
         investmentSalesProvider.overrideWith((ref) => Stream.value(sales)),
+        if (db == null || topUps != null)
+          investmentTopUpsProvider.overrideWith(
+            (ref) => Stream.value(topUps ?? const []),
+          ),
         debtsProvider.overrideWith((ref) => Stream.value(debts)),
         investmentPaymentsProvider.overrideWith(
           (ref) => Stream.value(investmentPayments),

@@ -17,13 +17,22 @@ final investmentSalesProvider = StreamProvider<List<InvestmentSale>>(
   (ref) => ref.watch(investmentRepositoryProvider).watchSales(),
 );
 
-/// What is held now; loading until both lists have arrived.
+final investmentTopUpsProvider = StreamProvider<List<InvestmentTopUp>>(
+  (ref) => ref.watch(investmentRepositoryProvider).watchTopUps(),
+);
+
+/// What is held now; loading until all three lists have arrived.
 final portfolioProvider = Provider<AsyncValue<Portfolio>>((ref) {
   final purchases = ref.watch(investmentsProvider);
   final sales = ref.watch(investmentSalesProvider);
+  final topUps = ref.watch(investmentTopUpsProvider);
+  if (topUps.hasError) return AsyncError(topUps.error!, topUps.stackTrace!);
+  if (!topUps.hasValue) return const AsyncLoading();
   return purchases.when(
     loading: () => const AsyncLoading(),
     error: AsyncError.new,
-    data: (p) => sales.whenData((s) => portfolioAsOf(p, s)),
+    data: (p) => sales.whenData(
+      (s) => portfolioAsOf(p, s, topUps: topUps.requireValue),
+    ),
   );
 });

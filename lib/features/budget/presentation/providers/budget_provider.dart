@@ -33,7 +33,13 @@ final countedGoalsProvider = Provider<AsyncValue<List<Goal>>>((ref) {
   final investments = ref.watch(investmentsProvider);
   final sales = ref.watch(investmentSalesProvider);
   final debts = ref.watch(debtStatesProvider);
-  for (final value in <AsyncValue<Object>>[investments, sales, debts]) {
+  final topUps = ref.watch(investmentTopUpsProvider);
+  for (final value in <AsyncValue<Object>>[
+    investments,
+    sales,
+    debts,
+    topUps,
+  ]) {
     if (value.hasError) return AsyncError(value.error!, value.stackTrace!);
     if (!value.hasValue) return const AsyncLoading();
   }
@@ -44,6 +50,7 @@ final countedGoalsProvider = Provider<AsyncValue<List<Goal>>>((ref) {
         investments.requireValue,
         sales.requireValue,
         debts.requireValue,
+        topUps: topUps.requireValue,
       ),
     ),
   );

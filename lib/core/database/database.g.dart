@@ -4561,6 +4561,365 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
   }
 }
 
+class $InvestmentTopUpsTable extends InvestmentTopUps
+    with TableInfo<$InvestmentTopUpsTable, InvestmentTopUp> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InvestmentTopUpsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _investmentIdMeta = const VerificationMeta(
+    'investmentId',
+  );
+  @override
+  late final GeneratedColumn<int> investmentId = GeneratedColumn<int>(
+    'investment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES investments (id)',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
+    'quantity',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    investmentId,
+    amount,
+    date,
+    quantity,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'investment_top_ups';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InvestmentTopUp> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('investment_id')) {
+      context.handle(
+        _investmentIdMeta,
+        investmentId.isAcceptableOrUnknown(
+          data['investment_id']!,
+          _investmentIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_investmentIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InvestmentTopUp map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InvestmentTopUp(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      investmentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}investment_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}quantity'],
+      ),
+    );
+  }
+
+  @override
+  $InvestmentTopUpsTable createAlias(String alias) {
+    return $InvestmentTopUpsTable(attachedDatabase, alias);
+  }
+}
+
+class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
+  final int id;
+  final int investmentId;
+  final int amount;
+  final DateTime date;
+
+  /// Added to the purchase's quantity, in the same unit.
+  final double? quantity;
+  const InvestmentTopUp({
+    required this.id,
+    required this.investmentId,
+    required this.amount,
+    required this.date,
+    this.quantity,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['investment_id'] = Variable<int>(investmentId);
+    map['amount'] = Variable<int>(amount);
+    map['date'] = Variable<DateTime>(date);
+    if (!nullToAbsent || quantity != null) {
+      map['quantity'] = Variable<double>(quantity);
+    }
+    return map;
+  }
+
+  InvestmentTopUpsCompanion toCompanion(bool nullToAbsent) {
+    return InvestmentTopUpsCompanion(
+      id: Value(id),
+      investmentId: Value(investmentId),
+      amount: Value(amount),
+      date: Value(date),
+      quantity: quantity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantity),
+    );
+  }
+
+  factory InvestmentTopUp.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InvestmentTopUp(
+      id: serializer.fromJson<int>(json['id']),
+      investmentId: serializer.fromJson<int>(json['investmentId']),
+      amount: serializer.fromJson<int>(json['amount']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      quantity: serializer.fromJson<double?>(json['quantity']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'investmentId': serializer.toJson<int>(investmentId),
+      'amount': serializer.toJson<int>(amount),
+      'date': serializer.toJson<DateTime>(date),
+      'quantity': serializer.toJson<double?>(quantity),
+    };
+  }
+
+  InvestmentTopUp copyWith({
+    int? id,
+    int? investmentId,
+    int? amount,
+    DateTime? date,
+    Value<double?> quantity = const Value.absent(),
+  }) => InvestmentTopUp(
+    id: id ?? this.id,
+    investmentId: investmentId ?? this.investmentId,
+    amount: amount ?? this.amount,
+    date: date ?? this.date,
+    quantity: quantity.present ? quantity.value : this.quantity,
+  );
+  InvestmentTopUp copyWithCompanion(InvestmentTopUpsCompanion data) {
+    return InvestmentTopUp(
+      id: data.id.present ? data.id.value : this.id,
+      investmentId: data.investmentId.present
+          ? data.investmentId.value
+          : this.investmentId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      date: data.date.present ? data.date.value : this.date,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvestmentTopUp(')
+          ..write('id: $id, ')
+          ..write('investmentId: $investmentId, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('quantity: $quantity')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, investmentId, amount, date, quantity);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InvestmentTopUp &&
+          other.id == this.id &&
+          other.investmentId == this.investmentId &&
+          other.amount == this.amount &&
+          other.date == this.date &&
+          other.quantity == this.quantity);
+}
+
+class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
+  final Value<int> id;
+  final Value<int> investmentId;
+  final Value<int> amount;
+  final Value<DateTime> date;
+  final Value<double?> quantity;
+  const InvestmentTopUpsCompanion({
+    this.id = const Value.absent(),
+    this.investmentId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.date = const Value.absent(),
+    this.quantity = const Value.absent(),
+  });
+  InvestmentTopUpsCompanion.insert({
+    this.id = const Value.absent(),
+    required int investmentId,
+    required int amount,
+    required DateTime date,
+    this.quantity = const Value.absent(),
+  }) : investmentId = Value(investmentId),
+       amount = Value(amount),
+       date = Value(date);
+  static Insertable<InvestmentTopUp> custom({
+    Expression<int>? id,
+    Expression<int>? investmentId,
+    Expression<int>? amount,
+    Expression<DateTime>? date,
+    Expression<double>? quantity,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (investmentId != null) 'investment_id': investmentId,
+      if (amount != null) 'amount': amount,
+      if (date != null) 'date': date,
+      if (quantity != null) 'quantity': quantity,
+    });
+  }
+
+  InvestmentTopUpsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? investmentId,
+    Value<int>? amount,
+    Value<DateTime>? date,
+    Value<double?>? quantity,
+  }) {
+    return InvestmentTopUpsCompanion(
+      id: id ?? this.id,
+      investmentId: investmentId ?? this.investmentId,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+      quantity: quantity ?? this.quantity,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (investmentId.present) {
+      map['investment_id'] = Variable<int>(investmentId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<double>(quantity.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvestmentTopUpsCompanion(')
+          ..write('id: $id, ')
+          ..write('investmentId: $investmentId, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date, ')
+          ..write('quantity: $quantity')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $NoticesTable extends Notices with TableInfo<$NoticesTable, Notice> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -6832,6 +7191,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $InvestmentSalesTable investmentSales = $InvestmentSalesTable(
     this,
   );
+  late final $InvestmentTopUpsTable investmentTopUps = $InvestmentTopUpsTable(
+    this,
+  );
   late final $NoticesTable notices = $NoticesTable(this);
   late final $InvestmentPaymentsTable investmentPayments =
       $InvestmentPaymentsTable(this);
@@ -6855,6 +7217,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     budgets,
     goals,
     investmentSales,
+    investmentTopUps,
     notices,
     investmentPayments,
     outingPeople,
@@ -8378,6 +8741,26 @@ final class $$InvestmentsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$InvestmentTopUpsTable, List<InvestmentTopUp>>
+  _investmentTopUpsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.investmentTopUps,
+    aliasName: 'investments__id__investment_top_ups__investment_id',
+  );
+
+  $$InvestmentTopUpsTableProcessedTableManager get investmentTopUpsRefs {
+    final manager = $$InvestmentTopUpsTableTableManager(
+      $_db,
+      $_db.investmentTopUps,
+    ).filter((f) => f.investmentId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _investmentTopUpsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$InvestmentsTableFilterComposer
@@ -8452,6 +8835,31 @@ class $$InvestmentsTableFilterComposer
           }) => $$DebtsTableFilterComposer(
             $db: $db,
             $table: $db.debts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> investmentTopUpsRefs(
+    Expression<bool> Function($$InvestmentTopUpsTableFilterComposer f) f,
+  ) {
+    final $$InvestmentTopUpsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.investmentTopUps,
+      getReferencedColumn: (t) => t.investmentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InvestmentTopUpsTableFilterComposer(
+            $db: $db,
+            $table: $db.investmentTopUps,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8577,6 +8985,31 @@ class $$InvestmentsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> investmentTopUpsRefs<T extends Object>(
+    Expression<T> Function($$InvestmentTopUpsTableAnnotationComposer a) f,
+  ) {
+    final $$InvestmentTopUpsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.investmentTopUps,
+      getReferencedColumn: (t) => t.investmentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InvestmentTopUpsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.investmentTopUps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$InvestmentsTableTableManager
@@ -8592,7 +9025,7 @@ class $$InvestmentsTableTableManager
           $$InvestmentsTableUpdateCompanionBuilder,
           (Investment, $$InvestmentsTableReferences),
           Investment,
-          PrefetchHooks Function({bool debtsRefs})
+          PrefetchHooks Function({bool debtsRefs, bool investmentTopUpsRefs})
         > {
   $$InvestmentsTableTableManager(_$AppDatabase db, $InvestmentsTable table)
     : super(
@@ -8657,34 +9090,63 @@ class $$InvestmentsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({debtsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (debtsRefs) db.debts],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (debtsRefs)
-                    await $_getPrefetchedData<
-                      Investment,
-                      $InvestmentsTable,
-                      Debt
-                    >(
-                      currentTable: table,
-                      referencedTable: $$InvestmentsTableReferences
-                          ._debtsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$InvestmentsTableReferences(db, table, p0).debtsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.investmentId == item.id,
-                          ),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({debtsRefs = false, investmentTopUpsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (debtsRefs) db.debts,
+                    if (investmentTopUpsRefs) db.investmentTopUps,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (debtsRefs)
+                        await $_getPrefetchedData<
+                          Investment,
+                          $InvestmentsTable,
+                          Debt
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InvestmentsTableReferences
+                              ._debtsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InvestmentsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).debtsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.investmentId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (investmentTopUpsRefs)
+                        await $_getPrefetchedData<
+                          Investment,
+                          $InvestmentsTable,
+                          InvestmentTopUp
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InvestmentsTableReferences
+                              ._investmentTopUpsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InvestmentsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).investmentTopUpsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.investmentId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -8701,7 +9163,7 @@ typedef $$InvestmentsTableProcessedTableManager =
       $$InvestmentsTableUpdateCompanionBuilder,
       (Investment, $$InvestmentsTableReferences),
       Investment,
-      PrefetchHooks Function({bool debtsRefs})
+      PrefetchHooks Function({bool debtsRefs, bool investmentTopUpsRefs})
     >;
 typedef $$DebtsTableCreateCompanionBuilder = DebtsCompanion Function({
   Value<int> id,
@@ -11367,6 +11829,323 @@ typedef $$InvestmentSalesTableProcessedTableManager =
       ),
       InvestmentSale,
       PrefetchHooks Function()
+    >;
+typedef $$InvestmentTopUpsTableCreateCompanionBuilder =
+    InvestmentTopUpsCompanion Function({
+      Value<int> id,
+      required int investmentId,
+      required int amount,
+      required DateTime date,
+      Value<double?> quantity,
+    });
+typedef $$InvestmentTopUpsTableUpdateCompanionBuilder =
+    InvestmentTopUpsCompanion Function({
+      Value<int> id,
+      Value<int> investmentId,
+      Value<int> amount,
+      Value<DateTime> date,
+      Value<double?> quantity,
+    });
+
+final class $$InvestmentTopUpsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $InvestmentTopUpsTable, InvestmentTopUp> {
+  $$InvestmentTopUpsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InvestmentsTable _investmentIdTable(_$AppDatabase db) => db
+      .investments
+      .createAlias('investment_top_ups__investment_id__investments__id');
+
+  $$InvestmentsTableProcessedTableManager get investmentId {
+    final $_column = $_itemColumn<int>('investment_id')!;
+
+    final manager = $$InvestmentsTableTableManager(
+      $_db,
+      $_db.investments,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_investmentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$InvestmentTopUpsTableFilterComposer
+    extends Composer<_$AppDatabase, $InvestmentTopUpsTable> {
+  $$InvestmentTopUpsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InvestmentsTableFilterComposer get investmentId {
+    final $$InvestmentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.investmentId,
+      referencedTable: $db.investments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InvestmentsTableFilterComposer(
+            $db: $db,
+            $table: $db.investments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InvestmentTopUpsTableOrderingComposer
+    extends Composer<_$AppDatabase, $InvestmentTopUpsTable> {
+  $$InvestmentTopUpsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InvestmentsTableOrderingComposer get investmentId {
+    final $$InvestmentsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.investmentId,
+      referencedTable: $db.investments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InvestmentsTableOrderingComposer(
+            $db: $db,
+            $table: $db.investments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InvestmentTopUpsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InvestmentTopUpsTable> {
+  $$InvestmentTopUpsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<double> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  $$InvestmentsTableAnnotationComposer get investmentId {
+    final $$InvestmentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.investmentId,
+      referencedTable: $db.investments,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InvestmentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.investments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InvestmentTopUpsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InvestmentTopUpsTable,
+          InvestmentTopUp,
+          $$InvestmentTopUpsTableFilterComposer,
+          $$InvestmentTopUpsTableOrderingComposer,
+          $$InvestmentTopUpsTableAnnotationComposer,
+          $$InvestmentTopUpsTableCreateCompanionBuilder,
+          $$InvestmentTopUpsTableUpdateCompanionBuilder,
+          (InvestmentTopUp, $$InvestmentTopUpsTableReferences),
+          InvestmentTopUp,
+          PrefetchHooks Function({bool investmentId})
+        > {
+  $$InvestmentTopUpsTableTableManager(
+    _$AppDatabase db,
+    $InvestmentTopUpsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InvestmentTopUpsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InvestmentTopUpsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InvestmentTopUpsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> investmentId = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<double?> quantity = const Value.absent(),
+              }) => InvestmentTopUpsCompanion(
+                id: id,
+                investmentId: investmentId,
+                amount: amount,
+                date: date,
+                quantity: quantity,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int investmentId,
+                required int amount,
+                required DateTime date,
+                Value<double?> quantity = const Value.absent(),
+              }) => InvestmentTopUpsCompanion.insert(
+                id: id,
+                investmentId: investmentId,
+                amount: amount,
+                date: date,
+                quantity: quantity,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InvestmentTopUpsTable, InvestmentTopUp>(table),
+                  $$InvestmentTopUpsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({investmentId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (investmentId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.investmentId,
+                        referencedTable: $$InvestmentTopUpsTableReferences
+                            ._investmentIdTable(db),
+                        referencedColumn: $$InvestmentTopUpsTableReferences
+                            ._investmentIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$InvestmentTopUpsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InvestmentTopUpsTable,
+      InvestmentTopUp,
+      $$InvestmentTopUpsTableFilterComposer,
+      $$InvestmentTopUpsTableOrderingComposer,
+      $$InvestmentTopUpsTableAnnotationComposer,
+      $$InvestmentTopUpsTableCreateCompanionBuilder,
+      $$InvestmentTopUpsTableUpdateCompanionBuilder,
+      (InvestmentTopUp, $$InvestmentTopUpsTableReferences),
+      InvestmentTopUp,
+      PrefetchHooks Function({bool investmentId})
     >;
 typedef $$NoticesTableCreateCompanionBuilder = NoticesCompanion Function({
   required String key,
@@ -14036,6 +14815,8 @@ class $AppDatabaseManager {
       $$GoalsTableTableManager(_db, _db.goals);
   $$InvestmentSalesTableTableManager get investmentSales =>
       $$InvestmentSalesTableTableManager(_db, _db.investmentSales);
+  $$InvestmentTopUpsTableTableManager get investmentTopUps =>
+      $$InvestmentTopUpsTableTableManager(_db, _db.investmentTopUps);
   $$NoticesTableTableManager get notices =>
       $$NoticesTableTableManager(_db, _db.notices);
   $$InvestmentPaymentsTableTableManager get investmentPayments =>

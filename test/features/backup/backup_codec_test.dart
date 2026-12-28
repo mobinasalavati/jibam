@@ -57,6 +57,25 @@ void main() {
     });
   }
 
+  test('money added to a purchase is kept, and needs that purchase', () {
+    expect(
+      decodeBackup(encodedSample()).investmentTopUps,
+      sampleBackup().investmentTopUps,
+    );
+    final older = broken(
+      (j) => j
+        ..['version'] = 6
+        ..remove('investmentTopUps'),
+    );
+    expect(decodeBackup(older).investmentTopUps, isEmpty);
+    expect(
+      () => decodeBackup(
+        broken((j) => row(j, 'investmentTopUps', 0)['investmentId'] = 999),
+      ),
+      throwsA(isA<BackupFormatException>()),
+    );
+  });
+
   test('the goal that counts the investments is kept', () {
     final flagged = broken((j) => row(j, 'goals', 0)['countsInvestments'] = true);
     expect(decodeBackup(flagged).goals.first.countsInvestments, isTrue);

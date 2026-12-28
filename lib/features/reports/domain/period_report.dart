@@ -61,14 +61,30 @@ class InstallmentReportEntry extends ReportEntry {
   Object get shareKey => purchase.kind;
 }
 
+/// More money for a purchase made earlier, counted on its own date.
+class TopUpReportEntry extends ReportEntry {
+  TopUpReportEntry(this.topUp, this.purchase);
+  final InvestmentTopUp topUp;
+  final Investment purchase;
+  @override
+  DateTime get date => topUp.date;
+  @override
+  int get amount => topUp.amount;
+  @override
+  TransactionType get type => TransactionType.expense;
+  @override
+  Object get shareKey => purchase.kind;
+}
+
 /// The money that went into and came out of investments, as it moved: an
 /// installment purchase counts what was paid, when it was paid.
 List<ReportEntry> investmentEntriesOf(
   List<Investment> investments,
   List<InvestmentSale> sales,
   List<Debt> debts,
-  List<InvestmentPayment> payments,
-) {
+  List<InvestmentPayment> payments, {
+  List<InvestmentTopUp> topUps = const [],
+}) {
   final byInvestment = {
     for (final d in debts)
       if (d.investmentId != null) d.investmentId!: d,
@@ -86,6 +102,9 @@ List<ReportEntry> investmentEntriesOf(
       if (byId[payment.debtId] case final debt?)
         if (purchases[debt.investmentId] case final purchase?)
           InstallmentReportEntry(payment, purchase, debt),
+    for (final t in topUps)
+      if (purchases[t.investmentId] case final purchase?)
+        TopUpReportEntry(t, purchase),
     for (final s in sales) SaleReportEntry(s),
   ];
 }
@@ -183,6 +202,7 @@ PeriodReport buildPeriodReport({
   List<InvestmentSale> sales = const [],
   List<Debt> debts = const [],
   List<InvestmentPayment> investmentPayments = const [],
+  List<InvestmentTopUp> investmentTopUps = const [],
   bool withInvestments = false,
 }) {
   final running = period.contains(now);
@@ -192,7 +212,13 @@ PeriodReport buildPeriodReport({
     for (final t in transactions)
       if (t.type != TransactionType.transfer) TransactionReportEntry(t),
     if (withInvestments)
-      ...investmentEntriesOf(investments, sales, debts, investmentPayments),
+      ...investmentEntriesOf(
+        investments,
+        sales,
+        debts,
+        investmentPayments,
+        topUps: investmentTopUps,
+      ),
   ];
   final inPeriod = [
     for (final e in all)
@@ -265,7 +291,8 @@ PeriodReport buildPeriodReport({
     hasInvestments:
         investments.any((p) => period.contains(p.date)) ||
         sales.any((s) => period.contains(s.date)) ||
-        investmentPayments.any((p) => period.contains(p.date)),
+        investmentPayments.any((p) => period.contains(p.date)) ||
+        investmentTopUps.any((t) => period.contains(t.date)),
   );
 }
 

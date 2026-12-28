@@ -125,6 +125,14 @@ BackupData sampleBackup() => BackupData(
   claimPayments: [
     ClaimPayment(id: 31, claimId: 21, amount: 100, date: DateTime(2026, 12, 5)),
   ],
+  investmentTopUps: [
+    InvestmentTopUp(
+      id: 9,
+      investmentId: 4,
+      amount: 50,
+      date: DateTime(2026, 12, 6),
+    ),
+  ],
   budgets: const [Budget(categoryId: 40, monthlyLimit: 500, isFixed: true)],
   goals: [
     Goal(

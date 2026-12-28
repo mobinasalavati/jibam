@@ -6,6 +6,7 @@ import '../../../core/widgets/transaction_tile.dart';
 import 'investment_form_screen.dart';
 import 'labels.dart';
 import 'sale_form_screen.dart';
+import 'top_up_form_screen.dart';
 
 /// A purchase or a sale as a tappable row that opens its edit form. Money
 /// going in shows like an expense and money coming back like income.
@@ -17,12 +18,25 @@ class InvestmentTile extends StatelessWidget {
     this.counted,
   }) : sale = null,
        payment = null,
+       topUp = null,
        onPayment = null;
   const InvestmentTile.sale(
     InvestmentSale this.sale, {
     super.key,
     this.dayLabel,
   }) : purchase = null,
+       counted = null,
+       payment = null,
+       topUp = null,
+       onPayment = null;
+
+  /// More money paid later for [purchase].
+  const InvestmentTile.topUp(
+    InvestmentTopUp this.topUp,
+    Investment this.purchase, {
+    super.key,
+    this.dayLabel,
+  }) : sale = null,
        counted = null,
        payment = null,
        onPayment = null;
@@ -35,6 +49,7 @@ class InvestmentTile extends StatelessWidget {
     this.dayLabel,
     this.onPayment,
   }) : sale = null,
+       topUp = null,
        counted = null;
 
   final Investment? purchase;
@@ -42,6 +57,7 @@ class InvestmentTile extends StatelessWidget {
 
   final InvestmentPayment? payment;
   final VoidCallback? onPayment;
+  final InvestmentTopUp? topUp;
 
   /// Shown instead of the price, when only that much of it was paid.
   final int? counted;
@@ -73,6 +89,28 @@ class InvestmentTile extends StatelessWidget {
           dayLabel ?? formatJalaliDate(paid.date),
         ],
         onTap: onPayment,
+      );
+    }
+    final added = topUp;
+    if (added != null) {
+      final weight = added.quantity;
+      return TransactionTile(
+        type: TransactionType.expense,
+        amount: added.amount,
+        iconKey: isNamed(kind) ? 'salary' : 'gold',
+        title: 'پول اضافه',
+        details: [
+          [
+            p!.note.isNotEmpty ? p.note : label,
+            if (weight != null) maskable(context, quantityText(kind, weight)),
+          ].join(' · '),
+          dayLabel ?? formatJalaliDate(added.date),
+        ],
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => TopUpFormScreen(purchase: p, topUp: added),
+          ),
+        ),
       );
     }
     final quantity = p == null ? s!.quantity : p.quantity;

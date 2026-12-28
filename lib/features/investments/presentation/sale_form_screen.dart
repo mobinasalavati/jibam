@@ -148,7 +148,11 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
         // The sale being edited does not count against itself.
         if (s.id != widget.sale?.id) s as InvestmentSale,
     ];
-    final portfolio = portfolioAsOf(purchases, sales);
+    final portfolio = portfolioAsOf(
+      purchases,
+      sales,
+      topUps: ref.watch(investmentTopUpsProvider).value ?? const [],
+    );
     final held = {for (final h in portfolio.holdings) h.item: h};
     final hidden = ref.watch(hideAmountsProvider);
 

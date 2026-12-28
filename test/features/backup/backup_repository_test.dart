@@ -111,6 +111,14 @@ void main() {
     expect(data.goals, sampleBackup().goals);
   });
 
+  test('a restore replaces the money added to purchases', () async {
+    await repository.replaceAll(sampleBackup());
+    await repository.replaceAll(sampleBackup());
+
+    final data = await repository.read();
+    expect(data.investmentTopUps, sampleBackup().investmentTopUps);
+  });
+
   test('a full round trip keeps debts and payments', () async {
     await repository.replaceAll(sampleBackup());
     await repository.replaceAll(sampleBackup());

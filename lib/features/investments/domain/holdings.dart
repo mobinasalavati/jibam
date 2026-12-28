@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show Value;
+
 import '../../../core/database/database.dart';
 import '../../../core/utils/fold_name.dart';
 
@@ -112,6 +114,8 @@ _Replay _replay(List<_Event> events) {
   var wentNegative = false;
   for (final event in events) {
     if (!event.sale) {
+      // More money for something already sold is not held.
+      if (event.quantity == 0 && held <= _crumb) continue;
       held += event.quantity;
       cost += event.amount;
       if (name.isEmpty) name = event.name.trim();
@@ -148,12 +152,34 @@ Map<ItemKey, List<_Event>> _events(
   return events;
 }
 
+/// The purchases, with each later payment as a purchase of the same thing on
+/// its own date: it brings its money and only the quantity it added.
+List<Investment> withTopUps(
+  List<Investment> purchases,
+  List<InvestmentTopUp> topUps,
+) {
+  if (topUps.isEmpty) return purchases;
+  final byId = {for (final p in purchases) p.id: p};
+  return [
+    ...purchases,
+    for (final t in topUps)
+      if (byId[t.investmentId] case final p?)
+        p.copyWith(
+          amount: t.amount,
+          date: t.date,
+          quantity: Value(p.quantity == null ? null : t.quantity ?? 0),
+        ),
+  ];
+}
+
 /// What is held now, or at the start of the day [before].
 Portfolio portfolioAsOf(
   List<Investment> purchases,
   List<InvestmentSale> sales, {
+  List<InvestmentTopUp> topUps = const [],
   DateTime? before,
 }) {
+  purchases = withTopUps(purchases, topUps);
   if (before != null) {
     purchases = [
       for (final p in purchases)
@@ -189,7 +215,7 @@ Portfolio portfolioAsOf(
   return Portfolio(
     holdings: holdings,
     totalCost: total + unquantifiedCost,
-    unquantifiedCount: unquantified.length,
+    unquantifiedCount: {for (final p in unquantified) p.id}.length,
     unquantifiedCost: unquantifiedCost,
     unquantified: {
       for (final p in unquantified)
@@ -209,5 +235,9 @@ int _compareItems(ItemKey a, ItemKey b) {
 /// False when some sale, on its date, takes more than was held.
 bool holdingsStayNonNegative(
   List<Investment> purchases,
-  List<InvestmentSale> sales,
-) => _events(purchases, sales).values.every((e) => !_replay(e).wentNegative);
+  List<InvestmentSale> sales, {
+  List<InvestmentTopUp> topUps = const [],
+}) => _events(
+  withTopUps(purchases, topUps),
+  sales,
+).values.every((e) => !_replay(e).wentNegative);

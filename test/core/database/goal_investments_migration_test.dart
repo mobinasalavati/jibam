@@ -5,7 +5,7 @@ import 'package:financial_management/core/database/database.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('a version 7 database gets the goal flag and keeps its goals', () async {
+  test('a version 7 database gets the new parts and keeps its goals', () async {
     final dir = Directory.systemTemp.createTempSync('jibam');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/db.sqlite');
@@ -23,6 +23,7 @@ void main() {
     await old.customStatement(
       'ALTER TABLE goals DROP COLUMN counts_investments',
     );
+    await old.customStatement('DROP TABLE investment_top_ups');
     await old.customStatement('PRAGMA user_version = 7');
     await old.close();
 
@@ -31,5 +32,6 @@ void main() {
     final goal = (await db.select(db.goals).get()).single;
     expect(goal.name, 'خانه');
     expect(goal.countsInvestments, isFalse);
+    expect(await db.select(db.investmentTopUps).get(), isEmpty);
   });
 }

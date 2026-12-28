@@ -127,6 +127,18 @@ class Investments extends Table {
   TextColumn get note => text().withDefault(const Constant(''))();
 }
 
+/// More money paid later for a purchase, such as a bracelet that was resized.
+/// It is part of that purchase, but counts on its own date.
+class InvestmentTopUps extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get investmentId => integer().references(Investments, #id)();
+  IntColumn get amount => integer()();
+  DateTimeColumn get date => dateTime()();
+
+  /// Added to the purchase's quantity, in the same unit.
+  RealColumn get quantity => real().nullable()();
+}
+
 /// A sale of an item, not of one purchase. [amount] is the money received.
 class InvestmentSales extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -243,6 +255,7 @@ class Notices extends Table {
     Goals,
     Investments,
     InvestmentSales,
+    InvestmentTopUps,
     Notices,
     Debts,
     InvestmentPayments,
@@ -311,6 +324,7 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 8) {
         await _addMissingColumn(m, goals, goals.countsInvestments);
+        await m.createTable(investmentTopUps);
       }
       // Last, as it reads transactions with all their current columns.
       if (from < 4) await moveGoldToInvestments(this);

@@ -8,8 +8,8 @@ import '../../outings/domain/outing_math.dart';
 
 /// Version 2 added budgets and goals, version 3 investments and their sales,
 /// version 4 debts and their payments, version 5 claims and their payments,
-/// version 6 outings, version 7 the goal that counts the investments. Older
-/// files are still read.
+/// version 6 outings, version 7 the goal that counts the investments and money
+/// added to purchases. Older files are still read.
 const backupVersion = 7;
 
 class BackupData {
@@ -22,6 +22,7 @@ class BackupData {
     this.goals = const [],
     this.investments = const [],
     this.sales = const [],
+    this.investmentTopUps = const [],
     this.debts = const [],
     this.investmentPayments = const [],
     this.claims = const [],
@@ -41,6 +42,7 @@ class BackupData {
   final List<Goal> goals;
   final List<Investment> investments;
   final List<InvestmentSale> sales;
+  final List<InvestmentTopUp> investmentTopUps;
   final List<Debt> debts;
   final List<InvestmentPayment> investmentPayments;
   final List<Claim> claims;
@@ -149,6 +151,16 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'name': i.name,
           'quantity': i.quantity,
           'note': i.note,
+        },
+    ],
+    'investmentTopUps': [
+      for (final t in data.investmentTopUps)
+        {
+          'id': t.id,
+          'investmentId': t.investmentId,
+          'amount': t.amount,
+          'date': _seconds(t.date),
+          'quantity': t.quantity,
         },
     ],
     'sales': [
@@ -401,6 +413,28 @@ BackupData decodeBackup(String source) {
   _uniqueIds(investments.map((i) => i.id));
   _uniqueIds(sales.map((s) => s.id));
 
+  final topUps = <InvestmentTopUp>[
+    if (version >= 7)
+      for (final row in _rows(json, 'investmentTopUps'))
+        InvestmentTopUp(
+          id: _read<int>(row, 'id'),
+          investmentId: _read<int>(row, 'investmentId'),
+          amount: _read<int>(row, 'amount'),
+          date: _date(row, 'date'),
+          quantity: _read<num?>(row, 'quantity')?.toDouble(),
+        ),
+  ];
+  _uniqueIds(topUps.map((t) => t.id));
+  final purchaseIds = {for (final i in investments) i.id};
+  if (topUps.any(
+    (t) =>
+        !purchaseIds.contains(t.investmentId) ||
+        t.amount <= 0 ||
+        (t.quantity ?? 1) <= 0,
+  )) {
+    throw const BackupFormatException('bad added money');
+  }
+
   _uniqueIds(transactions.map((t) => t.id));
   _uniqueIds(recurring.map((r) => r.id));
 
@@ -509,6 +543,7 @@ BackupData decodeBackup(String source) {
     goals: goals,
     investments: investments,
     sales: sales,
+    investmentTopUps: topUps,
     debts: debts,
     investmentPayments: payments,
     claims: claims,

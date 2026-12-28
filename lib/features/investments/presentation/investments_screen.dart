@@ -28,6 +28,7 @@ class InvestmentsScreen extends ConsumerWidget {
     final portfolio = ref.watch(portfolioProvider);
     final purchases = ref.watch(investmentsProvider).value ?? const [];
     final sales = ref.watch(investmentSalesProvider).value ?? const [];
+    final topUps = ref.watch(investmentTopUpsProvider).value ?? const [];
     final leftToPay = (ref.watch(debtStatesProvider).value ?? const [])
         .where((s) => s.investment != null)
         .fold(0, (sum, s) => sum + s.remaining);
@@ -36,7 +37,18 @@ class InvestmentsScreen extends ConsumerWidget {
 
     // Newest first.
     final rows = <(DateTime, Widget)>[
-      for (final p in purchases) (p.date, InvestmentTile.purchase(p)),
+      // What was added to a purchase stays under it.
+      for (final p in purchases)
+        (
+          p.date,
+          Column(
+            children: [
+              InvestmentTile.purchase(p),
+              for (final t in topUps)
+                if (t.investmentId == p.id) InvestmentTile.topUp(t, p),
+            ],
+          ),
+        ),
       for (final s in sales) (s.date, InvestmentTile.sale(s)),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
 

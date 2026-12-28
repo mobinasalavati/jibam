@@ -12,10 +12,13 @@ import '../../debts/domain/debt_math.dart';
 import '../../debts/presentation/debt_messages.dart';
 import '../../debts/presentation/providers/debts_provider.dart';
 import '../../debts/presentation/schedule_fields.dart';
+import '../data/investment_repository.dart';
 import '../domain/quantity.dart';
+import 'investment_tile.dart';
 import 'labels.dart';
 import 'providers/investments_provider.dart';
 import 'quantity_field.dart';
+import 'top_up_form_screen.dart';
 
 class InvestmentFormScreen extends ConsumerStatefulWidget {
   const InvestmentFormScreen({super.key, this.purchase});
@@ -109,6 +112,8 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
     try {
       await write();
       if (mounted) Navigator.of(context).pop();
+    } on TopUpError catch (error) {
+      if (mounted) showTopUpError(context, error);
     } on DebtError catch (error) {
       if (mounted) showDebtError(context, error);
     } on StateError {
@@ -334,6 +339,22 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
           ),
           const SizedBox(height: 8),
           const Text(paidOnlyHint, style: TextStyle(fontSize: 12)),
+        ],
+        if (widget.purchase case final saved?) ...[
+          const SizedBox(height: 16),
+          for (final t
+              in ref.watch(investmentTopUpsProvider).value ??
+                  const <InvestmentTopUp>[])
+            if (t.investmentId == saved.id) InvestmentTile.topUp(t, saved),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => TopUpFormScreen(purchase: saved),
+              ),
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('پول بیشتری دادم'),
+          ),
         ],
       ],
     );

@@ -92,6 +92,40 @@ void main() {
     expect(document(dey, from).goals.single.savedAmount, 410);
   });
 
+  test('money added to a purchase is part of what was bought', () {
+    final from = BackupData(
+      accounts: data.accounts,
+      categories: data.categories,
+      transactions: const [],
+      recurring: const [],
+      investments: [
+        Investment(
+          id: 1,
+          amount: 400,
+          date: DateTime(2026, 12, 23),
+          kind: InvestmentKind.goldMelted,
+          name: '',
+          note: '',
+        ),
+      ],
+      investmentTopUps: [
+        InvestmentTopUp(
+          id: 1,
+          investmentId: 1,
+          amount: 50,
+          date: DateTime(2026, 12, 25),
+        ),
+      ],
+    );
+    final report = document(dey, from);
+
+    expect(report.boughtTotal, 450);
+    // Still one purchase without a weight, not two.
+    expect(report.bought.single.unquantified, 1);
+    expect(report.paidForInvestments, 450);
+    expect(report.investedAtEnd, 450);
+  });
+
   test('holds the period, its totals and every entry', () {
     final report = document(dey, data);
 
