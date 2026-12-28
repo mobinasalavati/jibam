@@ -23,6 +23,7 @@ import 'outing_form_screen.dart';
 import 'outing_messages.dart';
 import 'outing_view.dart';
 import 'providers/outings_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 const _muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
 
@@ -50,6 +51,7 @@ class OutingScreen extends ConsumerWidget {
           actions: !ready
               ? null
               : [
+                  const HelpButton(HelpTopic.outing),
                   IconButton(
                     tooltip: 'کپی نتیجه',
                     icon: const Icon(Icons.copy_outlined),

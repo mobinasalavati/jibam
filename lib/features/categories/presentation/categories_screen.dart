@@ -10,6 +10,7 @@ import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/state_views.dart';
 import 'category_form_screen.dart';
 import 'providers/categories_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class CategoriesScreen extends ConsumerWidget {
   const CategoriesScreen({super.key});
@@ -21,6 +22,7 @@ class CategoriesScreen extends ConsumerWidget {
       child: AppScaffold(
         appBar: AppBar(
           title: const Text('دسته‌ها'),
+          actions: const [HelpButton(HelpTopic.categories)],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'هزینه'),

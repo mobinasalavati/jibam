@@ -18,6 +18,7 @@ import 'providers/investments_provider.dart';
 import 'quantity_field.dart';
 import 'unquantified_screen.dart';
 import '../../gifts/presentation/providers/gifts_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// True when [p] has no quantity and may be what [item] is made of. A detail
 /// it does not say (coin type, weight, name) may be any.
@@ -170,6 +171,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     return HiddenAmounts(
       hidden: hidden,
       child: FormPage(
+        help: HelpTopic.sale,
         title: editing == null ? 'فروختم' : 'ویرایش فروش',
         formKey: _formKey,
         onSave: _save,

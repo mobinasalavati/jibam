@@ -23,6 +23,7 @@ import 'claim_detail_screen.dart';
 import 'claim_form_screen.dart';
 import 'providers/claims_provider.dart';
 import 'settle_form_screen.dart';
+import '../../../core/widgets/help_button.dart';
 
 void _open(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
@@ -38,7 +39,10 @@ class ClaimsScreen extends ConsumerWidget {
     return HiddenAmounts(
       hidden: ref.watch(hideAmountsProvider),
       child: AppScaffold(
-        appBar: AppBar(title: const Text('طلب و بدهی')),
+        appBar: AppBar(
+          title: const Text('طلب و بدهی'),
+          actions: const [HelpButton(HelpTopic.claims)],
+        ),
         bottomAction: Row(
           children: [
             Expanded(

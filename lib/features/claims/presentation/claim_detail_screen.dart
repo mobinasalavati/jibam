@@ -21,6 +21,7 @@ import '../domain/claim_math.dart';
 import 'claim_form_screen.dart';
 import 'providers/claims_provider.dart';
 import 'settle_form_screen.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// One claim: what is left of it and every time part of it was settled.
 class ClaimDetailScreen extends ConsumerWidget {
@@ -40,6 +41,7 @@ class ClaimDetailScreen extends ConsumerWidget {
           actions: state == null || state.claim.outingPersonId != null
               ? null
               : [
+                  const HelpButton(HelpTopic.claims),
                   IconButton(
                     tooltip: 'ویرایش',
                     icon: const Icon(Icons.edit_outlined),

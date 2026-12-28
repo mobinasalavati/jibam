@@ -11,6 +11,7 @@ import '../data/investment_repository.dart';
 import 'labels.dart';
 import 'providers/investments_provider.dart';
 import 'quantity_field.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// Says why a change to added money, or to its purchase, was refused.
 void showTopUpError(BuildContext context, TopUpError error) =>
@@ -131,9 +132,8 @@ class _TopUpFormScreenState extends ConsumerState<TopUpFormScreen> {
     );
     if (!confirmed) return;
     await _write(
-      () => ref
-          .read(investmentRepositoryProvider)
-          .deleteTopUp(widget.topUp!.id),
+      () =>
+          ref.read(investmentRepositoryProvider).deleteTopUp(widget.topUp!.id),
     );
   }
 
@@ -141,14 +141,13 @@ class _TopUpFormScreenState extends ConsumerState<TopUpFormScreen> {
   Widget build(BuildContext context) {
     final note = widget.purchase.note;
     return FormPage(
+      help: HelpTopic.investmentForm,
       title: 'پول اضافه',
       formKey: _formKey,
       onSave: _save,
       onDelete: widget.topUp == null ? null : _delete,
       children: [
-        Text(
-          'برای ${note.isNotEmpty ? note : kindName(widget.purchase.kind)}',
-        ),
+        Text('برای ${note.isNotEmpty ? note : kindName(widget.purchase.kind)}'),
         const SizedBox(height: 16),
         AmountField(
           controller: _amount,

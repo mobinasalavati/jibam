@@ -8,6 +8,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/latin_digits.dart';
 import 'providers/budget_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class GoalFormScreen extends ConsumerStatefulWidget {
   const GoalFormScreen({super.key, this.goal});
@@ -104,6 +105,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   @override
   Widget build(BuildContext context) {
     return FormPage(
+      help: HelpTopic.goalForm,
       title: _isEditing ? 'ویرایش هدف' : 'هدف تازه',
       formKey: _formKey,
       onSave: _save,

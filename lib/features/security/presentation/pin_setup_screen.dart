@@ -10,6 +10,7 @@ import '../../../core/widgets/latin_digits.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../telegram/presentation/providers/telegram_provider.dart';
 import 'providers/security_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class PinSetupScreen extends ConsumerStatefulWidget {
   const PinSetupScreen({super.key});
@@ -66,7 +67,10 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
     final securityEnabledAsync = ref.watch(securityEnabledProvider);
 
     return AppScaffold(
-      appBar: AppBar(title: const Text('قفل امنیتی')),
+      appBar: AppBar(
+        title: const Text('قفل امنیتی'),
+        actions: const [HelpButton(HelpTopic.security)],
+      ),
       body: securityEnabledAsync.when(
         data: (enabled) => SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

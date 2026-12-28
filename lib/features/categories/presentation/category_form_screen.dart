@@ -10,6 +10,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/latin_digits.dart';
 import '../../budget/presentation/providers/budget_provider.dart';
 import 'providers/categories_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class CategoryFormScreen extends ConsumerStatefulWidget {
   const CategoryFormScreen({super.key, required this.kind, this.category});
@@ -115,6 +116,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   @override
   Widget build(BuildContext context) {
     return FormPage(
+      help: HelpTopic.categories,
       title: _isEditing ? 'ویرایش دسته' : 'دسته جدید',
       formKey: _formKey,
       onSave: _save,

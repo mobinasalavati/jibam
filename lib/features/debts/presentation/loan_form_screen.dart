@@ -16,6 +16,7 @@ import '../../investments/presentation/quantity_field.dart';
 import 'debt_messages.dart';
 import 'providers/debts_provider.dart';
 import 'schedule_fields.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// A loan, new or being changed.
 class LoanFormScreen extends ConsumerStatefulWidget {
@@ -191,6 +192,7 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
     return FormPage(
+      help: HelpTopic.loanForm,
       title: widget.existing == null ? 'وام جدید' : 'ویرایش وام',
       formKey: _formKey,
       onSave: _save,

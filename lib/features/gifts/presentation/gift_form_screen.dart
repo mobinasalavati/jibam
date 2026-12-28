@@ -25,6 +25,7 @@ import 'expense_picker_screen.dart';
 import 'occasion_field.dart';
 import 'providers/gifts_provider.dart';
 import 'received_fields.dart';
+import '../../../core/widgets/help_button.dart';
 
 const _sourceNames = {
   GiftSource.picked: 'از تراکنش‌ها',
@@ -286,8 +287,7 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
         GiftSource.bought => 'هدیه و هزینه‌ی ثبت‌شده‌اش حذف می‌شود.',
         GiftSource.investment => 'هدیه حذف می‌شود و به سرمایه برمی‌گردد.',
         GiftSource.earlier => 'آیا از حذف این هدیه مطمئن هستید؟',
-        GiftSource.picked =>
-          'هدیه حذف می‌شود و خریدش در تراکنش‌ها می‌ماند.',
+        GiftSource.picked => 'هدیه حذف می‌شود و خریدش در تراکنش‌ها می‌ماند.',
         GiftSource.received =>
           receivedKind(widget.gift!) == ReceivedKind.cash
               ? 'هدیه و درآمدش حذف می‌شود.'
@@ -487,8 +487,7 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
               ButtonSegment(value: source, label: Text(_sourceNames[source]!)),
           ],
           selected: {_source},
-          onSelectionChanged: (value) =>
-              setState(() => _source = value.single),
+          onSelectionChanged: (value) => setState(() => _source = value.single),
         ),
       ],
     ];
@@ -522,9 +521,8 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
           controller: _amount,
           label: earlier ? 'مبلغ (اختیاری)' : 'مبلغ',
           validator: earlier
-              ? (value) => (value ?? '').trim().isEmpty
-                    ? null
-                    : validateAmount(value)
+              ? (value) =>
+                    (value ?? '').trim().isEmpty ? null : validateAmount(value)
               : validateAmount,
         ),
     ];
@@ -562,6 +560,7 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
     const gap = SizedBox(height: 16);
     final received = _source == GiftSource.received;
     return FormPage(
+      help: HelpTopic.giftForm,
       title: widget.gift == null ? 'هدیه‌ی جدید' : 'ویرایش هدیه',
       formKey: _formKey,
       onSave: _save,

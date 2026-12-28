@@ -16,6 +16,7 @@ import '../../transactions/presentation/providers/transactions_provider.dart';
 import '../data/backup_file_service.dart';
 import '../domain/backup_codec.dart';
 import 'providers/backup_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -161,7 +162,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final last = ref.watch(lastBackupAtProvider);
 
     return AppScaffold(
-      appBar: AppBar(title: const Text('پشتیبان‌گیری')),
+      appBar: AppBar(
+        title: const Text('پشتیبان‌گیری'),
+        actions: const [HelpButton(HelpTopic.backup)],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: AppCard(

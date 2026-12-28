@@ -19,6 +19,7 @@ import '../domain/limit_suggestion.dart';
 import 'goal_form_screen.dart';
 import 'providers/budget_provider.dart';
 import 'suggestion_card.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// This month's limits, the savings goals and the suggested limits.
 class BudgetScreen extends ConsumerWidget {
@@ -34,7 +35,10 @@ class BudgetScreen extends ConsumerWidget {
     final now = ref.watch(nowProvider);
 
     return AppScaffold(
-      appBar: AppBar(title: const Text('بودجه و هدف')),
+      appBar: AppBar(
+        title: const Text('بودجه و هدف'),
+        actions: const [HelpButton(HelpTopic.budget)],
+      ),
       body: () {
         for (final async in [
           budgetsAsync,

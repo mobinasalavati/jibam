@@ -14,6 +14,7 @@ import 'outing_messages.dart';
 import 'outing_screen.dart';
 import 'outing_view.dart';
 import 'providers/outings_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class _Friend {
   _Friend([this.person])
@@ -143,6 +144,7 @@ class _OutingFormScreenState extends ConsumerState<OutingFormScreen> {
     ref.watch(claimStatesProvider);
     return FormPage(
       title: widget.existing == null ? 'دورهمی تازه' : 'ویرایش دورهمی',
+      help: HelpTopic.outing,
       formKey: _formKey,
       onSave: _save,
       children: [

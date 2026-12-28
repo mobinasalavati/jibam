@@ -36,6 +36,7 @@ import '../../transactions/presentation/providers/transactions_provider.dart';
 import '../../transactions/presentation/transaction_form_screen.dart';
 import 'providers/hide_amounts_provider.dart';
 import 'providers/home_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, this.onShowAllTransactions, this.onMenu});
@@ -87,6 +88,8 @@ class HomeScreen extends ConsumerWidget {
                         onPressed: onMenu,
                       ),
                 actions: [
+                  const HelpHeaderButton(HelpTopic.home),
+                  const SizedBox(width: 8),
                   HeaderButton(
                     icon: Icons.diamond_outlined,
                     tooltip: 'سرمایه‌ی من',

@@ -11,6 +11,7 @@ import '../../../core/widgets/transaction_tile.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/recurring_provider.dart';
 import 'recurring_form_screen.dart';
+import '../../../core/widgets/help_button.dart';
 
 class RecurringScreen extends ConsumerWidget {
   const RecurringScreen({super.key});
@@ -25,7 +26,10 @@ class RecurringScreen extends ConsumerWidget {
     };
 
     return AppScaffold(
-      appBar: AppBar(title: const Text('تراکنش‌های تکراری')),
+      appBar: AppBar(
+        title: const Text('تراکنش‌های تکراری'),
+        actions: const [HelpButton(HelpTopic.recurring)],
+      ),
       bottomAction: GradientButton(
         icon: Icons.add,
         label: 'تراکنش تکراری جدید',

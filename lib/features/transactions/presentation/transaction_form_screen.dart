@@ -23,6 +23,7 @@ import '../../budget/domain/goal_math.dart';
 import '../../budget/presentation/providers/budget_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/transactions_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class TransactionFormScreen extends ConsumerStatefulWidget {
   const TransactionFormScreen({super.key, this.entry});
@@ -247,6 +248,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
     return FormPage(
       title: _isEditing ? 'ویرایش تراکنش' : 'تراکنش جدید',
+      help: HelpTopic.transactionForm,
       formKey: _formKey,
       onSave: _save,
       onDelete: _isEditing ? _delete : null,

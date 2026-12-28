@@ -6,6 +6,7 @@ import 'app_card.dart';
 import 'app_scaffold.dart';
 import 'gradient_button.dart';
 import 'icon_box.dart';
+import 'help_button.dart';
 
 /// The shared frame of the edit forms: title, optional delete action, the
 /// fields in one card and the save button under it.
@@ -17,7 +18,11 @@ class FormPage extends StatelessWidget {
     required this.children,
     required this.onSave,
     this.onDelete,
+    this.help,
   });
+
+  /// Explained behind a «؟» in the app bar.
+  final HelpTopic? help;
 
   final String title;
   final GlobalKey<FormState> formKey;
@@ -31,6 +36,7 @@ class FormPage extends StatelessWidget {
       appBar: AppBar(
         title: Text(title),
         actions: [
+          if (help != null) HelpButton(help!),
           if (onDelete != null)
             IconButton(
               tooltip: 'حذف',

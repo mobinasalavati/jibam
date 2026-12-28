@@ -25,6 +25,7 @@ import 'loan_form_screen.dart';
 import 'payment_form_screen.dart';
 import 'providers/debts_provider.dart';
 import 'purchase_debt_form_screen.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// One debt: where it stands and every payment of it.
 class DebtDetailScreen extends ConsumerWidget {
@@ -46,6 +47,7 @@ class DebtDetailScreen extends ConsumerWidget {
           actions: state == null
               ? null
               : [
+                  const HelpButton(HelpTopic.debts),
                   IconButton(
                     tooltip: 'ویرایش',
                     icon: const Icon(Icons.edit_outlined),

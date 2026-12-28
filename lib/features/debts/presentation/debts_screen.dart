@@ -23,6 +23,7 @@ import 'loan_form_screen.dart';
 import 'payment_form_screen.dart';
 import 'providers/debts_provider.dart';
 import 'purchase_debt_form_screen.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// What should be paid by the end of this month, or null when nothing is.
 String? dueLine(List<DebtState> states) {
@@ -52,7 +53,10 @@ class DebtsScreen extends ConsumerWidget {
     return HiddenAmounts(
       hidden: ref.watch(hideAmountsProvider),
       child: AppScaffold(
-        appBar: AppBar(title: const Text('وام و قسط‌ها')),
+        appBar: AppBar(
+          title: const Text('وام و قسط‌ها'),
+          actions: const [HelpButton(HelpTopic.debts)],
+        ),
         bottomAction: Row(
           children: [
             Expanded(

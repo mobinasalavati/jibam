@@ -13,6 +13,7 @@ import '../../reports/domain/report_period.dart';
 import '../data/telegram_client.dart';
 import '../data/telegram_settings_store.dart';
 import 'providers/telegram_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class TelegramScreen extends ConsumerStatefulWidget {
   const TelegramScreen({super.key});
@@ -182,7 +183,10 @@ class _TelegramScreenState extends ConsumerState<TelegramScreen> {
     final settings = ref.watch(telegramSettingsProvider);
 
     return AppScaffold(
-      appBar: AppBar(title: const Text('ارسال به تلگرام')),
+      appBar: AppBar(
+        title: const Text('ارسال به تلگرام'),
+        actions: const [HelpButton(HelpTopic.telegram)],
+      ),
       body: settings.when(
         data: (connected) => SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

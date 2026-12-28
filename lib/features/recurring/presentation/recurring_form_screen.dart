@@ -13,6 +13,7 @@ import '../../../core/widgets/latin_digits.dart';
 import '../../accounts/presentation/providers/accounts_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/recurring_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 class RecurringFormScreen extends ConsumerStatefulWidget {
   const RecurringFormScreen({super.key, this.recurring});
@@ -111,6 +112,7 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
     );
 
     return FormPage(
+      help: HelpTopic.recurring,
       title: _isEditing ? 'ویرایش تراکنش تکراری' : 'تراکنش تکراری جدید',
       formKey: _formKey,
       onSave: _save,

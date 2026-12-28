@@ -8,6 +8,7 @@ import '../data/import_file_service.dart';
 import '../data/import_repository.dart';
 import '../domain/entry_import.dart';
 import '../domain/xlsx_reader.dart';
+import '../../../core/widgets/help_button.dart';
 
 final importFileServiceProvider = Provider<ImportFileService>(
   (ref) => const PlatformImportFileService(),
@@ -67,7 +68,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Widget build(BuildContext context) {
     final parsed = _parsed;
     return Scaffold(
-      appBar: AppBar(title: const Text('ورود از اکسل')),
+      appBar: AppBar(
+        title: const Text('ورود از اکسل'),
+        actions: const [HelpButton(HelpTopic.import)],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

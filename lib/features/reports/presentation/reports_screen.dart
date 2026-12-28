@@ -30,6 +30,7 @@ import '../domain/report_period.dart';
 import 'period_picker.dart';
 import 'providers/reports_provider.dart';
 import 'report_charts.dart';
+import '../../../core/widgets/help_button.dart';
 
 enum ChartKind { donut, bar, line }
 
@@ -100,6 +101,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         children: [
           PageHeader(
             title: 'گزارش',
+            actions: const [
+              HelpHeaderButton(HelpTopic.reports),
+              SizedBox(width: 8),
+            ],
             subtitle: 'خلاصه و نمودار',
             icon: kIsWeb ? Icons.send_outlined : null,
             tooltip: 'ارسال این گزارش به تلگرام',
@@ -272,9 +277,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         const SizedBox(height: 8),
         entries(
           _byAmount
-              ? ([
-                  ...report.entries,
-                ]..sort((a, b) => b.amount.compareTo(a.amount)))
+              ? ([...report.entries]
+                  ..sort((a, b) => b.amount.compareTo(a.amount)))
               : report.entries,
         ),
       ],

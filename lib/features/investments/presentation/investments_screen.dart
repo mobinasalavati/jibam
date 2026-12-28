@@ -22,6 +22,7 @@ import 'investment_tile.dart';
 import 'labels.dart';
 import 'providers/investments_provider.dart';
 import 'sale_form_screen.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// What the user holds and what they have bought and sold.
 class InvestmentsScreen extends ConsumerStatefulWidget {
@@ -128,7 +129,10 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
     return HiddenAmounts(
       hidden: ref.watch(hideAmountsProvider),
       child: AppScaffold(
-        appBar: AppBar(title: const Text('سرمایه‌ی من')),
+        appBar: AppBar(
+          title: const Text('سرمایه‌ی من'),
+          actions: const [HelpButton(HelpTopic.investments)],
+        ),
         bottomAction: Row(
           children: [
             Expanded(

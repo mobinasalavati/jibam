@@ -14,6 +14,7 @@ import 'debt_messages.dart';
 import 'installment_rows.dart';
 import 'providers/debts_provider.dart';
 import 'schedule_fields.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// Something bought in installments that is not an investment.
 class PurchaseDebtFormScreen extends ConsumerStatefulWidget {
@@ -133,6 +134,7 @@ class _PurchaseDebtFormScreenState
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
     return FormPage(
+      help: HelpTopic.purchaseForm,
       title: widget.existing == null ? 'خرید قسطی' : 'ویرایش خرید قسطی',
       formKey: _formKey,
       onSave: _save,

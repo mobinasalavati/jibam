@@ -22,6 +22,7 @@ import 'labels.dart';
 import 'providers/investments_provider.dart';
 import 'quantity_field.dart';
 import 'top_up_form_screen.dart';
+import '../../../core/widgets/help_button.dart';
 
 class InvestmentFormScreen extends ConsumerStatefulWidget {
   const InvestmentFormScreen({super.key, this.purchase});
@@ -263,6 +264,7 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
       }
     }
     return FormPage(
+      help: HelpTopic.investmentForm,
       title: widget.purchase == null ? 'سرمایه‌ی جدید' : 'ویرایش سرمایه',
       formKey: _formKey,
       onSave: _save,

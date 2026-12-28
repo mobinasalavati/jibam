@@ -14,6 +14,7 @@ import '../domain/debt_math.dart';
 import '../../investments/presentation/quantity_field.dart';
 import 'debt_messages.dart';
 import 'providers/debts_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// A new payment of a debt, or the change of an investment's installment.
 class PaymentFormScreen extends ConsumerStatefulWidget {
@@ -108,6 +109,7 @@ class _PaymentFormScreenState extends ConsumerState<PaymentFormScreen> {
         widget.payment == null && widget.state.debt.installments != null;
     final most = widget.state.remaining + (widget.payment?.amount ?? 0);
     return FormPage(
+      help: HelpTopic.debts,
       title: widget.payment == null ? 'پرداخت' : 'ویرایش پرداخت',
       formKey: _formKey,
       onSave: _save,

@@ -11,6 +11,7 @@ import '../domain/outing_math.dart';
 import 'outing_messages.dart';
 import 'outing_view.dart';
 import 'providers/outings_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// One person's part in the cost. [typed] is set once the share is written.
 class _Share {
@@ -161,6 +162,7 @@ class _CostFormScreenState extends ConsumerState<CostFormScreen> {
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
     return FormPage(
+      help: HelpTopic.outing,
       title: widget.index == null ? 'خرج تازه' : 'ویرایش خرج',
       formKey: _formKey,
       onSave: _save,

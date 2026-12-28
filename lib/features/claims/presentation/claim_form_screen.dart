@@ -12,6 +12,7 @@ import '../data/claim_repository.dart';
 import 'claim_messages.dart';
 import 'person_field.dart';
 import 'providers/claims_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// Money lent or borrowed, new or being changed.
 class ClaimFormScreen extends ConsumerStatefulWidget {
@@ -81,6 +82,7 @@ class _ClaimFormScreenState extends ConsumerState<ClaimFormScreen> {
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
     return FormPage(
+      help: HelpTopic.claims,
       title: widget.existing == null ? 'قرض' : 'ویرایش',
       formKey: _formKey,
       onSave: _save,

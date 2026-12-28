@@ -19,6 +19,7 @@ import '../domain/gift_filter.dart';
 import 'gift_date.dart';
 import 'gift_form_screen.dart';
 import 'providers/gifts_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// What was given and received, under each person.
 class GiftsScreen extends ConsumerStatefulWidget {
@@ -47,12 +48,14 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
     return HiddenAmounts(
       hidden: ref.watch(hideAmountsProvider),
       child: AppScaffold(
-        appBar: AppBar(title: const Text('هدیه‌ها')),
+        appBar: AppBar(
+          title: const Text('هدیه‌ها'),
+          actions: const [HelpButton(HelpTopic.gifts)],
+        ),
         bottomAction: GradientButton(
           label: 'هدیه‌ی جدید',
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const GiftFormScreen()),
-          ),
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const GiftFormScreen())),
         ),
         body: gifts.when(
           loading: () => const LoadingView(),
@@ -142,10 +145,7 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
               child: _choice(
                 'ماه',
                 month,
-                {
-                  for (var i = 1; i <= 12; i++)
-                    i: Jalali(1400, i).formatter.mN,
-                },
+                {for (var i = 1; i <= 12; i++) i: Jalali(1400, i).formatter.mN},
                 year == null
                     ? null
                     : (value) {
@@ -233,9 +233,8 @@ class _GiftRow extends StatelessWidget {
                 if (gift.date case final date?) GiftDate(date),
               ],
             ),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => GiftFormScreen(gift: gift)),
-      ),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => GiftFormScreen(gift: gift))),
     );
   }
 }

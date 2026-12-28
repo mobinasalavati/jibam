@@ -20,6 +20,7 @@ import '../data/transaction_repository.dart';
 import 'entry_tile.dart';
 import 'providers/transactions_provider.dart';
 import 'transaction_form_screen.dart';
+import '../../../core/widgets/help_button.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
@@ -83,6 +84,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               children: [
                 PageHeader(
                   title: 'تراکنش‌ها',
+                  actions: const [
+                    HelpHeaderButton(HelpTopic.transactions),
+                    SizedBox(width: 8),
+                  ],
                   subtitle: 'مدیریت مالی',
                   icon: _query == null ? Icons.search : Icons.close,
                   tooltip: _query == null ? 'جستجو' : 'بستن جستجو',

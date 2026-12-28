@@ -11,6 +11,7 @@ import '../data/claim_repository.dart';
 import '../domain/claim_math.dart';
 import 'claim_messages.dart';
 import 'providers/claims_provider.dart';
+import '../../../core/widgets/help_button.dart';
 
 /// What I got back, or paid back: all of it or a part.
 class SettleFormScreen extends ConsumerStatefulWidget {
@@ -62,6 +63,7 @@ class _SettleFormScreenState extends ConsumerState<SettleFormScreen> {
     final claim = widget.state.claim;
     final mine = claim.direction == ClaimDirection.theyOwe;
     return FormPage(
+      help: HelpTopic.claims,
       title: mine ? 'گرفتم از ${claim.person}' : 'دادم به ${claim.person}',
       formKey: _formKey,
       onSave: _save,
