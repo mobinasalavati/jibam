@@ -2399,6 +2399,17 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _installmentsMeta = const VerificationMeta(
+    'installments',
+  );
+  @override
+  late final GeneratedColumn<String> installments = GeneratedColumn<String>(
+    'installments',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _investmentIdMeta = const VerificationMeta(
     'investmentId',
   );
@@ -2423,6 +2434,7 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
     paidBefore,
     monthly,
     firstDue,
+    installments,
     investmentId,
   ];
   @override
@@ -2474,6 +2486,15 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
       context.handle(
         _firstDueMeta,
         firstDue.isAcceptableOrUnknown(data['first_due']!, _firstDueMeta),
+      );
+    }
+    if (data.containsKey('installments')) {
+      context.handle(
+        _installmentsMeta,
+        installments.isAcceptableOrUnknown(
+          data['installments']!,
+          _installmentsMeta,
+        ),
       );
     }
     if (data.containsKey('investment_id')) {
@@ -2528,6 +2549,10 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}first_due'],
       ),
+      installments: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}installments'],
+      ),
       investmentId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}investment_id'],
@@ -2557,6 +2582,10 @@ class Debt extends DataClass implements Insertable<Debt> {
   final int paidBefore;
   final int? monthly;
   final DateTime? firstDue;
+
+  /// Installments that differ from month to month (`installment_plan.dart`),
+  /// in place of [monthly] and [firstDue].
+  final String? installments;
   final int? investmentId;
   const Debt({
     required this.id,
@@ -2567,6 +2596,7 @@ class Debt extends DataClass implements Insertable<Debt> {
     required this.paidBefore,
     this.monthly,
     this.firstDue,
+    this.installments,
     this.investmentId,
   });
   @override
@@ -2590,6 +2620,9 @@ class Debt extends DataClass implements Insertable<Debt> {
     if (!nullToAbsent || firstDue != null) {
       map['first_due'] = Variable<DateTime>(firstDue);
     }
+    if (!nullToAbsent || installments != null) {
+      map['installments'] = Variable<String>(installments);
+    }
     if (!nullToAbsent || investmentId != null) {
       map['investment_id'] = Variable<int>(investmentId);
     }
@@ -2612,6 +2645,9 @@ class Debt extends DataClass implements Insertable<Debt> {
       firstDue: firstDue == null && nullToAbsent
           ? const Value.absent()
           : Value(firstDue),
+      installments: installments == null && nullToAbsent
+          ? const Value.absent()
+          : Value(installments),
       investmentId: investmentId == null && nullToAbsent
           ? const Value.absent()
           : Value(investmentId),
@@ -2634,6 +2670,7 @@ class Debt extends DataClass implements Insertable<Debt> {
       paidBefore: serializer.fromJson<int>(json['paidBefore']),
       monthly: serializer.fromJson<int?>(json['monthly']),
       firstDue: serializer.fromJson<DateTime?>(json['firstDue']),
+      installments: serializer.fromJson<String?>(json['installments']),
       investmentId: serializer.fromJson<int?>(json['investmentId']),
     );
   }
@@ -2649,6 +2686,7 @@ class Debt extends DataClass implements Insertable<Debt> {
       'paidBefore': serializer.toJson<int>(paidBefore),
       'monthly': serializer.toJson<int?>(monthly),
       'firstDue': serializer.toJson<DateTime?>(firstDue),
+      'installments': serializer.toJson<String?>(installments),
       'investmentId': serializer.toJson<int?>(investmentId),
     };
   }
@@ -2662,6 +2700,7 @@ class Debt extends DataClass implements Insertable<Debt> {
     int? paidBefore,
     Value<int?> monthly = const Value.absent(),
     Value<DateTime?> firstDue = const Value.absent(),
+    Value<String?> installments = const Value.absent(),
     Value<int?> investmentId = const Value.absent(),
   }) => Debt(
     id: id ?? this.id,
@@ -2672,6 +2711,7 @@ class Debt extends DataClass implements Insertable<Debt> {
     paidBefore: paidBefore ?? this.paidBefore,
     monthly: monthly.present ? monthly.value : this.monthly,
     firstDue: firstDue.present ? firstDue.value : this.firstDue,
+    installments: installments.present ? installments.value : this.installments,
     investmentId: investmentId.present ? investmentId.value : this.investmentId,
   );
   Debt copyWithCompanion(DebtsCompanion data) {
@@ -2686,6 +2726,9 @@ class Debt extends DataClass implements Insertable<Debt> {
           : this.paidBefore,
       monthly: data.monthly.present ? data.monthly.value : this.monthly,
       firstDue: data.firstDue.present ? data.firstDue.value : this.firstDue,
+      installments: data.installments.present
+          ? data.installments.value
+          : this.installments,
       investmentId: data.investmentId.present
           ? data.investmentId.value
           : this.investmentId,
@@ -2703,6 +2746,7 @@ class Debt extends DataClass implements Insertable<Debt> {
           ..write('paidBefore: $paidBefore, ')
           ..write('monthly: $monthly, ')
           ..write('firstDue: $firstDue, ')
+          ..write('installments: $installments, ')
           ..write('investmentId: $investmentId')
           ..write(')'))
         .toString();
@@ -2718,6 +2762,7 @@ class Debt extends DataClass implements Insertable<Debt> {
     paidBefore,
     monthly,
     firstDue,
+    installments,
     investmentId,
   );
   @override
@@ -2732,6 +2777,7 @@ class Debt extends DataClass implements Insertable<Debt> {
           other.paidBefore == this.paidBefore &&
           other.monthly == this.monthly &&
           other.firstDue == this.firstDue &&
+          other.installments == this.installments &&
           other.investmentId == this.investmentId);
 }
 
@@ -2744,6 +2790,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
   final Value<int> paidBefore;
   final Value<int?> monthly;
   final Value<DateTime?> firstDue;
+  final Value<String?> installments;
   final Value<int?> investmentId;
   const DebtsCompanion({
     this.id = const Value.absent(),
@@ -2754,6 +2801,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     this.paidBefore = const Value.absent(),
     this.monthly = const Value.absent(),
     this.firstDue = const Value.absent(),
+    this.installments = const Value.absent(),
     this.investmentId = const Value.absent(),
   });
   DebtsCompanion.insert({
@@ -2765,6 +2813,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     this.paidBefore = const Value.absent(),
     this.monthly = const Value.absent(),
     this.firstDue = const Value.absent(),
+    this.installments = const Value.absent(),
     this.investmentId = const Value.absent(),
   }) : kind = Value(kind);
   static Insertable<Debt> custom({
@@ -2776,6 +2825,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     Expression<int>? paidBefore,
     Expression<int>? monthly,
     Expression<DateTime>? firstDue,
+    Expression<String>? installments,
     Expression<int>? investmentId,
   }) {
     return RawValuesInsertable({
@@ -2787,6 +2837,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
       if (paidBefore != null) 'paid_before': paidBefore,
       if (monthly != null) 'monthly': monthly,
       if (firstDue != null) 'first_due': firstDue,
+      if (installments != null) 'installments': installments,
       if (investmentId != null) 'investment_id': investmentId,
     });
   }
@@ -2800,6 +2851,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     Value<int>? paidBefore,
     Value<int?>? monthly,
     Value<DateTime?>? firstDue,
+    Value<String?>? installments,
     Value<int?>? investmentId,
   }) {
     return DebtsCompanion(
@@ -2811,6 +2863,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
       paidBefore: paidBefore ?? this.paidBefore,
       monthly: monthly ?? this.monthly,
       firstDue: firstDue ?? this.firstDue,
+      installments: installments ?? this.installments,
       investmentId: investmentId ?? this.investmentId,
     );
   }
@@ -2842,6 +2895,9 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     if (firstDue.present) {
       map['first_due'] = Variable<DateTime>(firstDue.value);
     }
+    if (installments.present) {
+      map['installments'] = Variable<String>(installments.value);
+    }
     if (investmentId.present) {
       map['investment_id'] = Variable<int>(investmentId.value);
     }
@@ -2859,6 +2915,7 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
           ..write('paidBefore: $paidBefore, ')
           ..write('monthly: $monthly, ')
           ..write('firstDue: $firstDue, ')
+          ..write('installments: $installments, ')
           ..write('investmentId: $investmentId')
           ..write(')'))
         .toString();
@@ -10566,6 +10623,7 @@ typedef $$DebtsTableCreateCompanionBuilder = DebtsCompanion Function({
   Value<int> paidBefore,
   Value<int?> monthly,
   Value<DateTime?> firstDue,
+  Value<String?> installments,
   Value<int?> investmentId,
 });
 typedef $$DebtsTableUpdateCompanionBuilder = DebtsCompanion Function({
@@ -10577,6 +10635,7 @@ typedef $$DebtsTableUpdateCompanionBuilder = DebtsCompanion Function({
   Value<int> paidBefore,
   Value<int?> monthly,
   Value<DateTime?> firstDue,
+  Value<String?> installments,
   Value<int?> investmentId,
 });
 
@@ -10690,6 +10749,11 @@ class $$DebtsTableFilterComposer extends Composer<_$AppDatabase, $DebtsTable> {
 
   ColumnFilters<DateTime> get firstDue => $composableBuilder(
     column: $table.firstDue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get installments => $composableBuilder(
+    column: $table.installments,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10816,6 +10880,11 @@ class $$DebtsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get installments => $composableBuilder(
+    column: $table.installments,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$InvestmentsTableOrderingComposer get investmentId {
     final $$InvestmentsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -10874,6 +10943,11 @@ class $$DebtsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get firstDue =>
       $composableBuilder(column: $table.firstDue, builder: (column) => column);
+
+  GeneratedColumn<String> get installments => $composableBuilder(
+    column: $table.installments,
+    builder: (column) => column,
+  );
 
   $$InvestmentsTableAnnotationComposer get investmentId {
     final $$InvestmentsTableAnnotationComposer composer = $composerBuilder(
@@ -10991,6 +11065,7 @@ class $$DebtsTableTableManager
                 Value<int> paidBefore = const Value.absent(),
                 Value<int?> monthly = const Value.absent(),
                 Value<DateTime?> firstDue = const Value.absent(),
+                Value<String?> installments = const Value.absent(),
                 Value<int?> investmentId = const Value.absent(),
               }) => DebtsCompanion(
                 id: id,
@@ -11001,6 +11076,7 @@ class $$DebtsTableTableManager
                 paidBefore: paidBefore,
                 monthly: monthly,
                 firstDue: firstDue,
+                installments: installments,
                 investmentId: investmentId,
               ),
           createCompanionCallback:
@@ -11013,6 +11089,7 @@ class $$DebtsTableTableManager
                 Value<int> paidBefore = const Value.absent(),
                 Value<int?> monthly = const Value.absent(),
                 Value<DateTime?> firstDue = const Value.absent(),
+                Value<String?> installments = const Value.absent(),
                 Value<int?> investmentId = const Value.absent(),
               }) => DebtsCompanion.insert(
                 id: id,
@@ -11023,6 +11100,7 @@ class $$DebtsTableTableManager
                 paidBefore: paidBefore,
                 monthly: monthly,
                 firstDue: firstDue,
+                installments: installments,
                 investmentId: investmentId,
               ),
           withReferenceMapper: (p0) => p0

@@ -5,6 +5,7 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/fold_name.dart';
 import '../../claims/domain/claim_math.dart';
 import '../../debts/domain/debt_math.dart';
+import '../../debts/domain/installment_plan.dart';
 import '../../gifts/domain/received_kind.dart';
 import '../../outings/domain/outing_math.dart';
 
@@ -13,8 +14,9 @@ import '../../outings/domain/outing_math.dart';
 /// version 6 outings, version 7 the goal that counts the investments and money
 /// added to purchases, version 8 gifts, version 9 the descriptions of
 /// investments and sales, version 10 received gifts and the occasion, version 11
-/// amounts in hundredths. Older files are still read.
-const backupVersion = 11;
+/// amounts in hundredths, version 12 installments that differ each month. Older
+/// files are still read.
+const backupVersion = 12;
 
 class BackupData {
   const BackupData({
@@ -216,6 +218,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'monthly': d.monthly,
           'firstDue': d.firstDue == null ? null : _seconds(d.firstDue!),
           'investmentId': d.investmentId,
+          'installments': d.installments,
         },
     ],
     'investmentPayments': [
@@ -482,7 +485,7 @@ BackupData decodeBackup(String source) {
 
   final debts = <Debt>[
     if (version >= 4)
-      for (final row in _rows(json, 'debts')) _debt(row),
+      for (final row in _rows(json, 'debts')) _debt(row, version),
   ];
   final payments = <InvestmentPayment>[
     if (version >= 4)
@@ -686,7 +689,7 @@ InvestmentSale _sale(Map<String, dynamic> row, int version) {
   );
 }
 
-Debt _debt(Map<String, dynamic> row) {
+Debt _debt(Map<String, dynamic> row, int version) {
   final kind = _enum(DebtKind.values, row, 'kind');
   final total = _read<int?>(row, 'total');
   final date = row['date'] == null ? null : _date(row, 'date');
@@ -704,6 +707,22 @@ Debt _debt(Map<String, dynamic> row) {
       (monthly == null) != (firstDue == null)) {
     throw const BackupFormatException('bad debt amounts');
   }
+  final installments = version >= 12
+      ? _read<String?>(row, 'installments')
+      : null;
+  if (installments != null) {
+    var sum = paidBefore;
+    try {
+      for (final i in decodePlan(installments)) {
+        sum += i.amount;
+      }
+    } on FormatException {
+      throw const BackupFormatException('bad installments');
+    }
+    if (kind != DebtKind.purchase || monthly != null || sum != total) {
+      throw const BackupFormatException('bad installments');
+    }
+  }
   return Debt(
     id: _read<int>(row, 'id'),
     kind: kind,
@@ -713,6 +732,7 @@ Debt _debt(Map<String, dynamic> row) {
     paidBefore: paidBefore,
     monthly: monthly,
     firstDue: firstDue,
+    installments: installments,
     investmentId: investmentId,
   );
 }

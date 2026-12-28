@@ -103,6 +103,9 @@ class _PaymentFormScreenState extends ConsumerState<PaymentFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // A new payment of an installment that varies says what it was.
+    final varies =
+        widget.payment == null && widget.state.debt.installments != null;
     final most = widget.state.remaining + (widget.payment?.amount ?? 0);
     return FormPage(
       title: widget.payment == null ? 'پرداخت' : 'ویرایش پرداخت',
@@ -113,9 +116,13 @@ class _PaymentFormScreenState extends ConsumerState<PaymentFormScreen> {
         AmountField(
           controller: _amount,
           label: 'مبلغ',
+          helperText: varies && widget.state.remaining > 0
+              ? 'این قسط با همین مبلغ تسویه می‌شود'
+              : null,
           validator: (value) =>
               validateAmount(value) ??
-              (parseAmount(value!)! > most
+              (!(varies && widget.state.remaining > 0) &&
+                      parseAmount(value!)! > most
                   ? 'اگر دیرکرد یا کارمزد داده‌ای، اول کل مبلغ را اصلاح کن.'
                   : null),
         ),

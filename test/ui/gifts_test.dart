@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:financial_management/features/investments/presentation/investment_tile.dart';
 import 'ui_harness.dart';
 
 AppDatabase memory() => AppDatabase(
@@ -520,6 +521,13 @@ void main() {
     expect(find.text('ربع سکه · عروسی'), findsOneWidget);
     expect(find.text('از سرمایه کم شد: 1 عدد'), findsOneWidget);
     expect(find.text(formatJalaliDate(DateTime(2026, 11, 1))), findsOneWidget);
+    // Given away things are apart, under what was bought.
+    final heading = tester.getTopLeft(find.text('از سرمایه‌ام هدیه دادم')).dy;
+    expect(tester.getTopLeft(find.text('هدیه به مریم')).dy, greaterThan(heading));
+    for (final row in find.byType(InvestmentTile).evaluate()) {
+      expect(tester.getTopLeft(find.byWidget(row.widget)).dy, lessThan(heading));
+    }
+    expect(find.byType(InvestmentTile), findsOneWidget);
   });
 
   testWidgets('deleting a given coin puts it back in the investments', (

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -136,16 +137,32 @@ class DebtsScreen extends ConsumerWidget {
   }
 }
 
-class _DebtCard extends StatelessWidget {
+/// How near the next installment is, in a few words.
+String _daysLeft(int left) => switch (left) {
+  < 0 => '${-left} روز گذشته',
+  0 => 'امروز',
+  1 => 'فردا',
+  _ => '$left روز مانده',
+};
+
+class _DebtCard extends ConsumerWidget {
   const _DebtCard(this.state);
   final DebtState state;
 
+  /// «مانده», with how many installments that is of how many.
+  String _remaining(BuildContext context) {
+    final line = 'مانده: ${maskable(context, formatToman(state.remaining))}';
+    final counts = state.installmentCounts;
+    return counts == null ? line : '$line · ${counts.$1} قسط از ${counts.$2}';
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
     final due = state.nextDue;
+    final left = due == null ? null : daysUntil(due, ref.watch(nowProvider));
     return AppCard(
       padding: EdgeInsets.zero,
       child: InkWell(
@@ -156,29 +173,41 @@ class _DebtCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                state.name,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      state.name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (left != null && state.remaining > 0)
+                    Text(
+                      _daysLeft(left),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: left < 0 ? AppColors.expense : AppColors.primary,
+                      ),
+                    ),
+                ],
               ),
-              Text(
-                'پرداخت‌شده ${maskable(context, formatNumber(state.paid))} '
-                'از ${maskable(context, formatNumber(state.total))}',
-                style: muted,
-              ),
-              if (state.remaining > 0) ...[
+              if (state.remaining <= 0)
                 Text(
-                  'مانده: ${maskable(context, formatToman(state.remaining))}',
-                  style: const TextStyle(fontSize: 13),
-                ),
+                  'تسویه شد · ${maskable(context, formatToman(state.total))}',
+                  style: muted,
+                )
+              else ...[
                 if (due != null)
                   Text(
-                    'سررسید بعدی: ${formatJalaliDate(due)} · '
-                    '${maskable(context, formatNumber(state.nextDueAmount))}',
-                    style: muted,
+                    '${maskable(context, formatToman(state.nextDueAmount))} · '
+                    '${formatJalaliDate(due)}',
+                    style: const TextStyle(fontSize: 13),
                   ),
+                Text(_remaining(context), style: muted),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: FilledButton.tonal(

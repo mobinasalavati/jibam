@@ -9,6 +9,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/hidden_amounts.dart';
+import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../debts/presentation/providers/debts_provider.dart';
 import '../../gifts/presentation/gift_date.dart';
@@ -77,6 +78,31 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
+    Widget giftRow(Gift g) => ListTile(
+      leading: const Icon(Icons.card_giftcard),
+      title: Text(
+        '${g.source == GiftSource.received ? 'هدیه از' : 'هدیه به'} '
+        '${g.person}',
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text([g.title, if (g.occasion.isNotEmpty) g.occasion].join(' · ')),
+          if (g.quantity case final quantity?)
+            Text(
+              '${g.source == GiftSource.received ? 'به سرمایه اضافه شد' : 'از سرمایه کم شد'}: '
+              '${maskable(context, quantityText(g.kind!, quantity))}',
+            ),
+          GiftDate(g.date!),
+        ],
+      ),
+      onTap: () => open(GiftFormScreen(gift: g)),
+    );
+    final givenAway = [
+      for (final g in gifts)
+        if (g.source == GiftSource.investment) g,
+    ]..sort((a, b) => b.date!.compareTo(a.date!));
+
     // Newest first.
     final rows = <(DateTime, Widget)>[
       // What was added to a purchase stays under it.
@@ -92,32 +118,9 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
           ),
         ),
       for (final s in sales) (s.date, InvestmentTile.sale(s)),
+      // What a received gift added is still held.
       for (final g in gifts)
-        (
-          g.date!,
-          ListTile(
-            leading: const Icon(Icons.card_giftcard),
-            title: Text(
-              '${g.source == GiftSource.received ? 'هدیه از' : 'هدیه به'} '
-              '${g.person}',
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  [g.title, if (g.occasion.isNotEmpty) g.occasion].join(' · '),
-                ),
-                if (g.quantity case final quantity?)
-                  Text(
-                    '${g.source == GiftSource.received ? 'به سرمایه اضافه شد' : 'از سرمایه کم شد'}: '
-                    '${maskable(context, quantityText(g.kind!, quantity))}',
-                  ),
-                GiftDate(g.date!),
-              ],
-            ),
-            onTap: () => open(GiftFormScreen(gift: g)),
-          ),
-        ),
+        if (g.source == GiftSource.received) (g.date!, giftRow(g)),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
 
     return HiddenAmounts(
@@ -147,7 +150,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
         body: portfolio.when(
           loading: () => const LoadingView(),
           error: (error, _) => ErrorView(error),
-          data: (held) => rows.isEmpty
+          data: (held) => rows.isEmpty && givenAway.isEmpty
               ? const EmptyState(
                   'طلا، سکه، ارز یا سهامی که برای سرمایه می‌خرید اینجا ثبت کنید.',
                   icon: Icons.diamond_outlined,
@@ -186,12 +189,22 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
                           : 'جمع ${kindName(only)}',
                     ),
                     const SizedBox(height: 12),
-                    AppCard(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        children: [for (final (_, tile) in rows) tile],
+                    if (rows.isNotEmpty)
+                      AppCard(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          children: [for (final (_, tile) in rows) tile],
+                        ),
                       ),
-                    ),
+                    if (givenAway.isNotEmpty) ...[
+                      const SectionTitle('از سرمایه‌ام هدیه دادم'),
+                      AppCard(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          children: [for (final g in givenAway) giftRow(g)],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
         ),

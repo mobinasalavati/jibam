@@ -8,8 +8,10 @@ import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/latin_digits.dart';
 import '../data/debt_check.dart';
 import '../domain/debt_math.dart';
+import '../domain/installment_plan.dart';
 import '../../investments/presentation/quantity_field.dart';
 import 'debt_messages.dart';
+import 'installment_rows.dart';
 import 'providers/debts_provider.dart';
 import 'schedule_fields.dart';
 
@@ -36,6 +38,11 @@ class _PurchaseDebtFormScreenState
   /// Null until the user touches the switch.
   bool? _asExpense;
 
+  /// The amount differs from month to month. Decided when the purchase is new:
+  /// payments already made could not be told apart afterwards.
+  bool _varies = false;
+  final _rows = <InstallmentRow>[];
+
   @override
   void initState() {
     super.initState();
@@ -46,8 +53,21 @@ class _PurchaseDebtFormScreenState
     _paid.addListener(() => setState(() {}));
   }
 
+  void _addRow(InstallmentRow row) {
+    // For the sum under the rows.
+    row.amount.addListener(() => setState(() {}));
+    _rows.add(row);
+  }
+
   void _fill(DebtState old) {
     _name.text = old.name;
+    if (old.debt.installments case final text?) {
+      _varies = true;
+      for (final i in decodePlan(text)) {
+        _addRow(InstallmentRow(date: i.date, amount: i.amount));
+      }
+      return;
+    }
     _total.text = formatNumber(old.total);
     if (old.debt.paidBefore > 0) {
       _paid.text = formatNumber(old.debt.paidBefore);
@@ -61,7 +81,13 @@ class _PurchaseDebtFormScreenState
 
   @override
   void dispose() {
-    for (final c in [_name, _total, _paid, _monthly]) {
+    for (final c in [
+      _name,
+      _total,
+      _paid,
+      _monthly,
+      for (final row in _rows) row.amount,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -89,11 +115,13 @@ class _PurchaseDebtFormScreenState
           .savePurchase(
             old: widget.existing?.debt,
             name: _name.text.trim(),
-            total: parseAmount(_total.text)!,
+            total: _varies ? 0 : parseAmount(_total.text)!,
             date: _date,
-            paidBefore: parseAmount(_paid.text) ?? 0,
-            schedule: scheduleOf(_monthly, _due),
-            recordPaidAsExpense: widget.existing == null && _recordExpense,
+            paidBefore: _varies ? 0 : parseAmount(_paid.text) ?? 0,
+            schedule: _varies ? null : scheduleOf(_monthly, _due),
+            recordPaidAsExpense:
+                !_varies && widget.existing == null && _recordExpense,
+            plan: _varies ? planOf(_rows) : null,
           );
       if (mounted) Navigator.of(context).pop();
     } on DebtError catch (error) {
@@ -116,37 +144,59 @@ class _PurchaseDebtFormScreenState
           validator: (value) =>
               (value ?? '').trim().isEmpty ? 'اسم را بنویسید' : null,
         ),
-        gap,
-        AmountField(
-          controller: _total,
-          label: 'قیمت کامل',
-          validator: validateAmount,
-        ),
-        gap,
-        DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
-        gap,
-        AmountField(
-          controller: _paid,
-          label: 'تا الان چقدر داده‌ام (اختیاری)',
-          validator: validatePaid,
-          helperText: paidHelper(widget.existing),
-        ),
-        if (widget.existing == null && (parseAmount(_paid.text) ?? 0) > 0)
+        if (widget.existing == null)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('در هزینه ثبت شود'),
-            value: _recordExpense,
-            onChanged: (value) => setState(() => _asExpense = value),
+            title: const Text('مبلغ هر ماه فرق دارد'),
+            value: _varies,
+            onChanged: (value) => setState(() {
+              _varies = value;
+              if (value && _rows.isEmpty) {
+                for (var i = 0; i < 3; i++) {
+                  _addRow(InstallmentRow());
+                }
+              }
+            }),
           ),
         gap,
-        ScheduleFields(
-          amount: _monthly,
-          date: _due,
-          onDate: (date) => setState(() => _due = date),
-        ),
-        const SizedBox(height: 8),
-        const Text(paidOnlyHint, style: TextStyle(fontSize: 12)),
+        if (_varies)
+          InstallmentRows(rows: _rows, onAdd: _addRow)
+        else
+          ..._fixed(gap),
       ],
     );
   }
+
+  /// The fields of a purchase with one price and equal installments.
+  List<Widget> _fixed(Widget gap) => [
+    AmountField(
+      controller: _total,
+      label: 'قیمت کامل',
+      validator: validateAmount,
+    ),
+    gap,
+    DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
+    gap,
+    AmountField(
+      controller: _paid,
+      label: 'تا الان چقدر داده‌ام (اختیاری)',
+      validator: validatePaid,
+      helperText: paidHelper(widget.existing),
+    ),
+    if (widget.existing == null && (parseAmount(_paid.text) ?? 0) > 0)
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('در هزینه ثبت شود'),
+        value: _recordExpense,
+        onChanged: (value) => setState(() => _asExpense = value),
+      ),
+    gap,
+    ScheduleFields(
+      amount: _monthly,
+      date: _due,
+      onDate: (date) => setState(() => _due = date),
+    ),
+    const SizedBox(height: 8),
+    const Text(paidOnlyHint, style: TextStyle(fontSize: 12)),
+  ];
 }

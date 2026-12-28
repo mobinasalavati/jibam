@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/digit_normalizer.dart';
 import '../../../core/widgets/amount_field.dart';
@@ -76,6 +79,40 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
     super.dispose();
   }
 
+  /// Installments of a new loan that had their day before today. They are
+  /// taken as paid while «تا الان» is left empty.
+  int get _passed {
+    final monthly = parseAmount(_monthly.text);
+    final total = _totalToPay;
+    final due = _due;
+    if (widget.existing != null ||
+        monthly == null ||
+        monthly <= 0 ||
+        total == null ||
+        total <= 0 ||
+        due == null) {
+      return 0;
+    }
+    final count = (total + monthly - 1) ~/ monthly;
+    return installmentsPassed(due, ref.read(nowProvider), count);
+  }
+
+  int get _paidBefore {
+    if (_paid.text.trim().isNotEmpty) return parseAmount(_paid.text) ?? 0;
+    final passed = _passed;
+    return passed == 0
+        ? 0
+        : min(passed * parseAmount(_monthly.text)!, _totalToPay!);
+  }
+
+  String? get _paidHelper {
+    if (widget.existing != null) return paidHelper(widget.existing);
+    final passed = _passed;
+    return passed == 0 || _paid.text.trim().isNotEmpty
+        ? null
+        : 'خالی بگذارید؛ حساب می‌شود: $passed قسط = ${formatToman(_paidBefore)}';
+  }
+
   /// Only a loan taken today, with nothing paid back, is likely new money.
   bool get _recordIncome {
     final now = DateTime.now();
@@ -83,7 +120,7 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
         _date.year == now.year &&
         _date.month == now.month &&
         _date.day == now.day;
-    return _asIncome ?? (today && _paid.text.trim().isEmpty);
+    return _asIncome ?? (today && _paid.text.trim().isEmpty && _passed == 0);
   }
 
   /// The installments' amount times their number, when both are written.
@@ -140,8 +177,8 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
             name: _name.text.trim(),
             total: _totalToPay!,
             date: _date,
-            paidBefore: parseAmount(_paid.text) ?? 0,
-            schedule: _schedule(parseAmount(_paid.text) ?? 0),
+            paidBefore: _paidBefore,
+            schedule: _schedule(_paidBefore),
             received: received != null && received > 0 ? received : null,
           );
       if (mounted) Navigator.of(context).pop();
@@ -219,7 +256,7 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
           controller: _paid,
           label: 'تا الان چقدر پس داده‌ام (اختیاری)',
           validator: validatePaid,
-          helperText: paidHelper(widget.existing),
+          helperText: _paidHelper,
         ),
         const SizedBox(height: 8),
         const Text(paidOnlyHint, style: TextStyle(fontSize: 12)),

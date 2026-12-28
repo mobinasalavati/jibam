@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
+import 'package:financial_management/features/debts/data/debt_check.dart';
 import 'package:financial_management/features/debts/domain/debt_math.dart';
+import 'package:financial_management/features/debts/domain/installment_plan.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/debts/presentation/debt_detail_screen.dart';
 import 'package:financial_management/features/debts/presentation/debts_screen.dart';
@@ -9,6 +11,7 @@ import 'package:financial_management/features/debts/presentation/payment_form_sc
 import 'package:financial_management/features/debts/presentation/purchase_debt_form_screen.dart';
 import 'package:financial_management/features/home/presentation/home_screen.dart';
 import 'package:financial_management/features/transactions/presentation/transaction_form_screen.dart';
+import 'package:financial_management/core/utils/date_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -288,6 +291,153 @@ void main() {
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
     expect(find.text('قسط و تعدادش، یا کل مبلغ را بنویسید'), findsOneWidget);
+  });
+
+  testWidgets('a card leads with the days left and stays short', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const DebtsScreen(),
+      debts: [loan.copyWith(firstDue: Value(DateTime(2027, 1, 2)))],
+    );
+
+    expect(find.text('6 روز مانده'), findsOneWidget);
+    expect(
+      find.text('5,000,000 تومان · ${formatJalaliDate(DateTime(2027, 1, 2))}'),
+      findsOneWidget,
+    );
+    expect(find.text('مانده: 55,000,000 تومان · 6 قسط از 6'), findsOneWidget);
+    expect(find.textContaining('پرداخت‌شده'), findsNothing);
+  });
+
+  testWidgets('a late installment says how late', (tester) async {
+    // 1 Azar, seen on 6 Dey.
+    await show(tester, const DebtsScreen(), debts: [loan]);
+    expect(find.text('35 روز گذشته'), findsOneWidget);
+  });
+
+  testWidgets('installments already past count as paid when none is written', (
+    tester,
+  ) async {
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    Future<void> type(String label, String text) =>
+        tester.enterText(find.widgetWithText(TextFormField, label), text);
+    final today = DateTime.now();
+    final first = DateTime(today.year, today.month, today.day);
+
+    // Seen on the day of the fourth installment: three are past.
+    await pumpScreen(
+      tester,
+      const LoanFormScreen(),
+      db: db,
+      now: dueDate(first, 3),
+      size: const Size(360, 1600),
+    );
+    await type('اسم وام', 'بلو');
+    await type('مبلغ هر قسط (اختیاری)', '100');
+    await type('چند قسط است؟ (چند ماه)', '12');
+    await tester.tap(find.text('تاریخ اولین قسط (اختیاری)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تأیید'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('خالی بگذارید؛ حساب می‌شود: 3 قسط = 300 تومان'), findsOneWidget);
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    final debt = (await db.select(db.debts).get()).single;
+    expect((debt.total, debt.paidBefore), (1200, 300));
+    expect(debt.firstDue, dueDate(first, 3));
+  });
+
+  test('installments past are those before today, never more than there are', () {
+    final first = DateTime(2026, 11, 22);
+    expect(installmentsPassed(first, DateTime(2026, 11, 22), 12), 0);
+    expect(installmentsPassed(first, DateTime(2026, 11, 23), 12), 1);
+    expect(installmentsPassed(first, DateTime(2026, 12, 27), 12), 2);
+    expect(installmentsPassed(first, DateTime(2030, 1, 1), 12), 12);
+    expect(installmentsPassed(first, DateTime(2026, 1, 1), 12), 0);
+  });
+
+  testWidgets('a purchase can have a different amount each month', (
+    tester,
+  ) async {
+    final db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
+    Future<void> type(String label, String text) =>
+        tester.enterText(find.widgetWithText(TextFormField, label), text);
+    Future<void> open(DebtState? existing) => pumpScreen(
+      tester,
+      PurchaseDebtFormScreen(existing: existing),
+      db: db,
+      size: const Size(360, 1600),
+    );
+    final today = DateTime.now();
+    final first = DateTime(today.year, today.month, today.day);
+
+    await open(null);
+    await type('چه خریدی؟', 'اسنپ‌پی');
+    await tester.tap(find.text('مبلغ هر ماه فرق دارد'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'قیمت کامل'), findsNothing);
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+    expect(find.text('دست‌کم یک قسط را بنویسید'), findsOneWidget);
+
+    await type('مبلغ قسط 1', '100');
+    await type('مبلغ قسط 2', '250');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+    expect(find.text('تاریخ را انتخاب کنید'), findsNWidgets(2));
+
+    // The first date fills the months after it.
+    await tester.tap(find.text('تاریخ قسط 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تأیید'));
+    await tester.pumpAndSettle();
+    expect(find.text(formatDate(dueDate(first, 2))), findsOneWidget);
+    expect(find.text('جمع: 350 تومان'), findsOneWidget);
+    await tester.tap(find.text('قسط بعدی'));
+    await tester.pumpAndSettle();
+    expect(find.text(formatDate(dueDate(first, 3))), findsOneWidget);
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    final debt = (await db.select(db.debts).get()).single;
+    expect(debt.total, 350);
+    expect(
+      [for (final i in decodePlan(debt.installments!)) (i.date, i.amount)],
+      [(first, 100), (dueDate(first, 1), 250)],
+    );
+
+    // Opened again, it shows what was typed.
+    await tester.pumpWidget(const SizedBox());
+    final state = (await loadDebtStates(db)).single;
+    await open(state);
+    expect(field(tester, 'مبلغ قسط 2'), '250');
+    expect(find.text('مبلغ هر ماه فرق دارد'), findsNothing);
+
+    // Paying says the amount paid is what that month was.
+    await tester.pumpWidget(const SizedBox());
+    await pumpScreen(tester, PaymentFormScreen(state: state), db: db);
+    expect(field(tester, 'مبلغ'), '100');
+    await type('مبلغ', '130');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+    final paid = (await loadDebtStates(db)).single;
+    expect((paid.total, paid.remaining, paid.nextDueAmount), (380, 250, 250));
   });
 
   testWidgets('one of the two schedule fields is not enough', (tester) async {

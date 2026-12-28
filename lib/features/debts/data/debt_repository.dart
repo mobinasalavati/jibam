@@ -3,6 +3,8 @@ import 'package:drift/drift.dart';
 import '../../../core/database/database.dart';
 import '../../../core/utils/fold_name.dart';
 import '../../accounts/data/account_repository.dart';
+import '../domain/debt_math.dart';
+import '../domain/installment_plan.dart';
 import 'debt_check.dart';
 
 export 'debt_check.dart' show DebtError, DebtRefusal, Schedule;
@@ -50,7 +52,23 @@ class DebtRepository {
     int paidBefore = 0,
     Schedule? schedule,
     bool recordPaidAsExpense = false,
+    List<Installment>? plan,
   }) => _change(() async {
+    if (plan != null) {
+      // The installments are the whole of it: [total] and the rest are not
+      // read.
+      await _save(
+        old,
+        DebtKind.purchase,
+        name,
+        plan.fold(0, (sum, i) => sum + i.amount),
+        date,
+        old?.paidBefore ?? 0,
+        null,
+        plan: plan,
+      );
+      return;
+    }
     final asExpense = old == null && recordPaidAsExpense && paidBefore > 0;
     final id = await _save(
       old,
@@ -75,6 +93,9 @@ class DebtRepository {
     final state = (await loadDebtStates(_db))
         .firstWhere((s) => s.debt.id == debtId);
     final text = note == null || note.trim().isEmpty ? state.name : note.trim();
+    if (state.debt.installments case final plan?) {
+      await _settle(state, decodePlan(plan), amount);
+    }
     if (state.debt.kind == DebtKind.investment) {
       await _db
           .into(_db.investmentPayments)
@@ -90,6 +111,32 @@ class DebtRepository {
       await _addInstallment(debtId, amount, date, text);
     }
   });
+
+  /// Makes the installment being paid as large as what pays it, since its
+  /// amount was only expected.
+  Future<void> _settle(
+    DebtState state,
+    List<Installment> plan,
+    int amount,
+  ) async {
+    var before = 0;
+    for (var i = 0; i < plan.length; i++) {
+      if (before + plan[i].amount <= state.paid) {
+        before += plan[i].amount;
+        continue;
+      }
+      plan[i] = (date: plan[i].date, amount: state.paid - before + amount);
+      await (_db.update(
+        _db.debts,
+      )..where((d) => d.id.equals(state.debt.id))).write(
+        DebtsCompanion(
+          total: Value(plan.fold<int>(0, (sum, i) => sum + i.amount)),
+          installments: Value(encodePlan(plan)),
+        ),
+      );
+      return;
+    }
+  }
 
   Future<void> updateInvestmentPayment(InvestmentPayment row) =>
       _change(() => _db.update(_db.investmentPayments).replace(row));
@@ -133,20 +180,22 @@ class DebtRepository {
     int total,
     DateTime date,
     int paidBefore,
-    Schedule? schedule,
-  ) async {
+    Schedule? schedule, {
+    List<Installment>? plan,
+  }) async {
     if (old != null && old.kind != kind) {
       throw DebtError(DebtRefusal.wrongKind);
     }
-    final plan = await applySchedule(_db, old, schedule);
+    final scheduled = await applySchedule(_db, old, schedule);
     final row = DebtsCompanion(
       kind: Value(kind),
       name: Value(name),
       total: Value(total),
       date: Value(date),
       paidBefore: Value(paidBefore),
-      monthly: Value(plan.monthly),
-      firstDue: Value(plan.firstDue),
+      monthly: Value(scheduled.monthly),
+      firstDue: Value(scheduled.firstDue),
+      installments: Value(plan == null ? null : encodePlan(plan)),
     );
     if (old != null) {
       await (_db.update(

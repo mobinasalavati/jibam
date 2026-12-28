@@ -5,6 +5,7 @@ import 'package:shamsi_date/shamsi_date.dart';
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
 import '../../investments/domain/investment_labels.dart';
+import 'installment_plan.dart';
 
 /// One payment of a debt: a linked expense, or an investment's installment.
 class Payment {
@@ -48,6 +49,23 @@ class DebtState {
   int get paid => payments.fold(debt.paidBefore, (sum, p) => sum + p.amount);
   int get remaining => total - paid;
 
+  /// Installments not yet fully paid and all of them; null without a schedule.
+  (int, int)? get installmentCounts {
+    if (debt.installments case final text?) {
+      final plan = decodePlan(text);
+      var sum = 0, left = 0;
+      for (final i in plan) {
+        sum += i.amount;
+        if (sum > paid) left++;
+      }
+      return (left, plan.length);
+    }
+    final monthly = debt.monthly;
+    if (monthly == null || monthly <= 0) return null;
+    int of(int amount) => (amount + monthly - 1) ~/ monthly;
+    return (of(remaining), of(total));
+  }
+
   /// The date a form shows for the schedule. A settled debt has no next one
   /// and shows the stored date.
   DateTime? get formDue => nextDue ?? debt.firstDue;
@@ -65,16 +83,31 @@ const reminderDays = 5;
 
 /// The debts whose next installment is near or late, the most pressing first,
 /// each with the days left to it (negative when it has passed).
-List<(DebtState, int)> reminders(List<DebtState> states, DateTime now) {
+List<(DebtState, int)> reminders(List<DebtState> states, DateTime now) => [
+  for (final state in states)
+    if (state.nextDue case final due?)
+      if (daysUntil(due, now) case final left when left <= reminderDays)
+        (state, left),
+]..sort((a, b) => a.$2.compareTo(b.$2));
+
+/// Days from [now] to [due]; negative when it has passed.
+int daysUntil(DateTime due, DateTime now) {
   // In UTC, where every day is as long as the next.
   DateTime day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
-  return [
-    for (final state in states)
-      if (state.nextDue case final due?)
-        if (day(due).difference(day(now)).inDays case final left
-            when left <= reminderDays)
-          (state, left),
-  ]..sort((a, b) => a.$2.compareTo(b.$2));
+  return day(due).difference(day(now)).inDays;
+}
+
+/// How many of [count] installments starting on [first] had their day before
+/// today.
+int installmentsPassed(DateTime first, DateTime now, int count) {
+  final today = DateTime(now.year, now.month, now.day);
+  final from = Jalali.fromDateTime(first);
+  final to = Jalali.fromDateTime(today);
+  final months = (to.year - from.year) * 12 + to.month - from.month;
+  final passed = months < 0
+      ? 0
+      : months + (dueDate(first, months).isBefore(today) ? 1 : 0);
+  return passed.clamp(0, count);
 }
 
 /// [first] moved [index] Jalali months ahead, on its day of the month or the
@@ -171,7 +204,24 @@ DebtState _state(
   var nextDueAmount = 0, dueByMonthEnd = 0, overdue = 0;
   final monthly = debt.monthly;
   final first = debt.firstDue;
-  if (monthly != null && monthly > 0 && first != null) {
+  if (debt.installments case final text?) {
+    // Payments cover the installments in order, whenever they were made.
+    final paid = payments.fold(debt.paidBefore, (sum, p) => sum + p.amount);
+    final today = DateTime(now.year, now.month, now.day);
+    final monthEnd = JalaliMonth.of(today).endExclusive;
+    var sum = 0, beforeToday = 0, byMonthEnd = 0;
+    for (final i in decodePlan(text)) {
+      sum += i.amount;
+      if (i.date.isBefore(today)) beforeToday = sum;
+      if (i.date.isBefore(monthEnd)) byMonthEnd = sum;
+      if (nextDue == null && sum > paid) {
+        nextDue = i.date;
+        nextDueAmount = sum - paid;
+      }
+    }
+    overdue = max(0, beforeToday - paid);
+    dueByMonthEnd = max(0, byMonthEnd - paid);
+  } else if (monthly != null && monthly > 0 && first != null) {
     var scheduled = total - debt.paidBefore;
     var covered = 0;
     for (final p in payments) {
@@ -185,13 +235,10 @@ DebtState _state(
     int sumOf(int installments) =>
         min(installments.clamp(0, count) * monthly, max(scheduled, 0));
 
-    final today = DateTime(now.year, now.month, now.day);
     final from = Jalali.fromDateTime(first);
-    final to = Jalali.fromDateTime(today);
+    final to = Jalali.fromDateTime(now);
     final months = (to.year - from.year) * 12 + to.month - from.month;
-    final passed = months < 0
-        ? 0
-        : months + (dueDate(first, months).isBefore(today) ? 1 : 0);
+    final passed = installmentsPassed(first, now, count);
     overdue = max(0, sumOf(passed) - covered);
     dueByMonthEnd = max(0, sumOf(months + 1) - covered);
 

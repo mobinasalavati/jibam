@@ -202,6 +202,10 @@ class Debts extends Table {
   IntColumn get paidBefore => integer().withDefault(const Constant(0))();
   IntColumn get monthly => integer().nullable()();
   DateTimeColumn get firstDue => dateTime().nullable()();
+
+  /// Installments that differ from month to month (`installment_plan.dart`),
+  /// in place of [monthly] and [firstDue].
+  TextColumn get installments => text().nullable()();
   IntColumn get investmentId =>
       integer().nullable().unique().references(Investments, #id)();
 }
@@ -308,7 +312,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -383,6 +387,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 11) {
         await _addMissingColumn(m, gifts, gifts.occasion);
         await _addMissingColumn(m, gifts, gifts.toInvestments);
+      }
+      if (from < 13) {
+        await _addMissingColumn(m, debts, debts.installments);
       }
       if (from < 4) await moveGoldToInvestments(this);
       // After everything that copies amounts.
