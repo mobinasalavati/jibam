@@ -2,10 +2,13 @@ import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/claims/data/claim_repository.dart';
+import 'package:financial_management/features/claims/presentation/claim_detail_screen.dart';
 import 'package:financial_management/features/claims/presentation/claims_screen.dart';
 import 'package:financial_management/features/outings/data/outing_repository.dart';
 import 'package:financial_management/features/outings/presentation/outing_form_screen.dart';
 import 'package:financial_management/features/outings/presentation/outing_screen.dart';
+import 'package:financial_management/features/transactions/presentation/entry_tile.dart';
+import 'package:financial_management/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -383,6 +386,42 @@ void main() {
 
     expect(await db.select(db.outings).get(), isEmpty);
     expect(await db.select(db.claims).get(), isEmpty);
+  });
+
+  testWidgets('tapping the outing expense opens the outing', (tester) async {
+    await seed([
+      cost(0, 300000, [0, 1, 2]),
+    ]);
+    final expense = (await db.select(db.transactionEntries).get()).single;
+    await show(
+      tester,
+      Scaffold(
+        body: EntryTile(entry: expense, categories: const {}),
+      ),
+    );
+
+    await tap(tester, find.byType(EntryTile));
+
+    expect(find.byType(OutingScreen), findsOneWidget);
+    expect(find.byType(TransactionFormScreen), findsNothing);
+  });
+
+  testWidgets('an outing claim has no edit or delete, only «رفتن به دورهمی», '
+      'and can still be settled', (tester) async {
+    await seed([
+      cost(0, 300000, [0, 1, 2]),
+    ]);
+    final claim = (await db.select(db.claims).get()).first;
+    await show(tester, ClaimDetailScreen(claim.id));
+
+    expect(find.byTooltip('ویرایش'), findsNothing);
+    expect(find.byTooltip('حذف'), findsNothing);
+    await tap(tester, find.text('گرفتم'));
+    await tap(tester, find.text('ذخیره'));
+    expect(await db.select(db.claimPayments).get(), hasLength(1));
+
+    await tap(tester, find.text('رفتن به دورهمی'));
+    expect(find.byType(OutingScreen), findsOneWidget);
   });
 
   testWidgets('fits a narrow screen with large text', (tester) async {

@@ -15,6 +15,8 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../../investments/presentation/labels.dart';
+import '../../outings/presentation/outing_screen.dart';
+import '../../outings/presentation/providers/outings_provider.dart';
 import '../domain/claim_math.dart';
 import 'claim_form_screen.dart';
 import 'providers/claims_provider.dart';
@@ -34,7 +36,8 @@ class ClaimDetailScreen extends ConsumerWidget {
       child: AppScaffold(
         appBar: AppBar(
           title: Text(state?.claim.person ?? ''),
-          actions: state == null
+          // An outing's claim is changed only through the outing.
+          actions: state == null || state.claim.outingPersonId != null
               ? null
               : [
                   IconButton(
@@ -72,6 +75,12 @@ class ClaimDetailScreen extends ConsumerWidget {
     const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
     final claim = state.claim;
     final mine = claim.direction == ClaimDirection.theyOwe;
+    final outingId = ref
+        .watch(outingPeopleProvider)
+        .value
+        ?.where((p) => p.id == claim.outingPersonId)
+        .firstOrNull
+        ?.outingId;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
@@ -100,6 +109,15 @@ class ClaimDetailScreen extends ConsumerWidget {
             onPressed: () => Navigator.of(
               context,
             ).push(MaterialPageRoute(builder: (_) => SettleFormScreen(state))),
+          ),
+        ],
+        if (outingId != null) ...[
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => OutingScreen(outingId))),
+            child: const Text('رفتن به دورهمی'),
           ),
         ],
         const SectionTitle('تسویه‌ها'),

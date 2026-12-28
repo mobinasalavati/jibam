@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/widgets/transaction_tile.dart';
+import '../../outings/presentation/outing_screen.dart';
 import 'transaction_form_screen.dart';
 
 /// A stored transaction as a tappable row that opens its edit form.
@@ -32,8 +33,14 @@ class EntryTile extends StatelessWidget {
       // What was bought says more than its category, which the icon shows too.
       title: hasNote ? entry.note : name,
       details: [?dayLabel, if (hasNote) name],
+      // An outing's expense is changed only through the outing.
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => TransactionFormScreen(entry: entry)),
+        MaterialPageRoute(
+          builder: (_) => switch (entry.outingId) {
+            final id? => OutingScreen(id),
+            null => TransactionFormScreen(entry: entry),
+          },
+        ),
       ),
     );
   }
