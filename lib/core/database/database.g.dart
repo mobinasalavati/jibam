@@ -652,6 +652,302 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   }
 }
 
+class $OutingsTable extends Outings with TableInfo<$OutingsTable, Outing> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, title, date, categoryId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Outing> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Outing map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Outing(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      )!,
+    );
+  }
+
+  @override
+  $OutingsTable createAlias(String alias) {
+    return $OutingsTable(attachedDatabase, alias);
+  }
+}
+
+class Outing extends DataClass implements Insertable<Outing> {
+  final int id;
+  final String title;
+  final DateTime date;
+  final int categoryId;
+  const Outing({
+    required this.id,
+    required this.title,
+    required this.date,
+    required this.categoryId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['date'] = Variable<DateTime>(date);
+    map['category_id'] = Variable<int>(categoryId);
+    return map;
+  }
+
+  OutingsCompanion toCompanion(bool nullToAbsent) {
+    return OutingsCompanion(
+      id: Value(id),
+      title: Value(title),
+      date: Value(date),
+      categoryId: Value(categoryId),
+    );
+  }
+
+  factory Outing.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Outing(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      categoryId: serializer.fromJson<int>(json['categoryId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'date': serializer.toJson<DateTime>(date),
+      'categoryId': serializer.toJson<int>(categoryId),
+    };
+  }
+
+  Outing copyWith({int? id, String? title, DateTime? date, int? categoryId}) =>
+      Outing(
+        id: id ?? this.id,
+        title: title ?? this.title,
+        date: date ?? this.date,
+        categoryId: categoryId ?? this.categoryId,
+      );
+  Outing copyWithCompanion(OutingsCompanion data) {
+    return Outing(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      date: data.date.present ? data.date.value : this.date,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Outing(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('date: $date, ')
+          ..write('categoryId: $categoryId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, title, date, categoryId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Outing &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.date == this.date &&
+          other.categoryId == this.categoryId);
+}
+
+class OutingsCompanion extends UpdateCompanion<Outing> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<DateTime> date;
+  final Value<int> categoryId;
+  const OutingsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.date = const Value.absent(),
+    this.categoryId = const Value.absent(),
+  });
+  OutingsCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required DateTime date,
+    required int categoryId,
+  }) : title = Value(title),
+       date = Value(date),
+       categoryId = Value(categoryId);
+  static Insertable<Outing> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<DateTime>? date,
+    Expression<int>? categoryId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (date != null) 'date': date,
+      if (categoryId != null) 'category_id': categoryId,
+    });
+  }
+
+  OutingsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<DateTime>? date,
+    Value<int>? categoryId,
+  }) {
+    return OutingsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      date: date ?? this.date,
+      categoryId: categoryId ?? this.categoryId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutingsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('date: $date, ')
+          ..write('categoryId: $categoryId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $InvestmentsTable extends Investments
     with TableInfo<$InvestmentsTable, Investment> {
   @override
@@ -1859,6 +2155,20 @@ class $TransactionEntriesTable extends TransactionEntries
       'REFERENCES accounts (id)',
     ),
   );
+  static const VerificationMeta _outingIdMeta = const VerificationMeta(
+    'outingId',
+  );
+  @override
+  late final GeneratedColumn<int> outingId = GeneratedColumn<int>(
+    'outing_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outings (id)',
+    ),
+  );
   static const VerificationMeta _debtIdMeta = const VerificationMeta('debtId');
   @override
   late final GeneratedColumn<int> debtId = GeneratedColumn<int>(
@@ -1895,6 +2205,7 @@ class $TransactionEntriesTable extends TransactionEntries
     note,
     type,
     toAccountId,
+    outingId,
     debtId,
     beforeSchedule,
   ];
@@ -1958,6 +2269,12 @@ class $TransactionEntriesTable extends TransactionEntries
         ),
       );
     }
+    if (data.containsKey('outing_id')) {
+      context.handle(
+        _outingIdMeta,
+        outingId.isAcceptableOrUnknown(data['outing_id']!, _outingIdMeta),
+      );
+    }
     if (data.containsKey('debt_id')) {
       context.handle(
         _debtIdMeta,
@@ -2016,6 +2333,10 @@ class $TransactionEntriesTable extends TransactionEntries
         DriftSqlType.int,
         data['${effectivePrefix}to_account_id'],
       ),
+      outingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}outing_id'],
+      ),
       debtId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}debt_id'],
@@ -2047,6 +2368,9 @@ class TransactionEntry extends DataClass
   final TransactionType type;
   final int? toAccountId;
 
+  /// My share of an outing. It changes only through the outing.
+  final int? outingId;
+
   /// The loan or installment purchase this expense pays off.
   final int? debtId;
 
@@ -2061,6 +2385,7 @@ class TransactionEntry extends DataClass
     required this.note,
     required this.type,
     this.toAccountId,
+    this.outingId,
     this.debtId,
     this.beforeSchedule,
   });
@@ -2082,6 +2407,9 @@ class TransactionEntry extends DataClass
     }
     if (!nullToAbsent || toAccountId != null) {
       map['to_account_id'] = Variable<int>(toAccountId);
+    }
+    if (!nullToAbsent || outingId != null) {
+      map['outing_id'] = Variable<int>(outingId);
     }
     if (!nullToAbsent || debtId != null) {
       map['debt_id'] = Variable<int>(debtId);
@@ -2106,6 +2434,9 @@ class TransactionEntry extends DataClass
       toAccountId: toAccountId == null && nullToAbsent
           ? const Value.absent()
           : Value(toAccountId),
+      outingId: outingId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outingId),
       debtId: debtId == null && nullToAbsent
           ? const Value.absent()
           : Value(debtId),
@@ -2131,6 +2462,7 @@ class TransactionEntry extends DataClass
         serializer.fromJson<int>(json['type']),
       ),
       toAccountId: serializer.fromJson<int?>(json['toAccountId']),
+      outingId: serializer.fromJson<int?>(json['outingId']),
       debtId: serializer.fromJson<int?>(json['debtId']),
       beforeSchedule: serializer.fromJson<bool?>(json['beforeSchedule']),
     );
@@ -2149,6 +2481,7 @@ class TransactionEntry extends DataClass
         $TransactionEntriesTable.$convertertype.toJson(type),
       ),
       'toAccountId': serializer.toJson<int?>(toAccountId),
+      'outingId': serializer.toJson<int?>(outingId),
       'debtId': serializer.toJson<int?>(debtId),
       'beforeSchedule': serializer.toJson<bool?>(beforeSchedule),
     };
@@ -2163,6 +2496,7 @@ class TransactionEntry extends DataClass
     String? note,
     TransactionType? type,
     Value<int?> toAccountId = const Value.absent(),
+    Value<int?> outingId = const Value.absent(),
     Value<int?> debtId = const Value.absent(),
     Value<bool?> beforeSchedule = const Value.absent(),
   }) => TransactionEntry(
@@ -2174,6 +2508,7 @@ class TransactionEntry extends DataClass
     note: note ?? this.note,
     type: type ?? this.type,
     toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
+    outingId: outingId.present ? outingId.value : this.outingId,
     debtId: debtId.present ? debtId.value : this.debtId,
     beforeSchedule: beforeSchedule.present
         ? beforeSchedule.value
@@ -2193,6 +2528,7 @@ class TransactionEntry extends DataClass
       toAccountId: data.toAccountId.present
           ? data.toAccountId.value
           : this.toAccountId,
+      outingId: data.outingId.present ? data.outingId.value : this.outingId,
       debtId: data.debtId.present ? data.debtId.value : this.debtId,
       beforeSchedule: data.beforeSchedule.present
           ? data.beforeSchedule.value
@@ -2211,6 +2547,7 @@ class TransactionEntry extends DataClass
           ..write('note: $note, ')
           ..write('type: $type, ')
           ..write('toAccountId: $toAccountId, ')
+          ..write('outingId: $outingId, ')
           ..write('debtId: $debtId, ')
           ..write('beforeSchedule: $beforeSchedule')
           ..write(')'))
@@ -2227,6 +2564,7 @@ class TransactionEntry extends DataClass
     note,
     type,
     toAccountId,
+    outingId,
     debtId,
     beforeSchedule,
   );
@@ -2242,6 +2580,7 @@ class TransactionEntry extends DataClass
           other.note == this.note &&
           other.type == this.type &&
           other.toAccountId == this.toAccountId &&
+          other.outingId == this.outingId &&
           other.debtId == this.debtId &&
           other.beforeSchedule == this.beforeSchedule);
 }
@@ -2255,6 +2594,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
   final Value<String> note;
   final Value<TransactionType> type;
   final Value<int?> toAccountId;
+  final Value<int?> outingId;
   final Value<int?> debtId;
   final Value<bool?> beforeSchedule;
   const TransactionEntriesCompanion({
@@ -2266,6 +2606,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     this.note = const Value.absent(),
     this.type = const Value.absent(),
     this.toAccountId = const Value.absent(),
+    this.outingId = const Value.absent(),
     this.debtId = const Value.absent(),
     this.beforeSchedule = const Value.absent(),
   });
@@ -2278,6 +2619,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     this.note = const Value.absent(),
     required TransactionType type,
     this.toAccountId = const Value.absent(),
+    this.outingId = const Value.absent(),
     this.debtId = const Value.absent(),
     this.beforeSchedule = const Value.absent(),
   }) : amount = Value(amount),
@@ -2293,6 +2635,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     Expression<String>? note,
     Expression<int>? type,
     Expression<int>? toAccountId,
+    Expression<int>? outingId,
     Expression<int>? debtId,
     Expression<bool>? beforeSchedule,
   }) {
@@ -2305,6 +2648,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
       if (note != null) 'note': note,
       if (type != null) 'type': type,
       if (toAccountId != null) 'to_account_id': toAccountId,
+      if (outingId != null) 'outing_id': outingId,
       if (debtId != null) 'debt_id': debtId,
       if (beforeSchedule != null) 'before_schedule': beforeSchedule,
     });
@@ -2319,6 +2663,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     Value<String>? note,
     Value<TransactionType>? type,
     Value<int?>? toAccountId,
+    Value<int?>? outingId,
     Value<int?>? debtId,
     Value<bool?>? beforeSchedule,
   }) {
@@ -2331,6 +2676,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
       note: note ?? this.note,
       type: type ?? this.type,
       toAccountId: toAccountId ?? this.toAccountId,
+      outingId: outingId ?? this.outingId,
       debtId: debtId ?? this.debtId,
       beforeSchedule: beforeSchedule ?? this.beforeSchedule,
     );
@@ -2365,6 +2711,9 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     if (toAccountId.present) {
       map['to_account_id'] = Variable<int>(toAccountId.value);
     }
+    if (outingId.present) {
+      map['outing_id'] = Variable<int>(outingId.value);
+    }
     if (debtId.present) {
       map['debt_id'] = Variable<int>(debtId.value);
     }
@@ -2385,6 +2734,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
           ..write('note: $note, ')
           ..write('type: $type, ')
           ..write('toAccountId: $toAccountId, ')
+          ..write('outingId: $outingId, ')
           ..write('debtId: $debtId, ')
           ..write('beforeSchedule: $beforeSchedule')
           ..write(')'))
@@ -4706,6 +5056,304 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
   }
 }
 
+class $OutingPeopleTable extends OutingPeople
+    with TableInfo<$OutingPeopleTable, OutingPerson> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutingPeopleTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _outingIdMeta = const VerificationMeta(
+    'outingId',
+  );
+  @override
+  late final GeneratedColumn<int> outingId = GeneratedColumn<int>(
+    'outing_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outings (id)',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isMeMeta = const VerificationMeta('isMe');
+  @override
+  late final GeneratedColumn<bool> isMe = GeneratedColumn<bool>(
+    'is_me',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_me" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, outingId, name, isMe];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outing_people';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutingPerson> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('outing_id')) {
+      context.handle(
+        _outingIdMeta,
+        outingId.isAcceptableOrUnknown(data['outing_id']!, _outingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outingIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_me')) {
+      context.handle(
+        _isMeMeta,
+        isMe.isAcceptableOrUnknown(data['is_me']!, _isMeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isMeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OutingPerson map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutingPerson(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      outingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}outing_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      isMe: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_me'],
+      )!,
+    );
+  }
+
+  @override
+  $OutingPeopleTable createAlias(String alias) {
+    return $OutingPeopleTable(attachedDatabase, alias);
+  }
+}
+
+class OutingPerson extends DataClass implements Insertable<OutingPerson> {
+  final int id;
+  final int outingId;
+  final String name;
+  final bool isMe;
+  const OutingPerson({
+    required this.id,
+    required this.outingId,
+    required this.name,
+    required this.isMe,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['outing_id'] = Variable<int>(outingId);
+    map['name'] = Variable<String>(name);
+    map['is_me'] = Variable<bool>(isMe);
+    return map;
+  }
+
+  OutingPeopleCompanion toCompanion(bool nullToAbsent) {
+    return OutingPeopleCompanion(
+      id: Value(id),
+      outingId: Value(outingId),
+      name: Value(name),
+      isMe: Value(isMe),
+    );
+  }
+
+  factory OutingPerson.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutingPerson(
+      id: serializer.fromJson<int>(json['id']),
+      outingId: serializer.fromJson<int>(json['outingId']),
+      name: serializer.fromJson<String>(json['name']),
+      isMe: serializer.fromJson<bool>(json['isMe']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'outingId': serializer.toJson<int>(outingId),
+      'name': serializer.toJson<String>(name),
+      'isMe': serializer.toJson<bool>(isMe),
+    };
+  }
+
+  OutingPerson copyWith({int? id, int? outingId, String? name, bool? isMe}) =>
+      OutingPerson(
+        id: id ?? this.id,
+        outingId: outingId ?? this.outingId,
+        name: name ?? this.name,
+        isMe: isMe ?? this.isMe,
+      );
+  OutingPerson copyWithCompanion(OutingPeopleCompanion data) {
+    return OutingPerson(
+      id: data.id.present ? data.id.value : this.id,
+      outingId: data.outingId.present ? data.outingId.value : this.outingId,
+      name: data.name.present ? data.name.value : this.name,
+      isMe: data.isMe.present ? data.isMe.value : this.isMe,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutingPerson(')
+          ..write('id: $id, ')
+          ..write('outingId: $outingId, ')
+          ..write('name: $name, ')
+          ..write('isMe: $isMe')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, outingId, name, isMe);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutingPerson &&
+          other.id == this.id &&
+          other.outingId == this.outingId &&
+          other.name == this.name &&
+          other.isMe == this.isMe);
+}
+
+class OutingPeopleCompanion extends UpdateCompanion<OutingPerson> {
+  final Value<int> id;
+  final Value<int> outingId;
+  final Value<String> name;
+  final Value<bool> isMe;
+  const OutingPeopleCompanion({
+    this.id = const Value.absent(),
+    this.outingId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.isMe = const Value.absent(),
+  });
+  OutingPeopleCompanion.insert({
+    this.id = const Value.absent(),
+    required int outingId,
+    required String name,
+    required bool isMe,
+  }) : outingId = Value(outingId),
+       name = Value(name),
+       isMe = Value(isMe);
+  static Insertable<OutingPerson> custom({
+    Expression<int>? id,
+    Expression<int>? outingId,
+    Expression<String>? name,
+    Expression<bool>? isMe,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (outingId != null) 'outing_id': outingId,
+      if (name != null) 'name': name,
+      if (isMe != null) 'is_me': isMe,
+    });
+  }
+
+  OutingPeopleCompanion copyWith({
+    Value<int>? id,
+    Value<int>? outingId,
+    Value<String>? name,
+    Value<bool>? isMe,
+  }) {
+    return OutingPeopleCompanion(
+      id: id ?? this.id,
+      outingId: outingId ?? this.outingId,
+      name: name ?? this.name,
+      isMe: isMe ?? this.isMe,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (outingId.present) {
+      map['outing_id'] = Variable<int>(outingId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (isMe.present) {
+      map['is_me'] = Variable<bool>(isMe.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutingPeopleCompanion(')
+          ..write('id: $id, ')
+          ..write('outingId: $outingId, ')
+          ..write('name: $name, ')
+          ..write('isMe: $isMe')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, Claim> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -4770,6 +5418,20 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, Claim> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _outingPersonIdMeta = const VerificationMeta(
+    'outingPersonId',
+  );
+  @override
+  late final GeneratedColumn<int> outingPersonId = GeneratedColumn<int>(
+    'outing_person_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outing_people (id)',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4778,6 +5440,7 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, Claim> {
     amount,
     date,
     note,
+    outingPersonId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4824,6 +5487,15 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, Claim> {
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('outing_person_id')) {
+      context.handle(
+        _outingPersonIdMeta,
+        outingPersonId.isAcceptableOrUnknown(
+          data['outing_person_id']!,
+          _outingPersonIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4859,6 +5531,10 @@ class $ClaimsTable extends Claims with TableInfo<$ClaimsTable, Claim> {
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      outingPersonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}outing_person_id'],
+      ),
     );
   }
 
@@ -4878,6 +5554,10 @@ class Claim extends DataClass implements Insertable<Claim> {
   final int amount;
   final DateTime date;
   final String note;
+
+  /// The friend of an outing this claim is with. It changes only through the
+  /// outing, settling excepted.
+  final int? outingPersonId;
   const Claim({
     required this.id,
     required this.person,
@@ -4885,6 +5565,7 @@ class Claim extends DataClass implements Insertable<Claim> {
     required this.amount,
     required this.date,
     required this.note,
+    this.outingPersonId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4899,6 +5580,9 @@ class Claim extends DataClass implements Insertable<Claim> {
     map['amount'] = Variable<int>(amount);
     map['date'] = Variable<DateTime>(date);
     map['note'] = Variable<String>(note);
+    if (!nullToAbsent || outingPersonId != null) {
+      map['outing_person_id'] = Variable<int>(outingPersonId);
+    }
     return map;
   }
 
@@ -4910,6 +5594,9 @@ class Claim extends DataClass implements Insertable<Claim> {
       amount: Value(amount),
       date: Value(date),
       note: Value(note),
+      outingPersonId: outingPersonId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outingPersonId),
     );
   }
 
@@ -4927,6 +5614,7 @@ class Claim extends DataClass implements Insertable<Claim> {
       amount: serializer.fromJson<int>(json['amount']),
       date: serializer.fromJson<DateTime>(json['date']),
       note: serializer.fromJson<String>(json['note']),
+      outingPersonId: serializer.fromJson<int?>(json['outingPersonId']),
     );
   }
   @override
@@ -4941,6 +5629,7 @@ class Claim extends DataClass implements Insertable<Claim> {
       'amount': serializer.toJson<int>(amount),
       'date': serializer.toJson<DateTime>(date),
       'note': serializer.toJson<String>(note),
+      'outingPersonId': serializer.toJson<int?>(outingPersonId),
     };
   }
 
@@ -4951,6 +5640,7 @@ class Claim extends DataClass implements Insertable<Claim> {
     int? amount,
     DateTime? date,
     String? note,
+    Value<int?> outingPersonId = const Value.absent(),
   }) => Claim(
     id: id ?? this.id,
     person: person ?? this.person,
@@ -4958,6 +5648,9 @@ class Claim extends DataClass implements Insertable<Claim> {
     amount: amount ?? this.amount,
     date: date ?? this.date,
     note: note ?? this.note,
+    outingPersonId: outingPersonId.present
+        ? outingPersonId.value
+        : this.outingPersonId,
   );
   Claim copyWithCompanion(ClaimsCompanion data) {
     return Claim(
@@ -4967,6 +5660,9 @@ class Claim extends DataClass implements Insertable<Claim> {
       amount: data.amount.present ? data.amount.value : this.amount,
       date: data.date.present ? data.date.value : this.date,
       note: data.note.present ? data.note.value : this.note,
+      outingPersonId: data.outingPersonId.present
+          ? data.outingPersonId.value
+          : this.outingPersonId,
     );
   }
 
@@ -4978,13 +5674,15 @@ class Claim extends DataClass implements Insertable<Claim> {
           ..write('direction: $direction, ')
           ..write('amount: $amount, ')
           ..write('date: $date, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('outingPersonId: $outingPersonId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, person, direction, amount, date, note);
+  int get hashCode =>
+      Object.hash(id, person, direction, amount, date, note, outingPersonId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4994,7 +5692,8 @@ class Claim extends DataClass implements Insertable<Claim> {
           other.direction == this.direction &&
           other.amount == this.amount &&
           other.date == this.date &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.outingPersonId == this.outingPersonId);
 }
 
 class ClaimsCompanion extends UpdateCompanion<Claim> {
@@ -5004,6 +5703,7 @@ class ClaimsCompanion extends UpdateCompanion<Claim> {
   final Value<int> amount;
   final Value<DateTime> date;
   final Value<String> note;
+  final Value<int?> outingPersonId;
   const ClaimsCompanion({
     this.id = const Value.absent(),
     this.person = const Value.absent(),
@@ -5011,6 +5711,7 @@ class ClaimsCompanion extends UpdateCompanion<Claim> {
     this.amount = const Value.absent(),
     this.date = const Value.absent(),
     this.note = const Value.absent(),
+    this.outingPersonId = const Value.absent(),
   });
   ClaimsCompanion.insert({
     this.id = const Value.absent(),
@@ -5019,6 +5720,7 @@ class ClaimsCompanion extends UpdateCompanion<Claim> {
     required int amount,
     required DateTime date,
     this.note = const Value.absent(),
+    this.outingPersonId = const Value.absent(),
   }) : person = Value(person),
        direction = Value(direction),
        amount = Value(amount),
@@ -5030,6 +5732,7 @@ class ClaimsCompanion extends UpdateCompanion<Claim> {
     Expression<int>? amount,
     Expression<DateTime>? date,
     Expression<String>? note,
+    Expression<int>? outingPersonId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5038,6 +5741,7 @@ class ClaimsCompanion extends UpdateCompanion<Claim> {
       if (amount != null) 'amount': amount,
       if (date != null) 'date': date,
       if (note != null) 'note': note,
+      if (outingPersonId != null) 'outing_person_id': outingPersonId,
     });
   }
 
@@ -5048,6 +5752,7 @@ class ClaimsCompanion extends UpdateCompanion<Claim> {
     Value<int>? amount,
     Value<DateTime>? date,
     Value<String>? note,
+    Value<int?>? outingPersonId,
   }) {
     return ClaimsCompanion(
       id: id ?? this.id,
@@ -5056,6 +5761,7 @@ class ClaimsCompanion extends UpdateCompanion<Claim> {
       amount: amount ?? this.amount,
       date: date ?? this.date,
       note: note ?? this.note,
+      outingPersonId: outingPersonId ?? this.outingPersonId,
     );
   }
 
@@ -5082,6 +5788,9 @@ class ClaimsCompanion extends UpdateCompanion<Claim> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (outingPersonId.present) {
+      map['outing_person_id'] = Variable<int>(outingPersonId.value);
+    }
     return map;
   }
 
@@ -5093,7 +5802,8 @@ class ClaimsCompanion extends UpdateCompanion<Claim> {
           ..write('direction: $direction, ')
           ..write('amount: $amount, ')
           ..write('date: $date, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('outingPersonId: $outingPersonId')
           ..write(')'))
         .toString();
   }
@@ -5394,11 +6104,661 @@ class ClaimPaymentsCompanion extends UpdateCompanion<ClaimPayment> {
   }
 }
 
+class $OutingCostsTable extends OutingCosts
+    with TableInfo<$OutingCostsTable, OutingCost> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutingCostsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _outingIdMeta = const VerificationMeta(
+    'outingId',
+  );
+  @override
+  late final GeneratedColumn<int> outingId = GeneratedColumn<int>(
+    'outing_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outings (id)',
+    ),
+  );
+  static const VerificationMeta _payerIdMeta = const VerificationMeta(
+    'payerId',
+  );
+  @override
+  late final GeneratedColumn<int> payerId = GeneratedColumn<int>(
+    'payer_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outing_people (id)',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, outingId, payerId, amount, note];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outing_costs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutingCost> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('outing_id')) {
+      context.handle(
+        _outingIdMeta,
+        outingId.isAcceptableOrUnknown(data['outing_id']!, _outingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_outingIdMeta);
+    }
+    if (data.containsKey('payer_id')) {
+      context.handle(
+        _payerIdMeta,
+        payerId.isAcceptableOrUnknown(data['payer_id']!, _payerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payerIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OutingCost map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutingCost(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      outingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}outing_id'],
+      )!,
+      payerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payer_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+    );
+  }
+
+  @override
+  $OutingCostsTable createAlias(String alias) {
+    return $OutingCostsTable(attachedDatabase, alias);
+  }
+}
+
+class OutingCost extends DataClass implements Insertable<OutingCost> {
+  final int id;
+  final int outingId;
+  final int payerId;
+  final int amount;
+  final String note;
+  const OutingCost({
+    required this.id,
+    required this.outingId,
+    required this.payerId,
+    required this.amount,
+    required this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['outing_id'] = Variable<int>(outingId);
+    map['payer_id'] = Variable<int>(payerId);
+    map['amount'] = Variable<int>(amount);
+    map['note'] = Variable<String>(note);
+    return map;
+  }
+
+  OutingCostsCompanion toCompanion(bool nullToAbsent) {
+    return OutingCostsCompanion(
+      id: Value(id),
+      outingId: Value(outingId),
+      payerId: Value(payerId),
+      amount: Value(amount),
+      note: Value(note),
+    );
+  }
+
+  factory OutingCost.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutingCost(
+      id: serializer.fromJson<int>(json['id']),
+      outingId: serializer.fromJson<int>(json['outingId']),
+      payerId: serializer.fromJson<int>(json['payerId']),
+      amount: serializer.fromJson<int>(json['amount']),
+      note: serializer.fromJson<String>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'outingId': serializer.toJson<int>(outingId),
+      'payerId': serializer.toJson<int>(payerId),
+      'amount': serializer.toJson<int>(amount),
+      'note': serializer.toJson<String>(note),
+    };
+  }
+
+  OutingCost copyWith({
+    int? id,
+    int? outingId,
+    int? payerId,
+    int? amount,
+    String? note,
+  }) => OutingCost(
+    id: id ?? this.id,
+    outingId: outingId ?? this.outingId,
+    payerId: payerId ?? this.payerId,
+    amount: amount ?? this.amount,
+    note: note ?? this.note,
+  );
+  OutingCost copyWithCompanion(OutingCostsCompanion data) {
+    return OutingCost(
+      id: data.id.present ? data.id.value : this.id,
+      outingId: data.outingId.present ? data.outingId.value : this.outingId,
+      payerId: data.payerId.present ? data.payerId.value : this.payerId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutingCost(')
+          ..write('id: $id, ')
+          ..write('outingId: $outingId, ')
+          ..write('payerId: $payerId, ')
+          ..write('amount: $amount, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, outingId, payerId, amount, note);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutingCost &&
+          other.id == this.id &&
+          other.outingId == this.outingId &&
+          other.payerId == this.payerId &&
+          other.amount == this.amount &&
+          other.note == this.note);
+}
+
+class OutingCostsCompanion extends UpdateCompanion<OutingCost> {
+  final Value<int> id;
+  final Value<int> outingId;
+  final Value<int> payerId;
+  final Value<int> amount;
+  final Value<String> note;
+  const OutingCostsCompanion({
+    this.id = const Value.absent(),
+    this.outingId = const Value.absent(),
+    this.payerId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.note = const Value.absent(),
+  });
+  OutingCostsCompanion.insert({
+    this.id = const Value.absent(),
+    required int outingId,
+    required int payerId,
+    required int amount,
+    this.note = const Value.absent(),
+  }) : outingId = Value(outingId),
+       payerId = Value(payerId),
+       amount = Value(amount);
+  static Insertable<OutingCost> custom({
+    Expression<int>? id,
+    Expression<int>? outingId,
+    Expression<int>? payerId,
+    Expression<int>? amount,
+    Expression<String>? note,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (outingId != null) 'outing_id': outingId,
+      if (payerId != null) 'payer_id': payerId,
+      if (amount != null) 'amount': amount,
+      if (note != null) 'note': note,
+    });
+  }
+
+  OutingCostsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? outingId,
+    Value<int>? payerId,
+    Value<int>? amount,
+    Value<String>? note,
+  }) {
+    return OutingCostsCompanion(
+      id: id ?? this.id,
+      outingId: outingId ?? this.outingId,
+      payerId: payerId ?? this.payerId,
+      amount: amount ?? this.amount,
+      note: note ?? this.note,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (outingId.present) {
+      map['outing_id'] = Variable<int>(outingId.value);
+    }
+    if (payerId.present) {
+      map['payer_id'] = Variable<int>(payerId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutingCostsCompanion(')
+          ..write('id: $id, ')
+          ..write('outingId: $outingId, ')
+          ..write('payerId: $payerId, ')
+          ..write('amount: $amount, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OutingSharesTable extends OutingShares
+    with TableInfo<$OutingSharesTable, OutingShare> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutingSharesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _costIdMeta = const VerificationMeta('costId');
+  @override
+  late final GeneratedColumn<int> costId = GeneratedColumn<int>(
+    'cost_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outing_costs (id)',
+    ),
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<int> personId = GeneratedColumn<int>(
+    'person_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES outing_people (id)',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, costId, personId, amount];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outing_shares';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutingShare> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('cost_id')) {
+      context.handle(
+        _costIdMeta,
+        costId.isAcceptableOrUnknown(data['cost_id']!, _costIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_costIdMeta);
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_personIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OutingShare map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutingShare(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      costId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cost_id'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}person_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      ),
+    );
+  }
+
+  @override
+  $OutingSharesTable createAlias(String alias) {
+    return $OutingSharesTable(attachedDatabase, alias);
+  }
+}
+
+class OutingShare extends DataClass implements Insertable<OutingShare> {
+  final int id;
+  final int costId;
+  final int personId;
+  final int? amount;
+  const OutingShare({
+    required this.id,
+    required this.costId,
+    required this.personId,
+    this.amount,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['cost_id'] = Variable<int>(costId);
+    map['person_id'] = Variable<int>(personId);
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
+    return map;
+  }
+
+  OutingSharesCompanion toCompanion(bool nullToAbsent) {
+    return OutingSharesCompanion(
+      id: Value(id),
+      costId: Value(costId),
+      personId: Value(personId),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+    );
+  }
+
+  factory OutingShare.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutingShare(
+      id: serializer.fromJson<int>(json['id']),
+      costId: serializer.fromJson<int>(json['costId']),
+      personId: serializer.fromJson<int>(json['personId']),
+      amount: serializer.fromJson<int?>(json['amount']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'costId': serializer.toJson<int>(costId),
+      'personId': serializer.toJson<int>(personId),
+      'amount': serializer.toJson<int?>(amount),
+    };
+  }
+
+  OutingShare copyWith({
+    int? id,
+    int? costId,
+    int? personId,
+    Value<int?> amount = const Value.absent(),
+  }) => OutingShare(
+    id: id ?? this.id,
+    costId: costId ?? this.costId,
+    personId: personId ?? this.personId,
+    amount: amount.present ? amount.value : this.amount,
+  );
+  OutingShare copyWithCompanion(OutingSharesCompanion data) {
+    return OutingShare(
+      id: data.id.present ? data.id.value : this.id,
+      costId: data.costId.present ? data.costId.value : this.costId,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutingShare(')
+          ..write('id: $id, ')
+          ..write('costId: $costId, ')
+          ..write('personId: $personId, ')
+          ..write('amount: $amount')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, costId, personId, amount);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutingShare &&
+          other.id == this.id &&
+          other.costId == this.costId &&
+          other.personId == this.personId &&
+          other.amount == this.amount);
+}
+
+class OutingSharesCompanion extends UpdateCompanion<OutingShare> {
+  final Value<int> id;
+  final Value<int> costId;
+  final Value<int> personId;
+  final Value<int?> amount;
+  const OutingSharesCompanion({
+    this.id = const Value.absent(),
+    this.costId = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.amount = const Value.absent(),
+  });
+  OutingSharesCompanion.insert({
+    this.id = const Value.absent(),
+    required int costId,
+    required int personId,
+    this.amount = const Value.absent(),
+  }) : costId = Value(costId),
+       personId = Value(personId);
+  static Insertable<OutingShare> custom({
+    Expression<int>? id,
+    Expression<int>? costId,
+    Expression<int>? personId,
+    Expression<int>? amount,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (costId != null) 'cost_id': costId,
+      if (personId != null) 'person_id': personId,
+      if (amount != null) 'amount': amount,
+    });
+  }
+
+  OutingSharesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? costId,
+    Value<int>? personId,
+    Value<int?>? amount,
+  }) {
+    return OutingSharesCompanion(
+      id: id ?? this.id,
+      costId: costId ?? this.costId,
+      personId: personId ?? this.personId,
+      amount: amount ?? this.amount,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (costId.present) {
+      map['cost_id'] = Variable<int>(costId.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<int>(personId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutingSharesCompanion(')
+          ..write('id: $id, ')
+          ..write('costId: $costId, ')
+          ..write('personId: $personId, ')
+          ..write('amount: $amount')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $AccountsTable accounts = $AccountsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
+  late final $OutingsTable outings = $OutingsTable(this);
   late final $InvestmentsTable investments = $InvestmentsTable(this);
   late final $DebtsTable debts = $DebtsTable(this);
   late final $TransactionEntriesTable transactionEntries =
@@ -5413,8 +6773,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $NoticesTable notices = $NoticesTable(this);
   late final $InvestmentPaymentsTable investmentPayments =
       $InvestmentPaymentsTable(this);
+  late final $OutingPeopleTable outingPeople = $OutingPeopleTable(this);
   late final $ClaimsTable claims = $ClaimsTable(this);
   late final $ClaimPaymentsTable claimPayments = $ClaimPaymentsTable(this);
+  late final $OutingCostsTable outingCosts = $OutingCostsTable(this);
+  late final $OutingSharesTable outingShares = $OutingSharesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5422,6 +6785,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     accounts,
     categories,
+    outings,
     investments,
     debts,
     transactionEntries,
@@ -5431,8 +6795,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     investmentSales,
     notices,
     investmentPayments,
+    outingPeople,
     claims,
     claimPayments,
+    outingCosts,
+    outingShares,
   ];
 }
 
@@ -5742,6 +7109,25 @@ final class $$CategoriesTableReferences
     extends BaseReferences<_$AppDatabase, $CategoriesTable, Category> {
   $$CategoriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
+  static MultiTypedResultKey<$OutingsTable, List<Outing>> _outingsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.outings,
+    aliasName: 'categories__id__outings__category_id',
+  );
+
+  $$OutingsTableProcessedTableManager get outingsRefs {
+    final manager = $$OutingsTableTableManager(
+      $_db,
+      $_db.outings,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$TransactionEntriesTable, List<TransactionEntry>>
   _transactionEntriesRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
@@ -5842,6 +7228,31 @@ class $$CategoriesTableFilterComposer
     column: $table.isDefault,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> outingsRefs(
+    Expression<bool> Function($$OutingsTableFilterComposer f) f,
+  ) {
+    final $$OutingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableFilterComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> transactionEntriesRefs(
     Expression<bool> Function($$TransactionEntriesTableFilterComposer f) f,
@@ -5979,6 +7390,31 @@ class $$CategoriesTableAnnotationComposer
   GeneratedColumn<bool> get isDefault =>
       $composableBuilder(column: $table.isDefault, builder: (column) => column);
 
+  Expression<T> outingsRefs<T extends Object>(
+    Expression<T> Function($$OutingsTableAnnotationComposer a) f,
+  ) {
+    final $$OutingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> transactionEntriesRefs<T extends Object>(
     Expression<T> Function($$TransactionEntriesTableAnnotationComposer a) f,
   ) {
@@ -6071,6 +7507,7 @@ class $$CategoriesTableTableManager
           (Category, $$CategoriesTableReferences),
           Category,
           PrefetchHooks Function({
+            bool outingsRefs,
             bool transactionEntriesRefs,
             bool recurringTransactionsRefs,
             bool budgetsRefs,
@@ -6125,6 +7562,7 @@ class $$CategoriesTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                outingsRefs = false,
                 transactionEntriesRefs = false,
                 recurringTransactionsRefs = false,
                 budgetsRefs = false,
@@ -6132,6 +7570,7 @@ class $$CategoriesTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (outingsRefs) db.outings,
                     if (transactionEntriesRefs) db.transactionEntries,
                     if (recurringTransactionsRefs) db.recurringTransactions,
                     if (budgetsRefs) db.budgets,
@@ -6139,6 +7578,27 @@ class $$CategoriesTableTableManager
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (outingsRefs)
+                        await $_getPrefetchedData<
+                          Category,
+                          $CategoriesTable,
+                          Outing
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CategoriesTableReferences
+                              ._outingsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outingsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.categoryId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (transactionEntriesRefs)
                         await $_getPrefetchedData<
                           Category,
@@ -6223,9 +7683,590 @@ typedef $$CategoriesTableProcessedTableManager =
       (Category, $$CategoriesTableReferences),
       Category,
       PrefetchHooks Function({
+        bool outingsRefs,
         bool transactionEntriesRefs,
         bool recurringTransactionsRefs,
         bool budgetsRefs,
+      })
+    >;
+typedef $$OutingsTableCreateCompanionBuilder = OutingsCompanion Function({
+  Value<int> id,
+  required String title,
+  required DateTime date,
+  required int categoryId,
+});
+typedef $$OutingsTableUpdateCompanionBuilder = OutingsCompanion Function({
+  Value<int> id,
+  Value<String> title,
+  Value<DateTime> date,
+  Value<int> categoryId,
+});
+
+final class $$OutingsTableReferences
+    extends BaseReferences<_$AppDatabase, $OutingsTable, Outing> {
+  $$OutingsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
+      db.categories.createAlias('outings__category_id__categories__id');
+
+  $$CategoriesTableProcessedTableManager get categoryId {
+    final $_column = $_itemColumn<int>('category_id')!;
+
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$TransactionEntriesTable, List<TransactionEntry>>
+  _transactionEntriesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.transactionEntries,
+        aliasName: 'outings__id__transaction_entries__outing_id',
+      );
+
+  $$TransactionEntriesTableProcessedTableManager get transactionEntriesRefs {
+    final manager = $$TransactionEntriesTableTableManager(
+      $_db,
+      $_db.transactionEntries,
+    ).filter((f) => f.outingId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _transactionEntriesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$OutingPeopleTable, List<OutingPerson>>
+  _outingPeopleRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.outingPeople,
+    aliasName: 'outings__id__outing_people__outing_id',
+  );
+
+  $$OutingPeopleTableProcessedTableManager get outingPeopleRefs {
+    final manager = $$OutingPeopleTableTableManager(
+      $_db,
+      $_db.outingPeople,
+    ).filter((f) => f.outingId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outingPeopleRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$OutingCostsTable, List<OutingCost>>
+  _outingCostsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.outingCosts,
+    aliasName: 'outings__id__outing_costs__outing_id',
+  );
+
+  $$OutingCostsTableProcessedTableManager get outingCostsRefs {
+    final manager = $$OutingCostsTableTableManager(
+      $_db,
+      $_db.outingCosts,
+    ).filter((f) => f.outingId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outingCostsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$OutingsTableFilterComposer
+    extends Composer<_$AppDatabase, $OutingsTable> {
+  $$OutingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CategoriesTableFilterComposer get categoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> transactionEntriesRefs(
+    Expression<bool> Function($$TransactionEntriesTableFilterComposer f) f,
+  ) {
+    final $$TransactionEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactionEntries,
+      getReferencedColumn: (t) => t.outingId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.transactionEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> outingPeopleRefs(
+    Expression<bool> Function($$OutingPeopleTableFilterComposer f) f,
+  ) {
+    final $$OutingPeopleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.outingId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableFilterComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> outingCostsRefs(
+    Expression<bool> Function($$OutingCostsTableFilterComposer f) f,
+  ) {
+    final $$OutingCostsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingCosts,
+      getReferencedColumn: (t) => t.outingId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingCostsTableFilterComposer(
+            $db: $db,
+            $table: $db.outingCosts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OutingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutingsTable> {
+  $$OutingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CategoriesTableOrderingComposer get categoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutingsTable> {
+  $$OutingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  $$CategoriesTableAnnotationComposer get categoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> transactionEntriesRefs<T extends Object>(
+    Expression<T> Function($$TransactionEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$TransactionEntriesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.transactionEntries,
+          getReferencedColumn: (t) => t.outingId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TransactionEntriesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.transactionEntries,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> outingPeopleRefs<T extends Object>(
+    Expression<T> Function($$OutingPeopleTableAnnotationComposer a) f,
+  ) {
+    final $$OutingPeopleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.outingId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> outingCostsRefs<T extends Object>(
+    Expression<T> Function($$OutingCostsTableAnnotationComposer a) f,
+  ) {
+    final $$OutingCostsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingCosts,
+      getReferencedColumn: (t) => t.outingId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingCostsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outingCosts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OutingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutingsTable,
+          Outing,
+          $$OutingsTableFilterComposer,
+          $$OutingsTableOrderingComposer,
+          $$OutingsTableAnnotationComposer,
+          $$OutingsTableCreateCompanionBuilder,
+          $$OutingsTableUpdateCompanionBuilder,
+          (Outing, $$OutingsTableReferences),
+          Outing,
+          PrefetchHooks Function({
+            bool categoryId,
+            bool transactionEntriesRefs,
+            bool outingPeopleRefs,
+            bool outingCostsRefs,
+          })
+        > {
+  $$OutingsTableTableManager(_$AppDatabase db, $OutingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<int> categoryId = const Value.absent(),
+              }) => OutingsCompanion(
+                id: id,
+                title: title,
+                date: date,
+                categoryId: categoryId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required DateTime date,
+                required int categoryId,
+              }) => OutingsCompanion.insert(
+                id: id,
+                title: title,
+                date: date,
+                categoryId: categoryId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OutingsTable, Outing>(table),
+                  $$OutingsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                categoryId = false,
+                transactionEntriesRefs = false,
+                outingPeopleRefs = false,
+                outingCostsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (transactionEntriesRefs) db.transactionEntries,
+                    if (outingPeopleRefs) db.outingPeople,
+                    if (outingCostsRefs) db.outingCosts,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable: $$OutingsTableReferences
+                                ._categoryIdTable(db),
+                            referencedColumn: $$OutingsTableReferences
+                                ._categoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (transactionEntriesRefs)
+                        await $_getPrefetchedData<
+                          Outing,
+                          $OutingsTable,
+                          TransactionEntry
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutingsTableReferences
+                              ._transactionEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutingsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transactionEntriesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.outingId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (outingPeopleRefs)
+                        await $_getPrefetchedData<
+                          Outing,
+                          $OutingsTable,
+                          OutingPerson
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutingsTableReferences
+                              ._outingPeopleRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutingsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outingPeopleRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.outingId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (outingCostsRefs)
+                        await $_getPrefetchedData<
+                          Outing,
+                          $OutingsTable,
+                          OutingCost
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutingsTableReferences
+                              ._outingCostsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutingsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outingCostsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.outingId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$OutingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OutingsTable,
+      Outing,
+      $$OutingsTableFilterComposer,
+      $$OutingsTableOrderingComposer,
+      $$OutingsTableAnnotationComposer,
+      $$OutingsTableCreateCompanionBuilder,
+      $$OutingsTableUpdateCompanionBuilder,
+      (Outing, $$OutingsTableReferences),
+      Outing,
+      PrefetchHooks Function({
+        bool categoryId,
+        bool transactionEntriesRefs,
+        bool outingPeopleRefs,
+        bool outingCostsRefs,
       })
     >;
 typedef $$InvestmentsTableCreateCompanionBuilder =
@@ -7198,6 +9239,7 @@ typedef $$TransactionEntriesTableCreateCompanionBuilder =
       Value<String> note,
       required TransactionType type,
       Value<int?> toAccountId,
+      Value<int?> outingId,
       Value<int?> debtId,
       Value<bool?> beforeSchedule,
     });
@@ -7211,6 +9253,7 @@ typedef $$TransactionEntriesTableUpdateCompanionBuilder =
       Value<String> note,
       Value<TransactionType> type,
       Value<int?> toAccountId,
+      Value<int?> outingId,
       Value<int?> debtId,
       Value<bool?> beforeSchedule,
     });
@@ -7273,6 +9316,23 @@ final class $$TransactionEntriesTableReferences
       $_db.accounts,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_toAccountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $OutingsTable _outingIdTable(_$AppDatabase db) =>
+      db.outings.createAlias('transaction_entries__outing_id__outings__id');
+
+  $$OutingsTableProcessedTableManager? get outingId {
+    final $_column = $_itemColumn<int>('outing_id');
+    if ($_column == null) return null;
+    final manager = $$OutingsTableTableManager(
+      $_db,
+      $_db.outings,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outingIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -7397,6 +9457,29 @@ class $$TransactionEntriesTableFilterComposer
           }) => $$AccountsTableFilterComposer(
             $db: $db,
             $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutingsTableFilterComposer get outingId {
+    final $$OutingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingId,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableFilterComposer(
+            $db: $db,
+            $table: $db.outings,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7538,6 +9621,29 @@ class $$TransactionEntriesTableOrderingComposer
     return composer;
   }
 
+  $$OutingsTableOrderingComposer get outingId {
+    final $$OutingsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingId,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$DebtsTableOrderingComposer get debtId {
     final $$DebtsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7660,6 +9766,29 @@ class $$TransactionEntriesTableAnnotationComposer
     return composer;
   }
 
+  $$OutingsTableAnnotationComposer get outingId {
+    final $$OutingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingId,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$DebtsTableAnnotationComposer get debtId {
     final $$DebtsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -7701,6 +9830,7 @@ class $$TransactionEntriesTableTableManager
             bool accountId,
             bool categoryId,
             bool toAccountId,
+            bool outingId,
             bool debtId,
           })
         > {
@@ -7730,6 +9860,7 @@ class $$TransactionEntriesTableTableManager
                 Value<String> note = const Value.absent(),
                 Value<TransactionType> type = const Value.absent(),
                 Value<int?> toAccountId = const Value.absent(),
+                Value<int?> outingId = const Value.absent(),
                 Value<int?> debtId = const Value.absent(),
                 Value<bool?> beforeSchedule = const Value.absent(),
               }) => TransactionEntriesCompanion(
@@ -7741,6 +9872,7 @@ class $$TransactionEntriesTableTableManager
                 note: note,
                 type: type,
                 toAccountId: toAccountId,
+                outingId: outingId,
                 debtId: debtId,
                 beforeSchedule: beforeSchedule,
               ),
@@ -7754,6 +9886,7 @@ class $$TransactionEntriesTableTableManager
                 Value<String> note = const Value.absent(),
                 required TransactionType type,
                 Value<int?> toAccountId = const Value.absent(),
+                Value<int?> outingId = const Value.absent(),
                 Value<int?> debtId = const Value.absent(),
                 Value<bool?> beforeSchedule = const Value.absent(),
               }) => TransactionEntriesCompanion.insert(
@@ -7765,6 +9898,7 @@ class $$TransactionEntriesTableTableManager
                 note: note,
                 type: type,
                 toAccountId: toAccountId,
+                outingId: outingId,
                 debtId: debtId,
                 beforeSchedule: beforeSchedule,
               ),
@@ -7783,6 +9917,7 @@ class $$TransactionEntriesTableTableManager
                 accountId = false,
                 categoryId = false,
                 toAccountId = false,
+                outingId = false,
                 debtId = false,
               }) {
                 return PrefetchHooks(
@@ -7840,6 +9975,18 @@ class $$TransactionEntriesTableTableManager
                                     .id,
                           ) as T;
                         }
+                        if (outingId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outingId,
+                            referencedTable: $$TransactionEntriesTableReferences
+                                ._outingIdTable(db),
+                            referencedColumn:
+                                $$TransactionEntriesTableReferences
+                                    ._outingIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
                         if (debtId) {
                           state = state.withJoin(
                             currentTable: table,
@@ -7880,6 +10027,7 @@ typedef $$TransactionEntriesTableProcessedTableManager =
         bool accountId,
         bool categoryId,
         bool toAccountId,
+        bool outingId,
         bool debtId,
       })
     >;
@@ -9600,6 +11748,585 @@ typedef $$InvestmentPaymentsTableProcessedTableManager =
       InvestmentPayment,
       PrefetchHooks Function({bool debtId})
     >;
+typedef $$OutingPeopleTableCreateCompanionBuilder =
+    OutingPeopleCompanion Function({
+      Value<int> id,
+      required int outingId,
+      required String name,
+      required bool isMe,
+    });
+typedef $$OutingPeopleTableUpdateCompanionBuilder =
+    OutingPeopleCompanion Function({
+      Value<int> id,
+      Value<int> outingId,
+      Value<String> name,
+      Value<bool> isMe,
+    });
+
+final class $$OutingPeopleTableReferences
+    extends BaseReferences<_$AppDatabase, $OutingPeopleTable, OutingPerson> {
+  $$OutingPeopleTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $OutingsTable _outingIdTable(_$AppDatabase db) =>
+      db.outings.createAlias('outing_people__outing_id__outings__id');
+
+  $$OutingsTableProcessedTableManager get outingId {
+    final $_column = $_itemColumn<int>('outing_id')!;
+
+    final manager = $$OutingsTableTableManager(
+      $_db,
+      $_db.outings,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outingIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$ClaimsTable, List<Claim>> _claimsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.claims,
+    aliasName: 'outing_people__id__claims__outing_person_id',
+  );
+
+  $$ClaimsTableProcessedTableManager get claimsRefs {
+    final manager = $$ClaimsTableTableManager(
+      $_db,
+      $_db.claims,
+    ).filter((f) => f.outingPersonId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_claimsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$OutingCostsTable, List<OutingCost>>
+  _outingCostsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.outingCosts,
+    aliasName: 'outing_people__id__outing_costs__payer_id',
+  );
+
+  $$OutingCostsTableProcessedTableManager get outingCostsRefs {
+    final manager = $$OutingCostsTableTableManager(
+      $_db,
+      $_db.outingCosts,
+    ).filter((f) => f.payerId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outingCostsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$OutingSharesTable, List<OutingShare>>
+  _outingSharesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.outingShares,
+    aliasName: 'outing_people__id__outing_shares__person_id',
+  );
+
+  $$OutingSharesTableProcessedTableManager get outingSharesRefs {
+    final manager = $$OutingSharesTableTableManager(
+      $_db,
+      $_db.outingShares,
+    ).filter((f) => f.personId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outingSharesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$OutingPeopleTableFilterComposer
+    extends Composer<_$AppDatabase, $OutingPeopleTable> {
+  $$OutingPeopleTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isMe => $composableBuilder(
+    column: $table.isMe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OutingsTableFilterComposer get outingId {
+    final $$OutingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingId,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableFilterComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> claimsRefs(
+    Expression<bool> Function($$ClaimsTableFilterComposer f) f,
+  ) {
+    final $$ClaimsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.claims,
+      getReferencedColumn: (t) => t.outingPersonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClaimsTableFilterComposer(
+            $db: $db,
+            $table: $db.claims,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> outingCostsRefs(
+    Expression<bool> Function($$OutingCostsTableFilterComposer f) f,
+  ) {
+    final $$OutingCostsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingCosts,
+      getReferencedColumn: (t) => t.payerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingCostsTableFilterComposer(
+            $db: $db,
+            $table: $db.outingCosts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> outingSharesRefs(
+    Expression<bool> Function($$OutingSharesTableFilterComposer f) f,
+  ) {
+    final $$OutingSharesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingShares,
+      getReferencedColumn: (t) => t.personId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingSharesTableFilterComposer(
+            $db: $db,
+            $table: $db.outingShares,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OutingPeopleTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutingPeopleTable> {
+  $$OutingPeopleTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isMe => $composableBuilder(
+    column: $table.isMe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OutingsTableOrderingComposer get outingId {
+    final $$OutingsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingId,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutingPeopleTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutingPeopleTable> {
+  $$OutingPeopleTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get isMe =>
+      $composableBuilder(column: $table.isMe, builder: (column) => column);
+
+  $$OutingsTableAnnotationComposer get outingId {
+    final $$OutingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingId,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> claimsRefs<T extends Object>(
+    Expression<T> Function($$ClaimsTableAnnotationComposer a) f,
+  ) {
+    final $$ClaimsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.claims,
+      getReferencedColumn: (t) => t.outingPersonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClaimsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.claims,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> outingCostsRefs<T extends Object>(
+    Expression<T> Function($$OutingCostsTableAnnotationComposer a) f,
+  ) {
+    final $$OutingCostsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingCosts,
+      getReferencedColumn: (t) => t.payerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingCostsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outingCosts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> outingSharesRefs<T extends Object>(
+    Expression<T> Function($$OutingSharesTableAnnotationComposer a) f,
+  ) {
+    final $$OutingSharesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingShares,
+      getReferencedColumn: (t) => t.personId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingSharesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outingShares,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OutingPeopleTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutingPeopleTable,
+          OutingPerson,
+          $$OutingPeopleTableFilterComposer,
+          $$OutingPeopleTableOrderingComposer,
+          $$OutingPeopleTableAnnotationComposer,
+          $$OutingPeopleTableCreateCompanionBuilder,
+          $$OutingPeopleTableUpdateCompanionBuilder,
+          (OutingPerson, $$OutingPeopleTableReferences),
+          OutingPerson,
+          PrefetchHooks Function({
+            bool outingId,
+            bool claimsRefs,
+            bool outingCostsRefs,
+            bool outingSharesRefs,
+          })
+        > {
+  $$OutingPeopleTableTableManager(_$AppDatabase db, $OutingPeopleTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutingPeopleTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutingPeopleTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutingPeopleTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> outingId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> isMe = const Value.absent(),
+              }) => OutingPeopleCompanion(
+                id: id,
+                outingId: outingId,
+                name: name,
+                isMe: isMe,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int outingId,
+                required String name,
+                required bool isMe,
+              }) => OutingPeopleCompanion.insert(
+                id: id,
+                outingId: outingId,
+                name: name,
+                isMe: isMe,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OutingPeopleTable, OutingPerson>(table),
+                  $$OutingPeopleTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                outingId = false,
+                claimsRefs = false,
+                outingCostsRefs = false,
+                outingSharesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (claimsRefs) db.claims,
+                    if (outingCostsRefs) db.outingCosts,
+                    if (outingSharesRefs) db.outingShares,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (outingId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outingId,
+                            referencedTable: $$OutingPeopleTableReferences
+                                ._outingIdTable(db),
+                            referencedColumn: $$OutingPeopleTableReferences
+                                ._outingIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (claimsRefs)
+                        await $_getPrefetchedData<
+                          OutingPerson,
+                          $OutingPeopleTable,
+                          Claim
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutingPeopleTableReferences
+                              ._claimsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutingPeopleTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).claimsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.outingPersonId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (outingCostsRefs)
+                        await $_getPrefetchedData<
+                          OutingPerson,
+                          $OutingPeopleTable,
+                          OutingCost
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutingPeopleTableReferences
+                              ._outingCostsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutingPeopleTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outingCostsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.payerId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (outingSharesRefs)
+                        await $_getPrefetchedData<
+                          OutingPerson,
+                          $OutingPeopleTable,
+                          OutingShare
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutingPeopleTableReferences
+                              ._outingSharesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutingPeopleTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outingSharesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.personId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$OutingPeopleTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OutingPeopleTable,
+      OutingPerson,
+      $$OutingPeopleTableFilterComposer,
+      $$OutingPeopleTableOrderingComposer,
+      $$OutingPeopleTableAnnotationComposer,
+      $$OutingPeopleTableCreateCompanionBuilder,
+      $$OutingPeopleTableUpdateCompanionBuilder,
+      (OutingPerson, $$OutingPeopleTableReferences),
+      OutingPerson,
+      PrefetchHooks Function({
+        bool outingId,
+        bool claimsRefs,
+        bool outingCostsRefs,
+        bool outingSharesRefs,
+      })
+    >;
 typedef $$ClaimsTableCreateCompanionBuilder = ClaimsCompanion Function({
   Value<int> id,
   required String person,
@@ -9607,6 +12334,7 @@ typedef $$ClaimsTableCreateCompanionBuilder = ClaimsCompanion Function({
   required int amount,
   required DateTime date,
   Value<String> note,
+  Value<int?> outingPersonId,
 });
 typedef $$ClaimsTableUpdateCompanionBuilder = ClaimsCompanion Function({
   Value<int> id,
@@ -9615,11 +12343,30 @@ typedef $$ClaimsTableUpdateCompanionBuilder = ClaimsCompanion Function({
   Value<int> amount,
   Value<DateTime> date,
   Value<String> note,
+  Value<int?> outingPersonId,
 });
 
 final class $$ClaimsTableReferences
     extends BaseReferences<_$AppDatabase, $ClaimsTable, Claim> {
   $$ClaimsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $OutingPeopleTable _outingPersonIdTable(_$AppDatabase db) => db
+      .outingPeople
+      .createAlias('claims__outing_person_id__outing_people__id');
+
+  $$OutingPeopleTableProcessedTableManager? get outingPersonId {
+    final $_column = $_itemColumn<int>('outing_person_id');
+    if ($_column == null) return null;
+    final manager = $$OutingPeopleTableTableManager(
+      $_db,
+      $_db.outingPeople,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outingPersonIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$ClaimPaymentsTable, List<ClaimPayment>>
   _claimPaymentsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -9679,6 +12426,29 @@ class $$ClaimsTableFilterComposer
     column: $table.note,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$OutingPeopleTableFilterComposer get outingPersonId {
+    final $$OutingPeopleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingPersonId,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableFilterComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> claimPaymentsRefs(
     Expression<bool> Function($$ClaimPaymentsTableFilterComposer f) f,
@@ -9744,6 +12514,29 @@ class $$ClaimsTableOrderingComposer
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$OutingPeopleTableOrderingComposer get outingPersonId {
+    final $$OutingPeopleTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingPersonId,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableOrderingComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ClaimsTableAnnotationComposer
@@ -9772,6 +12565,29 @@ class $$ClaimsTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$OutingPeopleTableAnnotationComposer get outingPersonId {
+    final $$OutingPeopleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingPersonId,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> claimPaymentsRefs<T extends Object>(
     Expression<T> Function($$ClaimPaymentsTableAnnotationComposer a) f,
@@ -9812,7 +12628,7 @@ class $$ClaimsTableTableManager
           $$ClaimsTableUpdateCompanionBuilder,
           (Claim, $$ClaimsTableReferences),
           Claim,
-          PrefetchHooks Function({bool claimPaymentsRefs})
+          PrefetchHooks Function({bool outingPersonId, bool claimPaymentsRefs})
         > {
   $$ClaimsTableTableManager(_$AppDatabase db, $ClaimsTable table)
     : super(
@@ -9833,6 +12649,7 @@ class $$ClaimsTableTableManager
                 Value<int> amount = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<int?> outingPersonId = const Value.absent(),
               }) => ClaimsCompanion(
                 id: id,
                 person: person,
@@ -9840,6 +12657,7 @@ class $$ClaimsTableTableManager
                 amount: amount,
                 date: date,
                 note: note,
+                outingPersonId: outingPersonId,
               ),
           createCompanionCallback:
               ({
@@ -9849,6 +12667,7 @@ class $$ClaimsTableTableManager
                 required int amount,
                 required DateTime date,
                 Value<String> note = const Value.absent(),
+                Value<int?> outingPersonId = const Value.absent(),
               }) => ClaimsCompanion.insert(
                 id: id,
                 person: person,
@@ -9856,6 +12675,7 @@ class $$ClaimsTableTableManager
                 amount: amount,
                 date: date,
                 note: note,
+                outingPersonId: outingPersonId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -9865,37 +12685,70 @@ class $$ClaimsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({claimPaymentsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (claimPaymentsRefs) db.claimPayments,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (claimPaymentsRefs)
-                    await $_getPrefetchedData<
-                      Claim,
-                      $ClaimsTable,
-                      ClaimPayment
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ClaimsTableReferences
-                          ._claimPaymentsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$ClaimsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).claimPaymentsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.claimId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({outingPersonId = false, claimPaymentsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (claimPaymentsRefs) db.claimPayments,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (outingPersonId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outingPersonId,
+                            referencedTable: $$ClaimsTableReferences
+                                ._outingPersonIdTable(db),
+                            referencedColumn: $$ClaimsTableReferences
+                                ._outingPersonIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (claimPaymentsRefs)
+                        await $_getPrefetchedData<
+                          Claim,
+                          $ClaimsTable,
+                          ClaimPayment
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ClaimsTableReferences
+                              ._claimPaymentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ClaimsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).claimPaymentsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.claimId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -9912,7 +12765,7 @@ typedef $$ClaimsTableProcessedTableManager =
       $$ClaimsTableUpdateCompanionBuilder,
       (Claim, $$ClaimsTableReferences),
       Claim,
-      PrefetchHooks Function({bool claimPaymentsRefs})
+      PrefetchHooks Function({bool outingPersonId, bool claimPaymentsRefs})
     >;
 typedef $$ClaimPaymentsTableCreateCompanionBuilder =
     ClaimPaymentsCompanion Function({
@@ -10208,6 +13061,874 @@ typedef $$ClaimPaymentsTableProcessedTableManager =
       ClaimPayment,
       PrefetchHooks Function({bool claimId})
     >;
+typedef $$OutingCostsTableCreateCompanionBuilder =
+    OutingCostsCompanion Function({
+      Value<int> id,
+      required int outingId,
+      required int payerId,
+      required int amount,
+      Value<String> note,
+    });
+typedef $$OutingCostsTableUpdateCompanionBuilder =
+    OutingCostsCompanion Function({
+      Value<int> id,
+      Value<int> outingId,
+      Value<int> payerId,
+      Value<int> amount,
+      Value<String> note,
+    });
+
+final class $$OutingCostsTableReferences
+    extends BaseReferences<_$AppDatabase, $OutingCostsTable, OutingCost> {
+  $$OutingCostsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $OutingsTable _outingIdTable(_$AppDatabase db) =>
+      db.outings.createAlias('outing_costs__outing_id__outings__id');
+
+  $$OutingsTableProcessedTableManager get outingId {
+    final $_column = $_itemColumn<int>('outing_id')!;
+
+    final manager = $$OutingsTableTableManager(
+      $_db,
+      $_db.outings,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_outingIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $OutingPeopleTable _payerIdTable(_$AppDatabase db) =>
+      db.outingPeople.createAlias('outing_costs__payer_id__outing_people__id');
+
+  $$OutingPeopleTableProcessedTableManager get payerId {
+    final $_column = $_itemColumn<int>('payer_id')!;
+
+    final manager = $$OutingPeopleTableTableManager(
+      $_db,
+      $_db.outingPeople,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_payerIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$OutingSharesTable, List<OutingShare>>
+  _outingSharesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.outingShares,
+    aliasName: 'outing_costs__id__outing_shares__cost_id',
+  );
+
+  $$OutingSharesTableProcessedTableManager get outingSharesRefs {
+    final manager = $$OutingSharesTableTableManager(
+      $_db,
+      $_db.outingShares,
+    ).filter((f) => f.costId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outingSharesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$OutingCostsTableFilterComposer
+    extends Composer<_$AppDatabase, $OutingCostsTable> {
+  $$OutingCostsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OutingsTableFilterComposer get outingId {
+    final $$OutingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingId,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableFilterComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutingPeopleTableFilterComposer get payerId {
+    final $$OutingPeopleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payerId,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableFilterComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> outingSharesRefs(
+    Expression<bool> Function($$OutingSharesTableFilterComposer f) f,
+  ) {
+    final $$OutingSharesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingShares,
+      getReferencedColumn: (t) => t.costId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingSharesTableFilterComposer(
+            $db: $db,
+            $table: $db.outingShares,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OutingCostsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutingCostsTable> {
+  $$OutingCostsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OutingsTableOrderingComposer get outingId {
+    final $$OutingsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingId,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutingPeopleTableOrderingComposer get payerId {
+    final $$OutingPeopleTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payerId,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableOrderingComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutingCostsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutingCostsTable> {
+  $$OutingCostsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$OutingsTableAnnotationComposer get outingId {
+    final $$OutingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.outingId,
+      referencedTable: $db.outings,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutingPeopleTableAnnotationComposer get payerId {
+    final $$OutingPeopleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.payerId,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> outingSharesRefs<T extends Object>(
+    Expression<T> Function($$OutingSharesTableAnnotationComposer a) f,
+  ) {
+    final $$OutingSharesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outingShares,
+      getReferencedColumn: (t) => t.costId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingSharesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outingShares,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$OutingCostsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutingCostsTable,
+          OutingCost,
+          $$OutingCostsTableFilterComposer,
+          $$OutingCostsTableOrderingComposer,
+          $$OutingCostsTableAnnotationComposer,
+          $$OutingCostsTableCreateCompanionBuilder,
+          $$OutingCostsTableUpdateCompanionBuilder,
+          (OutingCost, $$OutingCostsTableReferences),
+          OutingCost,
+          PrefetchHooks Function({
+            bool outingId,
+            bool payerId,
+            bool outingSharesRefs,
+          })
+        > {
+  $$OutingCostsTableTableManager(_$AppDatabase db, $OutingCostsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutingCostsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutingCostsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutingCostsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> outingId = const Value.absent(),
+                Value<int> payerId = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String> note = const Value.absent(),
+              }) => OutingCostsCompanion(
+                id: id,
+                outingId: outingId,
+                payerId: payerId,
+                amount: amount,
+                note: note,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int outingId,
+                required int payerId,
+                required int amount,
+                Value<String> note = const Value.absent(),
+              }) => OutingCostsCompanion.insert(
+                id: id,
+                outingId: outingId,
+                payerId: payerId,
+                amount: amount,
+                note: note,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OutingCostsTable, OutingCost>(table),
+                  $$OutingCostsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({outingId = false, payerId = false, outingSharesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (outingSharesRefs) db.outingShares,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (outingId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.outingId,
+                            referencedTable: $$OutingCostsTableReferences
+                                ._outingIdTable(db),
+                            referencedColumn: $$OutingCostsTableReferences
+                                ._outingIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (payerId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.payerId,
+                            referencedTable: $$OutingCostsTableReferences
+                                ._payerIdTable(db),
+                            referencedColumn: $$OutingCostsTableReferences
+                                ._payerIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (outingSharesRefs)
+                        await $_getPrefetchedData<
+                          OutingCost,
+                          $OutingCostsTable,
+                          OutingShare
+                        >(
+                          currentTable: table,
+                          referencedTable: $$OutingCostsTableReferences
+                              ._outingSharesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$OutingCostsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outingSharesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.costId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$OutingCostsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OutingCostsTable,
+      OutingCost,
+      $$OutingCostsTableFilterComposer,
+      $$OutingCostsTableOrderingComposer,
+      $$OutingCostsTableAnnotationComposer,
+      $$OutingCostsTableCreateCompanionBuilder,
+      $$OutingCostsTableUpdateCompanionBuilder,
+      (OutingCost, $$OutingCostsTableReferences),
+      OutingCost,
+      PrefetchHooks Function({
+        bool outingId,
+        bool payerId,
+        bool outingSharesRefs,
+      })
+    >;
+typedef $$OutingSharesTableCreateCompanionBuilder =
+    OutingSharesCompanion Function({
+      Value<int> id,
+      required int costId,
+      required int personId,
+      Value<int?> amount,
+    });
+typedef $$OutingSharesTableUpdateCompanionBuilder =
+    OutingSharesCompanion Function({
+      Value<int> id,
+      Value<int> costId,
+      Value<int> personId,
+      Value<int?> amount,
+    });
+
+final class $$OutingSharesTableReferences
+    extends BaseReferences<_$AppDatabase, $OutingSharesTable, OutingShare> {
+  $$OutingSharesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $OutingCostsTable _costIdTable(_$AppDatabase db) =>
+      db.outingCosts.createAlias('outing_shares__cost_id__outing_costs__id');
+
+  $$OutingCostsTableProcessedTableManager get costId {
+    final $_column = $_itemColumn<int>('cost_id')!;
+
+    final manager = $$OutingCostsTableTableManager(
+      $_db,
+      $_db.outingCosts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_costIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $OutingPeopleTable _personIdTable(_$AppDatabase db) => db.outingPeople
+      .createAlias('outing_shares__person_id__outing_people__id');
+
+  $$OutingPeopleTableProcessedTableManager get personId {
+    final $_column = $_itemColumn<int>('person_id')!;
+
+    final manager = $$OutingPeopleTableTableManager(
+      $_db,
+      $_db.outingPeople,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_personIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OutingSharesTableFilterComposer
+    extends Composer<_$AppDatabase, $OutingSharesTable> {
+  $$OutingSharesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$OutingCostsTableFilterComposer get costId {
+    final $$OutingCostsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.costId,
+      referencedTable: $db.outingCosts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingCostsTableFilterComposer(
+            $db: $db,
+            $table: $db.outingCosts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutingPeopleTableFilterComposer get personId {
+    final $$OutingPeopleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableFilterComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutingSharesTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutingSharesTable> {
+  $$OutingSharesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$OutingCostsTableOrderingComposer get costId {
+    final $$OutingCostsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.costId,
+      referencedTable: $db.outingCosts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingCostsTableOrderingComposer(
+            $db: $db,
+            $table: $db.outingCosts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutingPeopleTableOrderingComposer get personId {
+    final $$OutingPeopleTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableOrderingComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutingSharesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutingSharesTable> {
+  $$OutingSharesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  $$OutingCostsTableAnnotationComposer get costId {
+    final $$OutingCostsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.costId,
+      referencedTable: $db.outingCosts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingCostsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outingCosts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$OutingPeopleTableAnnotationComposer get personId {
+    final $$OutingPeopleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.outingPeople,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutingPeopleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outingPeople,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutingSharesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutingSharesTable,
+          OutingShare,
+          $$OutingSharesTableFilterComposer,
+          $$OutingSharesTableOrderingComposer,
+          $$OutingSharesTableAnnotationComposer,
+          $$OutingSharesTableCreateCompanionBuilder,
+          $$OutingSharesTableUpdateCompanionBuilder,
+          (OutingShare, $$OutingSharesTableReferences),
+          OutingShare,
+          PrefetchHooks Function({bool costId, bool personId})
+        > {
+  $$OutingSharesTableTableManager(_$AppDatabase db, $OutingSharesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutingSharesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutingSharesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutingSharesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> costId = const Value.absent(),
+                Value<int> personId = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+              }) => OutingSharesCompanion(
+                id: id,
+                costId: costId,
+                personId: personId,
+                amount: amount,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int costId,
+                required int personId,
+                Value<int?> amount = const Value.absent(),
+              }) => OutingSharesCompanion.insert(
+                id: id,
+                costId: costId,
+                personId: personId,
+                amount: amount,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OutingSharesTable, OutingShare>(table),
+                  $$OutingSharesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({costId = false, personId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (costId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.costId,
+                        referencedTable: $$OutingSharesTableReferences
+                            ._costIdTable(db),
+                        referencedColumn: $$OutingSharesTableReferences
+                            ._costIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (personId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.personId,
+                        referencedTable: $$OutingSharesTableReferences
+                            ._personIdTable(db),
+                        referencedColumn: $$OutingSharesTableReferences
+                            ._personIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OutingSharesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OutingSharesTable,
+      OutingShare,
+      $$OutingSharesTableFilterComposer,
+      $$OutingSharesTableOrderingComposer,
+      $$OutingSharesTableAnnotationComposer,
+      $$OutingSharesTableCreateCompanionBuilder,
+      $$OutingSharesTableUpdateCompanionBuilder,
+      (OutingShare, $$OutingSharesTableReferences),
+      OutingShare,
+      PrefetchHooks Function({bool costId, bool personId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10216,6 +13937,8 @@ class $AppDatabaseManager {
       $$AccountsTableTableManager(_db, _db.accounts);
   $$CategoriesTableTableManager get categories =>
       $$CategoriesTableTableManager(_db, _db.categories);
+  $$OutingsTableTableManager get outings =>
+      $$OutingsTableTableManager(_db, _db.outings);
   $$InvestmentsTableTableManager get investments =>
       $$InvestmentsTableTableManager(_db, _db.investments);
   $$DebtsTableTableManager get debts =>
@@ -10234,8 +13957,14 @@ class $AppDatabaseManager {
       $$NoticesTableTableManager(_db, _db.notices);
   $$InvestmentPaymentsTableTableManager get investmentPayments =>
       $$InvestmentPaymentsTableTableManager(_db, _db.investmentPayments);
+  $$OutingPeopleTableTableManager get outingPeople =>
+      $$OutingPeopleTableTableManager(_db, _db.outingPeople);
   $$ClaimsTableTableManager get claims =>
       $$ClaimsTableTableManager(_db, _db.claims);
   $$ClaimPaymentsTableTableManager get claimPayments =>
       $$ClaimPaymentsTableTableManager(_db, _db.claimPayments);
+  $$OutingCostsTableTableManager get outingCosts =>
+      $$OutingCostsTableTableManager(_db, _db.outingCosts);
+  $$OutingSharesTableTableManager get outingShares =>
+      $$OutingSharesTableTableManager(_db, _db.outingShares);
 }

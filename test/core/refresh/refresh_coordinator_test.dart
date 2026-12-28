@@ -26,21 +26,24 @@ void main() {
     expect((generated, sent), (2, 2));
   });
 
-  test('a failed generation still sends and a failed send is reported', () async {
-    final errors = <TelegramError?>[];
-    var fail = true;
-    final coordinator = RefreshCoordinator(
-      generate: () async => throw StateError('broken'),
-      send: () async {
-        if (fail) throw const TelegramException(TelegramError.network);
-      },
-      onSendResult: errors.add,
-    );
+  test(
+    'a failed generation still sends and a failed send is reported',
+    () async {
+      final errors = <TelegramError?>[];
+      var fail = true;
+      final coordinator = RefreshCoordinator(
+        generate: () async => throw StateError('broken'),
+        send: () async {
+          if (fail) throw const TelegramException(TelegramError.network);
+        },
+        onSendResult: errors.add,
+      );
 
-    await coordinator.run();
-    fail = false;
-    await coordinator.run();
+      await coordinator.run();
+      fail = false;
+      await coordinator.run();
 
-    expect(errors, [TelegramError.network, null]);
-  });
+      expect(errors, [TelegramError.network, null]);
+    },
+  );
 }

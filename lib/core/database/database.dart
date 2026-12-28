@@ -55,8 +55,10 @@ class TransactionEntries extends Table {
       integer().nullable().references(Categories, #id)();
   TextColumn get note => text().withDefault(const Constant(''))();
   IntColumn get type => intEnum<TransactionType>()();
-  IntColumn get toAccountId =>
-      integer().nullable().references(Accounts, #id)();
+  IntColumn get toAccountId => integer().nullable().references(Accounts, #id)();
+
+  /// My share of an outing. It changes only through the outing.
+  IntColumn get outingId => integer().nullable().references(Outings, #id)();
 
   /// The loan or installment purchase this expense pays off.
   IntColumn get debtId => integer().nullable().references(Debts, #id)();
@@ -170,6 +172,11 @@ class Claims extends Table {
   IntColumn get amount => integer()();
   DateTimeColumn get date => dateTime()();
   TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// The friend of an outing this claim is with. It changes only through the
+  /// outing, settling excepted.
+  IntColumn get outingPersonId =>
+      integer().nullable().references(OutingPeople, #id)();
 }
 
 /// Part or all of a claim being settled.
@@ -178,6 +185,39 @@ class ClaimPayments extends Table {
   IntColumn get claimId => integer().references(Claims, #id)();
   IntColumn get amount => integer()();
   DateTimeColumn get date => dateTime()();
+}
+
+/// An outing several people paid for.
+class Outings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  DateTimeColumn get date => dateTime()();
+  IntColumn get categoryId => integer().references(Categories, #id)();
+}
+
+/// The order of an outing's people is their id order: they are only appended.
+@DataClassName('OutingPerson')
+class OutingPeople extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get outingId => integer().references(Outings, #id)();
+  TextColumn get name => text()();
+  BoolColumn get isMe => boolean()();
+}
+
+class OutingCosts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get outingId => integer().references(Outings, #id)();
+  IntColumn get payerId => integer().references(OutingPeople, #id)();
+  IntColumn get amount => integer()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+}
+
+/// Who took part in a cost. No amount means an equal share.
+class OutingShares extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get costId => integer().references(OutingCosts, #id)();
+  IntColumn get personId => integer().references(OutingPeople, #id)();
+  IntColumn get amount => integer().nullable()();
 }
 
 /// Things to tell the user once. A row goes away when they close it.
@@ -203,57 +243,85 @@ class Notices extends Table {
     InvestmentPayments,
     Claims,
     ClaimPayments,
+    Outings,
+    OutingPeople,
+    OutingCosts,
+    OutingShares,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await _seedDefaultCategories();
-        },
-        // Not one transaction, and the version is saved last: every step has
-        // to be safe to run again.
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(budgets);
-            await m.createTable(goals);
-          }
-          if (from < 3) await _updateDefaultCategories();
-          if (from < 4) {
-            await m.createTable(investments);
-            await m.createTable(investmentSales);
-            await m.createTable(notices);
-          }
-          if (from < 5) {
-            await m.createTable(debts);
-            await m.createTable(investmentPayments);
-            await _addMissingColumn(m, transactionEntries.debtId);
-            await _addMissingColumn(m, transactionEntries.beforeSchedule);
-          }
-          if (from < 6) {
-            await m.createTable(claims);
-            await m.createTable(claimPayments);
-          }
-          // Last, as it reads transactions with all their current columns.
-          if (from < 4) await moveGoldToInvestments(this);
-        },
-        beforeOpen: (details) async {
-          await customStatement('PRAGMA foreign_keys = ON;');
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      await _seedDefaultCategories();
+    },
+    // Not one transaction, and the version is saved last: every step has
+    // to be safe to run again.
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(budgets);
+        await m.createTable(goals);
+      }
+      if (from < 3) await _updateDefaultCategories();
+      if (from < 4) {
+        await m.createTable(investments);
+        await m.createTable(investmentSales);
+        await m.createTable(notices);
+      }
+      if (from < 5) {
+        await m.createTable(debts);
+        await m.createTable(investmentPayments);
+        await _addMissingColumn(
+          m,
+          transactionEntries,
+          transactionEntries.debtId,
+        );
+        await _addMissingColumn(
+          m,
+          transactionEntries,
+          transactionEntries.beforeSchedule,
+        );
+      }
+      if (from < 6) {
+        await m.createTable(claims);
+        await m.createTable(claimPayments);
+      }
+      if (from < 7) {
+        await m.createTable(outings);
+        await m.createTable(outingPeople);
+        await m.createTable(outingCosts);
+        await m.createTable(outingShares);
+        await _addMissingColumn(
+          m,
+          transactionEntries,
+          transactionEntries.outingId,
+        );
+        await _addMissingColumn(m, claims, claims.outingPersonId);
+      }
+      // Last, as it reads transactions with all their current columns.
+      if (from < 4) await moveGoldToInvestments(this);
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON;');
+    },
+  );
 
-  Future<void> _addMissingColumn(Migrator m, GeneratedColumn column) async {
+  Future<void> _addMissingColumn(
+    Migrator m,
+    TableInfo table,
+    GeneratedColumn column,
+  ) async {
     final columns = await customSelect(
-      'PRAGMA table_info(${transactionEntries.actualTableName})',
+      'PRAGMA table_info(${table.actualTableName})',
     ).get();
     if (columns.any((c) => c.read<String>('name') == column.name)) return;
-    await m.addColumn(transactionEntries, column);
+    await m.addColumn(table, column);
   }
 
   static const _expenseCategories = [
@@ -290,15 +358,18 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
-  Future<void> _addDefaultCategory(String name, String icon, CategoryKind kind) =>
-      into(categories).insert(
-        CategoriesCompanion.insert(
-          name: name,
-          icon: icon,
-          kind: kind,
-          isDefault: const Value(true),
-        ),
-      );
+  Future<void> _addDefaultCategory(
+    String name,
+    String icon,
+    CategoryKind kind,
+  ) => into(categories).insert(
+    CategoriesCompanion.insert(
+      name: name,
+      icon: icon,
+      kind: kind,
+      isDefault: const Value(true),
+    ),
+  );
 
   /// Brings the default categories of schema 2 up to the current list. Those
   /// the user made or renamed are left alone.

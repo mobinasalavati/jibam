@@ -51,19 +51,22 @@ Future<void> expectKeptAndUsable(AppDatabase db) async {
 }
 
 void main() {
-  test('a version 5 database gets the claim tables and keeps its rows', () async {
-    final file = await databaseFile();
-    final old = AppDatabase(NativeDatabase(file));
-    await fill(old);
-    await old.customStatement('DROP TABLE claim_payments');
-    await old.customStatement('DROP TABLE claims');
-    await old.customStatement('PRAGMA user_version = 5');
-    await old.close();
+  test(
+    'a version 5 database gets the claim tables and keeps its rows',
+    () async {
+      final file = await databaseFile();
+      final old = AppDatabase(NativeDatabase(file));
+      await fill(old);
+      await old.customStatement('DROP TABLE claim_payments');
+      await old.customStatement('DROP TABLE claims');
+      await old.customStatement('PRAGMA user_version = 5');
+      await old.close();
 
-    final db = AppDatabase(NativeDatabase(file));
-    addTearDown(db.close);
-    await expectKeptAndUsable(db);
-  });
+      final db = AppDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      await expectKeptAndUsable(db);
+    },
+  );
 
   test('an interrupted upgrade can run again', () async {
     final file = await databaseFile();

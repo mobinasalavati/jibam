@@ -3,11 +3,7 @@ import '../../features/telegram/data/telegram_client.dart';
 /// What happens each time the app comes to the front: recurring entries are
 /// generated first, so that the reports sent afterwards include them.
 class RefreshCoordinator {
-  RefreshCoordinator({
-    required this.generate,
-    this.send,
-    this.onSendResult,
-  });
+  RefreshCoordinator({required this.generate, this.send, this.onSendResult});
 
   final Future<void> Function() generate;
 
@@ -20,8 +16,7 @@ class RefreshCoordinator {
   Future<void>? _running;
 
   /// A call made while a run is in progress shares that run.
-  Future<void> run() =>
-      _running ??= _run().whenComplete(() => _running = null);
+  Future<void> run() => _running ??= _run().whenComplete(() => _running = null);
 
   Future<void> _run() async {
     try {

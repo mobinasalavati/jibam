@@ -39,7 +39,9 @@ class AmountText extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         children: [
           Text(
-            hidden ? HiddenAmounts.mask : '$prefix${formatNumber(amount.abs())}',
+            hidden
+                ? HiddenAmounts.mask
+                : '$prefix${formatNumber(amount.abs())}',
             textDirection: TextDirection.ltr,
             style: TextStyle(
               color: color,
