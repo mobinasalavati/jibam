@@ -7,8 +7,9 @@ import '../../investments/domain/holdings.dart';
 import '../domain/received_kind.dart';
 
 /// Saves gifts. A bought one keeps its expense in step; a picked one is an
-/// expense already recorded; one taken from the investments leaves them. A change that would leave more gone than held on
-/// any date throws a [StateError] and changes nothing.
+/// expense already recorded; one taken from the investments leaves them;
+/// received cash keeps its income in step. A change that would leave more gone
+/// than held on any date throws a [StateError] and changes nothing.
 class GiftRepository {
   GiftRepository(this._db);
   final AppDatabase _db;
@@ -20,8 +21,9 @@ class GiftRepository {
   Future<void> save(GiftsCompanion row, {int? expenseId}) => _db.transaction(
     () async {
     var id = row.id.present ? row.id.value : 0;
+    Gift? old;
     if (row.id.present) {
-      final old = await (_db.select(
+      old = await (_db.select(
         _db.gifts,
       )..where((g) => g.id.equals(id))).getSingle();
       if (old.source != row.source.value) {
@@ -42,13 +44,33 @@ class GiftRepository {
       _db.gifts,
     )..where((g) => g.id.equals(id))).getSingle();
     _check(gift);
-    if (gift.source == GiftSource.bought) await _keepExpense(gift);
+    if (old != null &&
+        gift.source == GiftSource.received &&
+        receivedKind(old) != receivedKind(gift)) {
+      throw StateError('a received gift keeps its kind');
+    }
+    if (gift.source == GiftSource.bought) {
+      await _keepEntry(
+        gift,
+        TransactionType.expense,
+        CategoryKind.expense,
+        'هدیه‌ی ${gift.person}: ${gift.title}',
+      );
+    } else if (gift.source == GiftSource.received &&
+        receivedKind(gift) == ReceivedKind.cash) {
+      await _keepEntry(
+        gift,
+        TransactionType.income,
+        CategoryKind.income,
+        'هدیه از ${gift.person}',
+      );
+    }
     await _checkHoldings();
     },
   );
 
-  /// Its expense goes with it, unless it was picked from the user's own, and
-  /// what came from the investments returns.
+  /// Its transaction goes with it, unless it was picked from the user's own,
+  /// and what came from the investments returns.
   Future<void> delete(int id) => _db.transaction(() async {
     final gift = await (_db.select(
       _db.gifts,
@@ -61,6 +83,8 @@ class GiftRepository {
       )..where((t) => t.giftId.equals(id))).go();
     }
     await (_db.delete(_db.gifts)..where((g) => g.id.equals(id))).go();
+    // A received coin may have been sold or given since.
+    await _checkHoldings();
   });
 
   void _check(Gift gift) {
@@ -107,8 +131,13 @@ class GiftRepository {
     );
   }
 
-  Future<void> _keepExpense(Gift gift) async {
-    final note = 'هدیه‌ی ${gift.person}: ${gift.title}';
+  /// The one transaction of a gift that was bought or was money received.
+  Future<void> _keepEntry(
+    Gift gift,
+    TransactionType type,
+    CategoryKind kind,
+    String note,
+  ) async {
     final old = await (_db.select(
       _db.transactionEntries,
     )..where((t) => t.giftId.equals(gift.id))).getSingleOrNull();
@@ -116,11 +145,7 @@ class GiftRepository {
       await _db
           .update(_db.transactionEntries)
           .replace(
-            old.copyWith(
-              amount: gift.amount!,
-              date: gift.date!,
-              note: note,
-            ),
+            old.copyWith(amount: gift.amount!, date: gift.date!, note: note),
           );
       return;
     }
@@ -131,29 +156,22 @@ class GiftRepository {
             amount: gift.amount!,
             date: gift.date!,
             accountId: await AccountRepository(_db).mainAccountId(),
-            categoryId: Value(await _categoryId()),
+            categoryId: Value(await _categoryId(kind)),
             note: Value(note),
-            type: TransactionType.expense,
+            type: type,
             giftId: Value(gift.id),
           ),
         );
   }
 
-  Future<int> _categoryId() async {
+  Future<int> _categoryId(CategoryKind kind) async {
     for (final c in await _db.select(_db.categories).get()) {
-      if (c.kind == CategoryKind.expense &&
-          foldName(c.name) == foldName('هدیه')) {
-        return c.id;
-      }
+      if (c.kind == kind && foldName(c.name) == foldName('هدیه')) return c.id;
     }
     return _db
         .into(_db.categories)
         .insert(
-          CategoriesCompanion.insert(
-            name: 'هدیه',
-            icon: 'gift',
-            kind: CategoryKind.expense,
-          ),
+          CategoriesCompanion.insert(name: 'هدیه', icon: 'gift', kind: kind),
         );
   }
 
