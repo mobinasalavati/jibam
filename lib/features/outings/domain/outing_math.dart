@@ -1,3 +1,5 @@
+import '../../../core/utils/currency_format.dart';
+
 /// One cost of an outing. People are int keys; a null share means "equal".
 class CostSplit {
   const CostSplit({
@@ -38,8 +40,10 @@ Map<int, int>? costShares(List<int> people, CostSplit cost) {
   }
   if (rest < 0 || (automatic.isEmpty && rest != 0)) return null;
 
-  final each = automatic.isEmpty ? 0 : rest ~/ automatic.length;
-  final leftover = automatic.isEmpty ? 0 : rest % automatic.length;
+  final each = automatic.isEmpty
+      ? 0
+      : rest ~/ (automatic.length * moneyStep) * moneyStep;
+  final leftover = automatic.isEmpty ? 0 : rest - each * automatic.length;
   final extra = automatic.contains(cost.payer)
       ? cost.payer
       : automatic.firstOrNull;

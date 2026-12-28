@@ -1,3 +1,4 @@
+import '../../../core/utils/currency_format.dart';
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
 import '../../../core/finance/finance_calculator.dart';
@@ -60,7 +61,10 @@ LimitSuggestion suggestLimits({
       month: month,
     ).forEach((id, total) => sums[id] = (sums[id] ?? 0) + total);
   }
-  int average(int sum) => (sum * 2 + months.length) ~/ (months.length * 2);
+  int average(int sum) {
+    final count = months.length * moneyStep;
+    return (sum * 2 + count) ~/ (count * 2) * moneyStep;
+  }
   final averages = {
     for (final MapEntry(:key, :value) in sums.entries)
       if (average(value) > 0) key: average(value),
@@ -88,7 +92,7 @@ LimitSuggestion suggestLimits({
     for (final MapEntry(:key, :value) in averages.entries)
       if (!fixedCategoryIds.contains(key)) key: value,
   };
-  int cap(int value) => value * 30 ~/ 100;
+  int cap(int value) => value * 30 ~/ (100 * moneyStep) * moneyStep;
   final flexibleSum = flexible.values.fold(0, (sum, v) => sum + v);
   final maxCut = flexible.values.fold(0, (sum, v) => sum + cap(v));
   final deficit = totalRequiredMonthly(active, today) - (income - expense);
@@ -113,11 +117,12 @@ LimitSuggestion suggestLimits({
   if (deficit <= maxCut) {
     return result(SuggestionStatus.reachable, (value) {
       // The product can pass the range of int before it is divided.
+      final parts = BigInt.from(flexibleSum) * BigInt.from(moneyStep);
       final share =
-          (BigInt.from(deficit) * BigInt.from(value) +
-              BigInt.from(flexibleSum - 1)) ~/
-          BigInt.from(flexibleSum);
-      return share.toInt() < cap(value) ? share.toInt() : cap(value);
+          (BigInt.from(deficit) * BigInt.from(value) + parts - BigInt.one) ~/
+          parts;
+      final cut = share.toInt() * moneyStep;
+      return cut < cap(value) ? cut : cap(value);
     });
   }
 

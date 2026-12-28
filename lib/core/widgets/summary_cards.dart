@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../utils/currency_format.dart';
 import '../theme/app_colors.dart';
 import 'amount_text.dart';
 import 'app_card.dart';
@@ -94,9 +95,9 @@ class _MetricCard extends StatelessWidget {
             style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
           AmountText(amount, color: color, fontSize: 17, showUnit: false),
-          const Text(
-            'تومان',
-            style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+          Text(
+            currencyUnit.label,
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
           ),
         ],
       ),

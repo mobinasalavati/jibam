@@ -52,7 +52,7 @@ class AmountText extends StatelessWidget {
           if (showUnit) ...[
             const SizedBox(width: 4),
             Text(
-              'تومان',
+              currencyUnit.label,
               style: TextStyle(color: color, fontSize: fontSize * 0.7),
             ),
           ],

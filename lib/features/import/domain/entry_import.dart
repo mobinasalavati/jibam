@@ -1,3 +1,4 @@
+import '../../../core/utils/currency_format.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../core/database/database.dart';
@@ -131,10 +132,12 @@ DateTime? _date(String text) {
   return DateTime(1899, 12, 30 + serial);
 }
 
-/// A positive whole number of Toman, with or without thousands separators.
+/// A positive amount, with or without thousands separators.
 int? _amount(String text) {
   final clean = normalizeDigits(text).replaceAll(RegExp(r'[,٬،\s]'), '');
-  final number = num.tryParse(clean);
-  if (number == null || number <= 0 || number > 1e15) return null;
-  return number == number.roundToDouble() ? number.toInt() : null;
+  final number = num.tryParse(clean.replaceAll('٫', '.'));
+  if (number == null || number <= 0 || number > 1e13) return null;
+  final stored = number * moneyScale;
+  if ((stored - stored.round()).abs() > 0.001) return null;
+  return stored.round();
 }

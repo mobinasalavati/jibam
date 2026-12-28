@@ -1,3 +1,4 @@
+import '../../../core/utils/currency_format.dart';
 import '../../../core/database/database.dart';
 import '../../../core/finance/finance_calculator.dart';
 import '../../investments/domain/investment_labels.dart';
@@ -272,7 +273,10 @@ PeriodReport buildPeriodReport({
     income: sum(inPeriod, TransactionType.income),
     expense: sum(inPeriod, TransactionType.expense),
     previousTotal: sum(previous, type),
-    dailyAverage: sum(entries, type) ~/ (elapsed < 1 ? 1 : elapsed),
+    dailyAverage:
+        sum(entries, type) ~/
+        ((elapsed < 1 ? 1 : elapsed) * moneyStep) *
+        moneyStep,
     categories: [
       for (var i = 0; i < totals.length; i++)
         CategoryShare(

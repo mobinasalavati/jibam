@@ -3,13 +3,15 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/utils/currency_format.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/amount_text.dart';
 
 Color chartColor(int index) => AppColors.chart[index % AppColors.chart.length];
 
 /// A short axis number: 2.5م for two and a half million.
-String compactNumber(double value) {
+String compactNumber(double stored) {
+  final value = stored / moneyScale;
   String trim(double v) =>
       v.toStringAsFixed(v >= 10 || v == v.roundToDouble() ? 0 : 1);
   if (value >= 1e9) return '${trim(value / 1e9)}B';
@@ -82,9 +84,9 @@ class DonutChart extends StatelessWidget {
                     showUnit: false,
                     alignment: Alignment.center,
                   ),
-                  const Text(
-                    'تومان',
-                    style: TextStyle(fontSize: 10, color: AppColors.textMuted),
+                  Text(
+                    currencyUnit.label,
+                    style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
                   ),
                 ],
               ),

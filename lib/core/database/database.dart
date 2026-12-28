@@ -1,3 +1,4 @@
+import '../utils/currency_format.dart';
 import 'package:drift/drift.dart';
 
 import 'connection/connection.dart';
@@ -307,7 +308,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -384,11 +385,41 @@ class AppDatabase extends _$AppDatabase {
         await _addMissingColumn(m, gifts, gifts.toInvestments);
       }
       if (from < 4) await moveGoldToInvestments(this);
+      // After everything that copies amounts.
+      if (from < 12) await _storeHundredths();
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
     },
   );
+
+  static const _moneyColumns = {
+    'accounts': ['opening_balance'],
+    'transaction_entries': ['amount'],
+    'recurring_transactions': ['amount'],
+    'budgets': ['monthly_limit'],
+    'goals': ['target_amount', 'saved_amount'],
+    'investments': ['amount'],
+    'investment_top_ups': ['amount'],
+    'investment_sales': ['amount'],
+    'gifts': ['amount'],
+    'debts': ['total', 'paid_before', 'monthly'],
+    'investment_payments': ['amount'],
+    'claims': ['amount'],
+    'claim_payments': ['amount'],
+    'outing_costs': ['amount'],
+    'outing_shares': ['amount'],
+  };
+
+  /// Money moves from whole units to hundredths. The version is written in the
+  /// same transaction, so a half-done upgrade can never multiply twice.
+  Future<void> _storeHundredths() => transaction(() async {
+    for (final MapEntry(key: table, value: columns) in _moneyColumns.entries) {
+      final changes = [for (final c in columns) '$c = $c * $moneyScale'];
+      await customStatement('UPDATE $table SET ${changes.join(', ')}');
+    }
+    await customStatement('PRAGMA user_version = 12');
+  });
 
   Future<void> _addMissingColumn(
     Migrator m,

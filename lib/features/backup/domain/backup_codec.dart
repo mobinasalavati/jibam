@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../../core/database/database.dart';
+import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/fold_name.dart';
 import '../../claims/domain/claim_math.dart';
 import '../../debts/domain/debt_math.dart';
@@ -11,9 +12,9 @@ import '../../outings/domain/outing_math.dart';
 /// version 4 debts and their payments, version 5 claims and their payments,
 /// version 6 outings, version 7 the goal that counts the investments and money
 /// added to purchases, version 8 gifts, version 9 the descriptions of
-/// investments and sales, version 10 received gifts and the occasion. Older
-/// files are still read.
-const backupVersion = 10;
+/// investments and sales, version 10 received gifts and the occasion, version 11
+/// amounts in hundredths. Older files are still read.
+const backupVersion = 11;
 
 class BackupData {
   const BackupData({
@@ -301,6 +302,7 @@ BackupData decodeBackup(String source) {
   if (version is! int || version < 1 || version > backupVersion) {
     throw const BackupFormatException('unknown backup version');
   }
+  if (version < 11) _storeHundredths(json);
 
   final accounts = [
     for (final row in _rows(json, 'accounts'))
@@ -877,6 +879,40 @@ double _quantity(Map<String, dynamic> row, InvestmentKind kind) {
     throw const BackupFormatException('bad value for "quantity"');
   }
   return value;
+}
+
+const _moneyKeys = {
+  'accounts': ['openingBalance'],
+  'transactions': ['amount'],
+  'recurring': ['amount'],
+  'budgets': ['monthlyLimit'],
+  'goals': ['targetAmount', 'savedAmount'],
+  'investments': ['amount'],
+  'investmentTopUps': ['amount'],
+  'sales': ['amount'],
+  'gifts': ['amount'],
+  'debts': ['total', 'paidBefore', 'monthly'],
+  'investmentPayments': ['amount'],
+  'claims': ['amount'],
+  'claimPayments': ['amount'],
+  'outingCosts': ['amount'],
+  'outingShares': ['amount'],
+};
+
+/// Older files hold whole units. Anything that is not a whole number is left
+/// for the checks that follow to refuse.
+void _storeHundredths(Map<String, dynamic> json) {
+  for (final MapEntry(key: list, value: keys) in _moneyKeys.entries) {
+    final rows = json[list];
+    if (rows is! List) continue;
+    for (final row in rows) {
+      if (row is! Map<String, dynamic>) continue;
+      for (final key in keys) {
+        final value = row[key];
+        if (value is int) row[key] = value * moneyScale;
+      }
+    }
+  }
 }
 
 List<Map<String, dynamic>> _rows(Map<String, dynamic> json, String key) {

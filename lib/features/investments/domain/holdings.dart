@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 
+import '../../../core/utils/currency_format.dart';
 import '../../../core/database/database.dart';
 import '../../../core/utils/fold_name.dart';
 
@@ -126,7 +127,7 @@ _Replay _replay(List<_Event> events) {
       held = 0;
       cost = 0;
     } else {
-      cost -= (cost * event.quantity / held).round();
+      cost -= roundMoney((cost * event.quantity / held).round());
       held -= event.quantity;
     }
   }

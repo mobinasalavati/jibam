@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_version.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_font.dart';
+import '../../core/utils/currency_format.dart';
+import '../../core/utils/currency_provider.dart';
 import '../../core/utils/date_format.dart';
 import '../../core/widgets/icon_box.dart';
 import '../backup/presentation/backup_screen.dart';
@@ -96,6 +98,12 @@ class AppDrawer extends ConsumerWidget {
               subtitle: Text(font.label),
               onTap: () => _chooseFont(context, ref),
             ),
+            ListTile(
+              leading: const IconBox(Icons.payments_outlined),
+              title: const Text('واحد پول'),
+              subtitle: Text(ref.watch(currencyProvider).label),
+              onTap: () => _chooseCurrency(context, ref),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text(
@@ -112,6 +120,34 @@ class AppDrawer extends ConsumerWidget {
       ),
     );
   }
+}
+
+Future<void> _chooseCurrency(BuildContext context, WidgetRef ref) async {
+  final current = ref.read(currencyProvider);
+  final chosen = await showDialog<CurrencyUnit>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: const Text('واحد پول'),
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+          child: Text(
+            'فقط نام واحد عوض می‌شود؛ عددها تبدیل نمی‌شوند.',
+            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+          ),
+        ),
+        for (final unit in CurrencyUnit.values)
+          ListTile(
+            title: Text(unit.label),
+            trailing: unit == current
+                ? const Icon(Icons.check, color: AppColors.primary)
+                : null,
+            onTap: () => Navigator.of(context).pop(unit),
+          ),
+      ],
+    ),
+  );
+  if (chosen != null) await ref.read(currencyProvider.notifier).choose(chosen);
 }
 
 Future<void> _chooseFont(BuildContext context, WidgetRef ref) async {

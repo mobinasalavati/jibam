@@ -8,12 +8,16 @@ import 'core/database/database.dart';
 import 'core/database/database_provider.dart';
 import 'core/database/storage_status.dart';
 import 'core/theme/app_font.dart';
+import 'core/utils/currency_format.dart';
+import 'core/utils/currency_provider.dart';
+import 'core/widgets/text_loupe.dart';
 import 'features/recurring/data/recurring_repository.dart';
 import 'features/recurring/domain/recurring_generation_service.dart';
 import 'features/transactions/data/transaction_repository.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  installTextLoupe();
   final db = AppDatabase();
   try {
     await RecurringGenerationService(
@@ -36,6 +40,8 @@ void main() async {
   }
 
   final font = await const FontStore(FlutterSecureStorage()).read();
+
+  currencyUnit = await const CurrencyStore().read();
 
   runApp(
     ProviderScope(

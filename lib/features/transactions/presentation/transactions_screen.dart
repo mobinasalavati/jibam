@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/currency_format.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
@@ -37,7 +38,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     return [
       categories[entry.categoryId]?.name ?? '',
       entry.note,
-      '${entry.amount}',
+      formatNumber(entry.amount).replaceAll(',', ''),
     ].any((text) => foldName(normalizeDigits(text)).contains(query));
   }
 

@@ -7,6 +7,7 @@ import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../telegram/presentation/providers/telegram_provider.dart';
 import 'providers/security_provider.dart';
 
 class PinSetupScreen extends ConsumerStatefulWidget {
@@ -121,6 +122,16 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                   const SizedBox(height: 16),
                   GradientButton(label: 'فعال کردن قفل', onPressed: _enable),
                 ],
+                const SizedBox(height: 16),
+                Text(
+                  ref.watch(telegramSettingsProvider).value?.token == null
+                      ? 'اگر «ارسال به تلگرام» را وصل کنی، موقع فراموشی رمز '
+                            'می‌توانی با کد تلگرام قفل را برداری.'
+                      : 'اگر رمز را فراموش کنی، از صفحه‌ی قفل کد به تلگرامت '
+                            'فرستاده می‌شود.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ],
             ),
           ),

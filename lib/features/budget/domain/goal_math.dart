@@ -1,3 +1,4 @@
+import '../../../core/utils/currency_format.dart';
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
 import '../../debts/domain/debt_math.dart';
@@ -59,7 +60,8 @@ int monthsRemaining(DateTime targetDate, DateTime today) {
 int requiredMonthly(Goal goal, DateTime today) {
   if (goalState(goal, today) != GoalState.active) return 0;
   final months = monthsRemaining(goal.targetDate, today);
-  return (goal.targetAmount - goal.savedAmount + months - 1) ~/ months;
+  final parts = months * moneyStep;
+  return (goal.targetAmount - goal.savedAmount + parts - 1) ~/ parts * moneyStep;
 }
 
 int totalRequiredMonthly(List<Goal> goals, DateTime today) =>

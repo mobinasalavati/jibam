@@ -6,6 +6,7 @@ import 'core/database/storage_status.dart';
 import 'core/platform/web_env.dart';
 import 'core/theme/app_font.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/currency_provider.dart';
 import 'features/install/presentation/install_gate.dart';
 import 'features/security/presentation/lock_gate.dart';
 import 'features/shell/app_shell.dart';
@@ -52,6 +53,8 @@ class _FinanceAppState extends ConsumerState<FinanceApp>
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      // A new unit rebuilds every screen, also the ones built as constants.
+      key: ValueKey(ref.watch(currencyProvider)),
       title: 'Jibam',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa'),

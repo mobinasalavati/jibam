@@ -771,7 +771,7 @@ void _trend(_Pages pages, List<String> labels, List<int> amounts) {
     final y = base - height * share;
     pages.canvas.drawLine(Offset(left, y), Offset(right, y), grid);
     pages.text(
-      formatNumber((top * share).round()),
+      formatNumber(roundMoney((top * share).round())),
       right: _width - _margin,
       top: y - 16,
       size: 18,
