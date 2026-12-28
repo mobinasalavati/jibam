@@ -20,8 +20,9 @@ bool receivedIsComplete(Gift gift) {
       kind != InvestmentKind.coin) {
     return false;
   }
+  // Gold may wait to be weighed; coins are counted.
+  if (kind != InvestmentKind.coin) return (gift.quantity ?? 1) > 0;
   if ((gift.quantity ?? 0) <= 0) return false;
-  if (kind != InvestmentKind.coin) return true;
   return gift.coinType != null &&
       (gift.coinType != CoinType.parsian || (gift.coinSoot ?? 0) > 0);
 }

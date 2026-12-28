@@ -640,7 +640,7 @@ Gift _gift(Map<String, dynamic> row, int version) {
         : _enum(CoinType.values, row, 'coinType'),
     coinSoot: held ? _coinSoot(row) : _read<int?>(row, 'coinSoot'),
     name: _read<String>(row, 'name'),
-    quantity: held
+    quantity: held && row['quantity'] != null
         ? _quantity(row, kind)
         : _read<num?>(row, 'quantity')?.toDouble(),
     occasion: version >= 10 ? _read<String>(row, 'occasion') : '',

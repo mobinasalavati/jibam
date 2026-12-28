@@ -202,7 +202,8 @@ List<Investment> withReceived(List<Investment> purchases, List<Gift> gifts) => [
   for (final g in gifts)
     if (g.source == GiftSource.received && g.toInvestments)
       Investment(
-        id: g.id,
+        // Unweighed ones are counted by id, apart from the purchases'.
+        id: g.quantity == null ? -g.id : g.id,
         amount: g.amount ?? 0,
         date: g.date!,
         kind: g.kind!,

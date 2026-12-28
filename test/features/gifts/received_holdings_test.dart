@@ -60,6 +60,28 @@ void main() {
     expect(valued.totalCost, 7);
   });
 
+  test('unweighed gold adds its value but no weight', () {
+    final gold = received(amount: 7).copyWith(
+      kind: const Value(InvestmentKind.goldJewelry),
+      coinType: const Value(null),
+      quantity: const Value(null),
+    );
+    // A purchase with the same id, also unweighed, is counted apart from it.
+    final held = portfolioAsOf(
+      [
+        bought.copyWith(
+          kind: InvestmentKind.goldJewelry,
+          coinType: const Value(null),
+          quantity: const Value(null),
+        ),
+      ],
+      const [],
+      gifts: [gold],
+    );
+    expect(held.holdings, isEmpty);
+    expect((held.unquantifiedCount, held.totalCost), (2, 100000007));
+  });
+
   test('switch off is not held', () {
     final held = portfolioAsOf(
       const [],

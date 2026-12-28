@@ -93,8 +93,7 @@ class ReceivedFields extends StatelessWidget {
           QuantityField(
             kind: goldKind,
             controller: quantity,
-            label: 'وزن',
-            required: true,
+            label: 'وزن (اختیاری)',
             grams: grams,
             onUnit: onGrams,
           ),

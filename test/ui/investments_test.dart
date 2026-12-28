@@ -59,6 +59,31 @@ void main() {
     expect(find.textContaining('مقدارشان نوشته نشده'), findsOneWidget);
   });
 
+  testWidgets('a gift of unweighed gold is listed as such', (tester) async {
+    await pumpScreen(
+      tester,
+      const InvestmentsScreen(),
+      gifts: [
+        Gift(
+          id: 1,
+          person: 'مامان',
+          title: 'دستبند',
+          source: GiftSource.received,
+          date: DateTime(2026, 11, 1),
+          kind: InvestmentKind.goldJewelry,
+          name: '',
+          occasion: '',
+          toInvestments: true,
+        ),
+      ],
+    );
+
+    expect(find.text('هدیه از مامان'), findsOneWidget);
+    expect(find.text('وزن نوشته نشده'), findsOneWidget);
+    expect(find.textContaining('مقدارشان نوشته نشده: 1 مورد'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a row without a note does not say its kind twice', (
     tester,
   ) async {

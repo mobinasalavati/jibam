@@ -80,7 +80,7 @@ void main() {
 
   testWidgets('saves received gold with the switch off', (tester) async {
     await start(tester, 'طلا');
-    await type(tester, 'وزن', '1.5');
+    await type(tester, 'وزن (اختیاری)', '1.5');
     await tap(tester, 'به سرمایه‌ام اضافه شود');
     await tap(tester, 'ذخیره');
 
@@ -90,6 +90,26 @@ void main() {
       1500,
       false,
     ));
+  });
+
+  testWidgets('received gold may be saved unweighed, and weighed later', (
+    tester,
+  ) async {
+    await start(tester, 'طلا');
+    await tap(tester, 'ذخیره');
+
+    final gift = await saved();
+    expect((gift.kind, gift.quantity, gift.toInvestments), (
+      InvestmentKind.goldJewelry,
+      null,
+      true,
+    ));
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, gift);
+    await type(tester, 'وزن (اختیاری)', '2');
+    await tap(tester, 'ذخیره');
+    expect((await saved()).quantity, 2000);
   });
 
   testWidgets('saves received cash as income', (tester) async {

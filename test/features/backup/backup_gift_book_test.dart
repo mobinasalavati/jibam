@@ -76,7 +76,20 @@ String broken(void Function(Map<String, dynamic> json) change) {
 Map<String, dynamic> row(Map<String, dynamic> json, String key, int i) =>
     (json[key] as List)[i] as Map<String, dynamic>;
 
+final unweighed = BackupData(
+  accounts: const [],
+  categories: const [],
+  recurring: const [],
+  transactions: const [],
+  gifts: [gift(1, kind: InvestmentKind.goldMelted, toInvestments: true)],
+);
+
 void main() {
+  test('unweighed gold survives a backup', () {
+    final back = decodeBackup(encodeBackup(unweighed, createdAt: day));
+    expect(back.gifts.single.quantity, null);
+  });
+
   test('round trips item, coin, gold and cash', () {
     final decoded = decodeBackup(encoded());
     expect(decoded.gifts, data.gifts);

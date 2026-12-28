@@ -92,7 +92,9 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
             Text(
               '${g.source == GiftSource.received ? 'به سرمایه اضافه شد' : 'از سرمایه کم شد'}: '
               '${maskable(context, quantityText(g.kind!, quantity))}',
-            ),
+            )
+          else
+            const Text('وزن نوشته نشده'),
           GiftDate(g.date!),
         ],
       ),
@@ -242,7 +244,7 @@ class _Summary extends StatelessWidget {
           if (portfolio.unquantifiedCount > 0) ...[
             const Divider(height: 20),
             Text(
-              'مقدارشان نوشته نشده: ${portfolio.unquantifiedCount} خرید، '
+              'مقدارشان نوشته نشده: ${portfolio.unquantifiedCount} مورد، '
               '${maskable(context, formatToman(portfolio.unquantifiedCost))}',
               style: muted,
             ),

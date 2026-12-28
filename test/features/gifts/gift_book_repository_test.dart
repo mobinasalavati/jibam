@@ -132,7 +132,7 @@ void main() {
     for (final row in [
       got(undated: true),
       got(kind: InvestmentKind.coin, quantity: 1),
-      got(kind: InvestmentKind.goldMelted),
+      got(kind: InvestmentKind.goldMelted, quantity: 0),
       got(toInvestments: true),
     ]) {
       await expectLater(gifts.save(row), throwsArgumentError);
