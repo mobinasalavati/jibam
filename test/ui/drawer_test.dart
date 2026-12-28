@@ -32,6 +32,7 @@ void main() {
     expect(tester.getTopRight(find.byType(Drawer)).dx, 360);
     for (final item in [
       'سرمایه‌ی من',
+      'بودجه و هدف',
       'دسته‌ها',
       'تراکنش‌های تکراری',
       'قفل امنیتی',
@@ -39,7 +40,11 @@ void main() {
       'پشتیبان‌گیری',
       'فونت برنامه',
     ]) {
-      expect(find.text(item), findsOneWidget, reason: item);
+      expect(
+        find.descendant(of: find.byType(Drawer), matching: find.text(item)),
+        findsOneWidget,
+        reason: item,
+      );
     }
   });
 
@@ -54,6 +59,7 @@ void main() {
         'سرمایه‌ی من',
         'وام و قسط‌ها',
         'طلب و بدهی',
+        'بودجه و هدف',
         'دفتر',
         'دسته‌ها',
         'تراکنش‌های تکراری',

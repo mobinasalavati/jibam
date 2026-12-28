@@ -42,6 +42,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   int? _selected;
   bool _sending = false;
 
+  /// The list of the period, largest first rather than newest first.
+  bool _byAmount = false;
+
   Future<void> _send() async {
     if (_sending) return;
     final navigator = Navigator.of(context);
@@ -248,8 +251,25 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         ..._chartSection(report, chart, entries),
         const SectionTitle('دسته‌بندی'),
         _CategoryList(report: report),
-        const SectionTitle('بزرگ‌ترین‌ها'),
-        entries(report.largest),
+        SectionTitle('همه‌ی ${word}‌ها'),
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: false, label: Text('تاریخ')),
+            ButtonSegment(value: true, label: Text('مبلغ')),
+          ],
+          selected: {_byAmount},
+          onSelectionChanged: (value) =>
+              setState(() => _byAmount = value.single),
+        ),
+        const SizedBox(height: 8),
+        entries(
+          _byAmount
+              ? ([
+                  ...report.entries,
+                ]..sort((a, b) => b.amount.compareTo(a.amount)))
+              : report.entries,
+        ),
       ],
     ];
   }

@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_font.dart';
 import '../../core/widgets/icon_box.dart';
 import '../backup/presentation/backup_screen.dart';
+import '../budget/presentation/budget_screen.dart';
 import '../categories/presentation/categories_screen.dart';
 import '../claims/presentation/claims_screen.dart';
 import '../import/presentation/import_screen.dart';
@@ -70,6 +71,7 @@ class AppDrawer extends ConsumerWidget {
               const DebtsScreen(),
             ),
             item(Icons.handshake_outlined, 'طلب و بدهی', const ClaimsScreen()),
+            item(Icons.flag_outlined, 'بودجه و هدف', const BudgetScreen()),
             heading('دفتر'),
             item(Icons.category_outlined, 'دسته‌ها', const CategoriesScreen()),
             item(Icons.repeat, 'تراکنش‌های تکراری', const RecurringScreen()),

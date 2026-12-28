@@ -11,6 +11,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'ui_harness.dart';
 
 void main() {
+  testWidgets('every expense of the period is listed, by date or by amount', (
+    tester,
+  ) async {
+    // Both today, so that the month never splits them.
+    await pumpScreen(
+      tester,
+      const ReportsScreen(),
+      size: const Size(360, 2200),
+      entries: [
+        entry(1, 1000, TransactionType.expense, categoryId: 1, note: 'تازه'),
+        for (var i = 2; i <= 7; i++)
+          entry(i, i * 1000, TransactionType.expense,
+              categoryId: 1, note: 'خرج $i'),
+      ],
+    );
+    double top(String note) => tester.getTopLeft(find.text(note)).dy;
+
+    expect(find.text('همه‌ی هزینه‌ها'), findsOneWidget);
+    // Newest first, and all seven, not only the five largest.
+    expect(top('تازه'), lessThan(top('خرج 7')));
+
+    await tester.tap(find.text('مبلغ'));
+    await tester.pumpAndSettle();
+    expect(top('خرج 7'), lessThan(top('خرج 2')));
+    expect(top('خرج 2'), lessThan(top('تازه')));
+
+    await tester.tap(find.text('تاریخ'));
+    await tester.pumpAndSettle();
+    expect(top('تازه'), lessThan(top('خرج 7')));
+  });
+
   testWidgets('a report can be shown per period and chart', (tester) async {
     await pumpScreen(
       tester,
