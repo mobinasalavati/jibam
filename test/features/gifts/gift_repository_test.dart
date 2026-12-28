@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
+import 'package:financial_management/features/accounts/data/account_repository.dart';
 import 'package:financial_management/features/gifts/data/gift_repository.dart';
 import 'package:financial_management/features/investments/data/investment_repository.dart';
 import 'package:financial_management/features/investments/domain/holdings.dart';
@@ -84,6 +85,103 @@ void main() {
       transactions.update(entry.copyWith(amount: 1)),
       throwsStateError,
     );
+  });
+
+  group('a gift picked from the expenses', () {
+    late TransactionRepository transactions;
+
+    setUp(() => transactions = TransactionRepository(db));
+
+    Future<int> spend({
+      int amount = 700,
+      TransactionType type = TransactionType.expense,
+    }) async => transactions.add(
+      amount: amount,
+      date: day,
+      accountId: await AccountRepository(db).mainAccountId(),
+      note: 'عطر گرفتم',
+      type: type,
+    );
+
+    GiftsCompanion picked() => GiftsCompanion.insert(
+      person: 'مریم',
+      title: 'عطر',
+      source: GiftSource.picked,
+    );
+
+    Future<TransactionEntry> entry(int id) async =>
+        (await entries()).singleWhere((e) => e.id == id);
+
+    test('takes its amount and day, and the expense stays mine', () async {
+      final id = await spend();
+      await gifts.save(picked(), expenseId: id);
+
+      final gift = await only();
+      expect((gift.amount, gift.date), (700, day));
+      expect((await entries()), hasLength(1));
+      expect((await entry(id)).note, 'عطر گرفتم');
+      expect((await entry(id)).giftId, gift.id);
+
+      await transactions.update((await entry(id)).copyWith(amount: 750));
+      expect((await only()).amount, 750);
+      expect((await entry(id)).giftId, gift.id);
+
+      await gifts.delete(gift.id);
+      expect((await entry(id)).giftId, isNull);
+    });
+
+    test('is kept when its expense is deleted, and can be edited', () async {
+      final id = await spend();
+      await gifts.save(picked(), expenseId: id);
+
+      await transactions.delete(id);
+      expect((await only()).amount, 700);
+
+      await gifts.save(
+        (await only()).copyWith(title: 'ادکلن').toCompanion(true),
+      );
+      expect(((await only()).title, (await only()).amount), ('ادکلن', 700));
+    });
+
+    test('lets go of its expense when that is no longer one', () async {
+      final id = await spend();
+      await gifts.save(picked(), expenseId: id);
+
+      await transactions.update(
+        (await entry(id)).copyWith(type: TransactionType.income),
+      );
+      expect((await entry(id)).giftId, isNull);
+    });
+
+    test('can be moved to another expense', () async {
+      final first = await spend();
+      final second = await spend(amount: 900);
+      await gifts.save(picked(), expenseId: first);
+      await gifts.save(
+        (await only()).toCompanion(true),
+        expenseId: second,
+      );
+
+      expect((await entry(first)).giftId, isNull);
+      expect((await entry(second)).giftId, (await only()).id);
+      expect((await only()).amount, 900);
+    });
+
+    test('needs a free expense', () async {
+      await expectLater(gifts.save(picked()), throwsArgumentError);
+      final income = await spend(type: TransactionType.income);
+      await expectLater(
+        gifts.save(picked(), expenseId: income),
+        throwsStateError,
+      );
+      final taken = await spend();
+      await gifts.save(picked(), expenseId: taken);
+      await expectLater(
+        gifts.save(picked(), expenseId: taken),
+        throwsStateError,
+      );
+      expect(await db.select(db.gifts).get(), hasLength(1));
+    });
   });
 
   test('a gift from the investments leaves them, without income', () async {

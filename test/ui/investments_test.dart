@@ -75,6 +75,33 @@ void main() {
     expect(find.text('300'), findsWidgets);
   });
 
+  testWidgets('one kind can be seen alone', (tester) async {
+    await pumpScreen(tester, const InvestmentsScreen(), investments: holdings);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'سکه'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('جمع سکه'), findsOneWidget);
+    expect(find.text('222,000,000'), findsWidgets);
+    expect(find.text('338,000,000'), findsNothing);
+    expect(find.textContaining('12.5'), findsNothing);
+    expect(find.textContaining('مقدارشان نوشته نشده'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'همه'));
+    await tester.pumpAndSettle();
+    expect(find.text('338,000,000'), findsOneWidget);
+  });
+
+  testWidgets('one kind alone needs no filter', (tester) async {
+    await pumpScreen(
+      tester,
+      const InvestmentsScreen(),
+      investments: [holdings.first],
+    );
+
+    expect(find.byType(ChoiceChip), findsNothing);
+  });
+
   testWidgets('hidden amounts hide quantities too', (tester) async {
     await SharedPreferencesAsync().setBool('hide_home_amounts', true);
     await pumpScreen(tester, const InvestmentsScreen(), investments: holdings);
@@ -228,6 +255,66 @@ void main() {
       expect(await db.select(db.investmentSales).get(), isEmpty);
     });
 
+    testWidgets('a description is saved, shown and can be cleared', (
+      tester,
+    ) async {
+      await own(2000);
+      await open(tester, const InvestmentFormScreen());
+      await tester.enterText(field('مبلغ'), '500');
+      await choose(tester, 'نوع', 'طلای آب‌شده');
+      await tester.enterText(field('وزن'), '1');
+      await tester.enterText(field('توضیحات'), 'هر گرم آن روز ۵ میلیون');
+      await save(tester);
+
+      var saved = (await db.select(db.investments).get()).last;
+      expect(saved.description, 'هر گرم آن روز ۵ میلیون');
+      expect(saved.note, '');
+
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, const InvestmentsScreen());
+      expect(find.text('هر گرم آن روز ۵ میلیون'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, InvestmentFormScreen(purchase: saved));
+      await tester.enterText(field('توضیحات'), '');
+      await save(tester);
+      saved = (await db.select(db.investments).get()).last;
+      expect(saved.description, '');
+    });
+
+    testWidgets('a sale keeps a description', (tester) async {
+      await own(2000);
+      await open(tester, const SaleFormScreen());
+
+      await tester.tap(find.text('طلای آب‌شده'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('مقدار فروخته‌شده'), '1');
+      await tester.enterText(field('مبلغ دریافتی'), '500');
+      await tester.enterText(field('توضیحات'), 'قیمت روز');
+      await save(tester);
+
+      final sale = (await db.select(db.investmentSales).get()).single;
+      expect(sale.description, 'قیمت روز');
+    });
+
+    testWidgets('a purchase needs its quantity', (tester) async {
+      await open(tester, const InvestmentFormScreen());
+      await tester.enterText(field('مبلغ'), '500');
+      await choose(tester, 'نوع', 'طلای آب‌شده');
+      await save(tester);
+
+      expect(find.text('مقدار را وارد کنید'), findsOneWidget);
+      expect(await db.select(db.investments).get(), isEmpty);
+    });
+
+    testWidgets('a parsian coin asks for its weight', (tester) async {
+      await open(tester, const InvestmentFormScreen());
+      await choose(tester, 'نوع', 'سکه');
+      await choose(tester, 'نوع سکه', 'سکه پارسیان');
+
+      expect(field('وزن سکه (سوت)'), findsOneWidget);
+    });
+
     testWidgets('a sale is saved with its reason', (tester) async {
       await own(2000);
       await open(tester, const SaleFormScreen());
@@ -278,9 +365,8 @@ void main() {
       );
       if (payment > 0) {
         final debt = await db.select(db.debts).getSingle();
-        await DebtRepository(
-          db,
-        ).pay(debt.id, amount: payment, date: DateTime(2026, 2, 1));
+        await DebtRepository(db)
+            .pay(debt.id, amount: payment, date: DateTime(2026, 2, 1));
       }
       return db.select(db.investments).getSingle();
     }
@@ -293,7 +379,9 @@ void main() {
       expect(
         top('چه خریدی؟'),
         lessThan(
-          tester.getTopLeft(find.byType(DropdownButtonFormField<InvestmentKind>)).dy,
+          tester
+              .getTopLeft(find.byType(DropdownButtonFormField<InvestmentKind>))
+              .dy,
         ),
       );
     });
@@ -304,6 +392,7 @@ void main() {
       await open(tester, const InvestmentFormScreen());
       await tester.enterText(field('مبلغ'), '1000');
       await choose(tester, 'نوع', 'طلای آب‌شده');
+      await tester.enterText(field('وزن'), '1');
       await turnOn(tester);
       await tester.enterText(field('تا الان چقدر داده‌ام'), '400');
       await save(tester);
@@ -313,7 +402,10 @@ void main() {
         (debt.kind, debt.paidBefore, debt.monthly),
         (DebtKind.investment, 400, null),
       );
-      expect(debt.investmentId, (await db.select(db.investments).getSingle()).id);
+      expect(
+        debt.investmentId,
+        (await db.select(db.investments).getSingle()).id,
+      );
     });
 
     testWidgets('an old purchase can be turned into installments', (

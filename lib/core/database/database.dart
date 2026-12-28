@@ -60,7 +60,8 @@ class TransactionEntries extends Table {
   /// My share of an outing. It changes only through the outing.
   IntColumn get outingId => integer().nullable().references(Outings, #id)();
 
-  /// The gift whose expense this is; it changes only through the gift.
+  /// The gift this expense is. A bought gift's expense changes only through
+  /// the gift; a [GiftSource.picked] one stays the user's own.
   IntColumn get giftId => integer().nullable().references(Gifts, #id)();
 
   /// The loan or installment purchase this expense pays off.
@@ -128,6 +129,9 @@ class Investments extends Table {
   /// Soot of gold, a number of coins, or units of what [name] says.
   RealColumn get quantity => real().nullable()();
   TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// Anything else to remember, such as the price of gold that day.
+  TextColumn get description => text().nullable()();
 }
 
 /// More money paid later for a purchase, such as a bracelet that was resized.
@@ -143,7 +147,7 @@ class InvestmentTopUps extends Table {
 }
 
 /// Where a gift came from. Persisted by index: append only.
-enum GiftSource { bought, investment, earlier }
+enum GiftSource { bought, investment, earlier, picked }
 
 /// Something given to someone.
 class Gifts extends Table {
@@ -175,6 +179,7 @@ class InvestmentSales extends Table {
   TextColumn get name => text().withDefault(const Constant(''))();
   RealColumn get quantity => real()();
   TextColumn get note => text().withDefault(const Constant(''))();
+  TextColumn get description => text().nullable()();
 }
 
 /// A loan or an installment purchase. What remains is never stored.
@@ -297,7 +302,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -354,7 +359,19 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 9) {
         await m.createTable(gifts);
-        await _addMissingColumn(m, transactionEntries, transactionEntries.giftId);
+        await _addMissingColumn(
+          m,
+          transactionEntries,
+          transactionEntries.giftId,
+        );
+      }
+      if (from < 10) {
+        await _addMissingColumn(m, investments, investments.description);
+        await _addMissingColumn(
+          m,
+          investmentSales,
+          investmentSales.description,
+        );
       }
       // Last, as it reads transactions with all their current columns.
       if (from < 4) await moveGoldToInvestments(this);

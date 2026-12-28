@@ -73,13 +73,10 @@ void main() {
     now: _now,
   );
 
-  testWidgets('home opens the screen', (tester) async {
+  testWidgets('home leaves the screen to the side menu', (tester) async {
     await pumpScreen(tester, const HomeScreen());
 
-    await tester.tap(find.text('بودجه و هدف'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(BudgetScreen), findsOneWidget);
+    expect(find.text('بودجه و هدف'), findsNothing);
   });
 
   testWidgets('a limit shows what is spent of it and where it stands', (

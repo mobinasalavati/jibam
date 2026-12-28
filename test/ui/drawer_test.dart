@@ -1,10 +1,16 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
+import 'package:financial_management/core/app_version.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/core/database/gold_migration.dart';
 import 'package:financial_management/features/investments/presentation/investments_screen.dart';
 import 'package:financial_management/features/shell/app_shell.dart';
+import 'package:financial_management/features/reports/domain/report_period.dart';
+import 'package:financial_management/features/reports/presentation/providers/reports_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,6 +52,40 @@ void main() {
         reason: item,
       );
     }
+  });
+
+  testWidgets('leaving the report brings it back to today', (tester) async {
+    await pumpScreen(tester, const AppShell());
+    await tester.tap(find.text('گزارش'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AppShell)),
+    );
+    container.read(reportKindProvider.notifier).state = PeriodKind.week;
+    container.read(reportDayProvider.notifier).state = DateTime(2025, 11, 1);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('خانه'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(reportDayProvider), isNull);
+    expect(container.read(reportKindProvider), PeriodKind.week);
+  });
+
+  testWidgets('the menu says which version this is', (tester) async {
+    await pumpScreen(tester, const AppShell(), size: const Size(360, 1200));
+
+    await tester.tap(find.byTooltip('منو'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('نسخه $appVersion'), findsOneWidget);
+  });
+
+  test('the shown version is the packaged one', () {
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('version: $appVersion+'),
+    );
   });
 
   testWidgets('the menu is grouped', (tester) async {

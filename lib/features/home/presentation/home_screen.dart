@@ -25,7 +25,6 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/wallet_art.dart';
 import '../../budget/presentation/budget_banner.dart';
-import '../../budget/presentation/budget_screen.dart';
 import '../../budget/domain/budget_status.dart';
 import '../../budget/presentation/providers/budget_provider.dart';
 import '../../reports/domain/period_report.dart';
@@ -113,17 +112,6 @@ class HomeScreen extends ConsumerWidget {
               const _Installments(),
               const _Claims(),
               const SizedBox(height: 12),
-              AppCard(
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  leading: const IconBox(Icons.flag_outlined),
-                  title: const Text('بودجه و هدف'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const BudgetScreen()),
-                  ),
-                ),
-              ),
               SectionTitle(
                 'آخرین تراکنش‌ها',
                 actionLabel: onShowAllTransactions == null

@@ -5,8 +5,8 @@ import '../../../core/utils/fold_name.dart';
 import '../../accounts/data/account_repository.dart';
 import '../../investments/domain/holdings.dart';
 
-/// Saves gifts. A bought one keeps its expense in step; one taken from the
-/// investments leaves them. A change that would leave more gone than held on
+/// Saves gifts. A bought one keeps its expense in step; a picked one is an
+/// expense already recorded; one taken from the investments leaves them. A change that would leave more gone than held on
 /// any date throws a [StateError] and changes nothing.
 class GiftRepository {
   GiftRepository(this._db);
@@ -14,7 +14,10 @@ class GiftRepository {
 
   Stream<List<Gift>> watchAll() => _db.select(_db.gifts).watch();
 
-  Future<void> save(GiftsCompanion row) => _db.transaction(() async {
+  /// [expenseId] names the expense of a [GiftSource.picked] gift; without it
+  /// an existing one keeps what it had.
+  Future<void> save(GiftsCompanion row, {int? expenseId}) => _db.transaction(
+    () async {
     var id = row.id.present ? row.id.value : 0;
     if (row.id.present) {
       final old = await (_db.select(
@@ -27,19 +30,35 @@ class GiftRepository {
     } else {
       id = await _db.into(_db.gifts).insert(row);
     }
+    if (row.source.value == GiftSource.picked) {
+      if (expenseId != null) {
+        await _pick(id, expenseId);
+      } else if (!row.id.present) {
+        throw ArgumentError.notNull('expenseId');
+      }
+    }
     final gift = await (_db.select(
       _db.gifts,
     )..where((g) => g.id.equals(id))).getSingle();
     _check(gift);
     if (gift.source == GiftSource.bought) await _keepExpense(gift);
     await _checkHoldings();
-  });
+    },
+  );
 
-  /// Its expense goes with it, and what came from the investments returns.
+  /// Its expense goes with it, unless it was picked from the user's own, and
+  /// what came from the investments returns.
   Future<void> delete(int id) => _db.transaction(() async {
-    await (_db.delete(
-      _db.transactionEntries,
-    )..where((t) => t.giftId.equals(id))).go();
+    final gift = await (_db.select(
+      _db.gifts,
+    )..where((g) => g.id.equals(id))).getSingleOrNull();
+    if (gift?.source == GiftSource.picked) {
+      await _unlink(id);
+    } else {
+      await (_db.delete(
+        _db.transactionEntries,
+      )..where((t) => t.giftId.equals(id))).go();
+    }
     await (_db.delete(_db.gifts)..where((g) => g.id.equals(id))).go();
   });
 
@@ -56,8 +75,34 @@ class GiftRepository {
                 gift.kind == null ||
                 (gift.quantity ?? 0) <= 0,
           GiftSource.earlier => false,
+          GiftSource.picked => amount == null || gift.date == null,
         };
     if (bad) throw ArgumentError.value(gift, 'gift');
+  }
+
+  Future<void> _unlink(int id) =>
+      (_db.update(_db.transactionEntries)..where((t) => t.giftId.equals(id)))
+          .write(const TransactionEntriesCompanion(giftId: Value(null)));
+
+  /// Makes the expense [expenseId] the gift [id], with its amount and day.
+  Future<void> _pick(int id, int expenseId) async {
+    final entry = await (_db.select(
+      _db.transactionEntries,
+    )..where((t) => t.id.equals(expenseId))).getSingleOrNull();
+    if (entry == null ||
+        entry.type != TransactionType.expense ||
+        entry.outingId != null ||
+        entry.debtId != null ||
+        (entry.giftId != null && entry.giftId != id)) {
+      throw StateError('not an expense that can be a gift');
+    }
+    await _unlink(id);
+    await (_db.update(_db.transactionEntries)
+          ..where((t) => t.id.equals(expenseId)))
+        .write(TransactionEntriesCompanion(giftId: Value(id)));
+    await (_db.update(_db.gifts)..where((g) => g.id.equals(id))).write(
+      GiftsCompanion(amount: Value(entry.amount), date: Value(entry.date)),
+    );
   }
 
   Future<void> _keepExpense(Gift gift) async {

@@ -14,6 +14,7 @@ import '../../debts/presentation/providers/debts_provider.dart';
 import '../../debts/presentation/schedule_fields.dart';
 import '../data/investment_repository.dart';
 import '../domain/quantity.dart';
+import 'description_field.dart';
 import 'investment_tile.dart';
 import 'labels.dart';
 import 'providers/investments_provider.dart';
@@ -36,6 +37,7 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
   final _coinSoot = TextEditingController();
   final _name = TextEditingController();
   final _note = TextEditingController();
+  final _description = TextEditingController();
   InvestmentKind? _kind;
   CoinType? _coinType;
   var _grams = true;
@@ -65,6 +67,7 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
     _coinSoot.text = p.coinSoot?.toString() ?? '';
     _name.text = p.name;
     _note.text = p.note;
+    _description.text = p.description ?? '';
     final quantity = p.quantity;
     if (quantity == null) return;
     _grams = !isGold(p.kind) || quantity >= 1000;
@@ -79,6 +82,7 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
       _coinSoot,
       _name,
       _note,
+      _description,
       _paid,
       _monthly,
     ]) {
@@ -99,8 +103,6 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
       _due = state.formDue;
     }
   }
-
-  bool get _hasQuantity => _quantity.text.trim().isNotEmpty;
 
   Future<void> _pickDate() async {
     final picked = await pickJalaliDate(context, _date);
@@ -151,11 +153,10 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
               ),
               name: Value(isNamed(kind) ? _name.text.trim() : ''),
               quantity: Value(
-                _hasQuantity
-                    ? storedQuantity(kind, _quantity.text, grams: _grams)
-                    : null,
+                storedQuantity(kind, _quantity.text, grams: _grams),
               ),
               note: Value(_note.text.trim()),
+              description: Value(_description.text.trim()),
             ),
             installments: _installments
                 ? (
@@ -199,17 +200,17 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
           ],
           onChanged: (value) => setState(() => _coinType = value),
           validator: (value) =>
-              _hasQuantity && value == null ? 'نوع سکه را انتخاب کنید' : null,
+              value == null ? 'نوع سکه را انتخاب کنید' : null,
         ),
         if (_coinType == CoinType.parsian) ...[
           gap,
           TextFormField(
             controller: _coinSoot,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'وزن هر سکه (سوت)'),
+            decoration: const InputDecoration(labelText: 'وزن سکه (سوت)'),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
-                return _hasQuantity ? 'وزن سکه را بنویسید' : null;
+                return 'وزن سکه را بنویسید';
               }
               final soot = parseQuantity(value);
               return soot == null || wholeQuantity(soot) == null
@@ -222,7 +223,8 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
         QuantityField(
           kind: kind,
           controller: _quantity,
-          label: 'تعداد (اختیاری)',
+          label: 'تعداد',
+          required: true,
         ),
       ];
     }
@@ -232,7 +234,8 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
         QuantityField(
           kind: kind,
           controller: _quantity,
-          label: 'وزن (اختیاری)',
+          label: 'وزن',
+          required: true,
           grams: _grams,
           onUnit: (grams) => setState(() => _grams = grams),
         ),
@@ -247,9 +250,8 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
       TextFormField(
         controller: _name,
         decoration: InputDecoration(labelText: 'اسم (${kindName(kind)})'),
-        validator: (value) => _hasQuantity && (value ?? '').trim().isEmpty
-            ? 'اسم را بنویسید'
-            : null,
+        validator: (value) =>
+            (value ?? '').trim().isEmpty ? 'اسم را بنویسید' : null,
       ),
       if (used.isNotEmpty)
         Wrap(
@@ -263,7 +265,8 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
       QuantityField(
         kind: kind,
         controller: _quantity,
-        label: 'مقدار (اختیاری)',
+        label: 'مقدار',
+        required: true,
       ),
     ];
   }
@@ -316,6 +319,8 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
         if (kind != null) ..._quantityFields(kind),
         const SizedBox(height: 16),
         DateField(label: 'تاریخ', date: _date, onTap: _pickDate),
+        const SizedBox(height: 16),
+        DescriptionField(_description),
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

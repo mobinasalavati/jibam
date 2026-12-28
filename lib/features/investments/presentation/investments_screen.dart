@@ -23,17 +23,54 @@ import 'providers/investments_provider.dart';
 import 'sale_form_screen.dart';
 
 /// What the user holds and what they have bought and sold.
-class InvestmentsScreen extends ConsumerWidget {
+class InvestmentsScreen extends ConsumerStatefulWidget {
   const InvestmentsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<InvestmentsScreen> createState() => _InvestmentsScreenState();
+}
+
+class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
+  /// The one kind being looked at; null for all of them.
+  InvestmentKind? _only;
+
+  @override
+  Widget build(BuildContext context) {
     final portfolio = ref.watch(portfolioProvider);
-    final purchases = ref.watch(investmentsProvider).value ?? const [];
-    final sales = ref.watch(investmentSalesProvider).value ?? const [];
+    final allPurchases = ref.watch(investmentsProvider).value ?? const [];
+    final allSales = ref.watch(investmentSalesProvider).value ?? const [];
     final topUps = ref.watch(investmentTopUpsProvider).value ?? const [];
+    final allGifts = [
+      for (final g in ref.watch(giftsProvider).value ?? const <Gift>[])
+        if (g.source == GiftSource.investment) g,
+    ];
+
+    final present = {
+      for (final p in allPurchases) p.kind,
+      for (final s in allSales) s.kind,
+      for (final g in allGifts) g.kind!,
+    };
+    final kinds = [
+      for (final k in InvestmentKind.values)
+        if (present.contains(k)) k,
+    ];
+    // Its last row may just have been deleted.
+    final only = present.contains(_only) ? _only : null;
+    bool shown(InvestmentKind kind) => only == null || kind == only;
+    final purchases = [
+      for (final p in allPurchases)
+        if (shown(p.kind)) p,
+    ];
+    final sales = [
+      for (final s in allSales)
+        if (shown(s.kind)) s,
+    ];
+    final gifts = [
+      for (final g in allGifts)
+        if (shown(g.kind!)) g,
+    ];
     final leftToPay = (ref.watch(debtStatesProvider).value ?? const [])
-        .where((s) => s.investment != null)
+        .where((s) => s.investment != null && shown(s.investment!.kind))
         .fold(0, (sum, s) => sum + s.remaining);
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
@@ -53,17 +90,16 @@ class InvestmentsScreen extends ConsumerWidget {
           ),
         ),
       for (final s in sales) (s.date, InvestmentTile.sale(s)),
-      for (final g in ref.watch(giftsProvider).value ?? const <Gift>[])
-        if (g.source == GiftSource.investment)
-          (
-            g.date!,
-            ListTile(
-              leading: const Icon(Icons.card_giftcard),
-              title: Text('هدیه به ${g.person}'),
-              subtitle: Text('${g.title} · ${formatJalaliDate(g.date!)}'),
-              onTap: () => open(GiftFormScreen(gift: g)),
-            ),
+      for (final g in gifts)
+        (
+          g.date!,
+          ListTile(
+            leading: const Icon(Icons.card_giftcard),
+            title: Text('هدیه به ${g.person}'),
+            subtitle: Text('${g.title} · ${formatJalaliDate(g.date!)}'),
+            onTap: () => open(GiftFormScreen(gift: g)),
           ),
+        ),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
 
     return HiddenAmounts(
@@ -101,7 +137,36 @@ class InvestmentsScreen extends ConsumerWidget {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
-                    _Summary(held, leftToPay),
+                    if (kinds.length > 1) ...[
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final kind in [null, ...kinds])
+                            ChoiceChip(
+                              label: Text(
+                                kind == null ? 'همه' : kindName(kind),
+                              ),
+                              selected: kind == only,
+                              onSelected: (_) => setState(() => _only = kind),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    _Summary(
+                      only == null
+                          ? held
+                          : portfolioAsOf(
+                              purchases,
+                              sales,
+                              topUps: topUps,
+                              gifts: gifts,
+                            ),
+                      leftToPay,
+                      title: only == null
+                          ? 'جمع سرمایه'
+                          : 'جمع ${kindName(only)}',
+                    ),
                     const SizedBox(height: 12),
                     AppCard(
                       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -119,8 +184,9 @@ class InvestmentsScreen extends ConsumerWidget {
 
 /// The money in what is still held, and how much of each thing that is.
 class _Summary extends StatelessWidget {
-  const _Summary(this.portfolio, this.leftToPay);
+  const _Summary(this.portfolio, this.leftToPay, {required this.title});
   final Portfolio portfolio;
+  final String title;
 
   /// Not yet paid of what was bought in installments.
   final int leftToPay;
@@ -134,7 +200,7 @@ class _Summary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('جمع سرمایه', style: muted),
+          Text(title, style: muted),
           AmountText(portfolio.totalCost, fontSize: 24),
           if (leftToPay > 0)
             Text(

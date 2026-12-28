@@ -2,8 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_version.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_font.dart';
+import '../../core/utils/date_format.dart';
 import '../../core/widgets/icon_box.dart';
 import '../backup/presentation/backup_screen.dart';
 import '../budget/presentation/budget_screen.dart';
@@ -93,6 +95,17 @@ class AppDrawer extends ConsumerWidget {
               title: const Text('فونت برنامه'),
               subtitle: Text(font.label),
               onTap: () => _chooseFont(context, ref),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              child: Text(
+                'نسخه $appVersion · ${formatJalaliDate(appReleaseDate)}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textMuted,
+                ),
+              ),
             ),
           ],
         ),

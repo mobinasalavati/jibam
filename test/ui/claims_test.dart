@@ -252,7 +252,6 @@ void main() {
     await show(tester, const HomeScreen(), claims: [mina], payments: [all]);
 
     expect(find.text('طلب و بدهی'), findsNothing);
-    expect(find.text('بودجه و هدف'), findsOneWidget);
   });
 
   testWidgets('fits a narrow screen with large text', (tester) async {

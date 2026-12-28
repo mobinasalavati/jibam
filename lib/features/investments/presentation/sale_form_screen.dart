@@ -6,18 +6,16 @@ import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
-import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/hidden_amounts.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../domain/holdings.dart';
-import 'investment_form_screen.dart';
-import 'investment_tile.dart';
+import 'description_field.dart';
 import 'labels.dart';
 import 'providers/investments_provider.dart';
 import 'quantity_field.dart';
+import 'unquantified_screen.dart';
 import '../../gifts/presentation/providers/gifts_provider.dart';
 
 /// True when [p] has no quantity and may be what [item] is made of. A detail
@@ -47,6 +45,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
   final _amount = TextEditingController();
   final _quantity = TextEditingController();
   final _note = TextEditingController();
+  final _description = TextEditingController();
   ItemKey? _item;
   var _name = '';
   var _grams = true;
@@ -62,13 +61,14 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     _name = s.name;
     _amount.text = formatNumber(s.amount);
     _note.text = s.note;
+    _description.text = s.description ?? '';
     _grams = !isGold(s.kind) || s.quantity >= 1000;
     _quantity.text = quantityInput(s.kind, s.quantity, grams: _grams);
   }
 
   @override
   void dispose() {
-    for (final c in [_amount, _quantity, _note]) {
+    for (final c in [_amount, _quantity, _note, _description]) {
       c.dispose();
     }
     super.dispose();
@@ -113,6 +113,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                 grams: _grams,
               )!,
               note: Value(_note.text.trim()),
+              description: Value(_description.text.trim()),
             ),
           ),
     );
@@ -127,17 +128,6 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     if (!confirmed) return;
     await _write(
       () => ref.read(investmentRepositoryProvider).deleteSale(widget.sale!.id),
-    );
-  }
-
-  /// Opens the purchases of an item that still need a quantity.
-  void _completePurchases(List<Investment> purchases) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => purchases.length == 1
-            ? InvestmentFormScreen(purchase: purchases.single)
-            : _Unquantified(purchases),
-      ),
     );
   }
 
@@ -224,7 +214,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                       value.first.name,
                     ),
                     detail: 'اول مقدارش را بنویس',
-                    onTap: () => _completePurchases(value),
+                    onTap: () => completePurchases(context, value),
                   ),
                 if (state.hasError)
                   Text(
@@ -271,6 +261,8 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
               labelText: 'برای چی فروختی؟ (اختیاری)',
             ),
           ),
+          const SizedBox(height: 16),
+          DescriptionField(_description),
         ],
       ),
     );
@@ -304,39 +296,6 @@ class _ItemRow extends StatelessWidget {
       title: Text(label),
       subtitle: Text(detail),
       onTap: onTap,
-    );
-  }
-}
-
-/// The purchases that need a quantity before they can be sold.
-class _Unquantified extends ConsumerWidget {
-  const _Unquantified(this.purchases);
-  final List<Investment> purchases;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ids = {for (final p in purchases) p.id};
-    final current = ref.watch(investmentsProvider).value ?? purchases;
-    return HiddenAmounts(
-      hidden: ref.watch(hideAmountsProvider),
-      child: AppScaffold(
-        appBar: AppBar(title: const Text('اول مقدارش را بنویس')),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            AppCard(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(
-                children: [
-                  for (final p in current)
-                    if (ids.contains(p.id) && p.quantity == null)
-                      InvestmentTile.purchase(p),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -131,6 +131,7 @@ class InvestmentTile extends StatelessWidget {
             ? '$word: ${[label, ?amountOf].join(' · ')}'
             : amountOf ?? '',
         dayLabel ?? formatJalaliDate(p?.date ?? s!.date),
+        p?.description ?? s?.description ?? '',
       ],
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(

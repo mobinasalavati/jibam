@@ -3,6 +3,12 @@ import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/gifts/presentation/gift_form_screen.dart';
 import 'package:financial_management/features/gifts/presentation/gifts_screen.dart';
+import 'package:financial_management/features/investments/presentation/investment_form_screen.dart';
+import 'package:financial_management/features/accounts/data/account_repository.dart';
+import 'package:financial_management/features/gifts/data/gift_repository.dart';
+import 'package:financial_management/features/transactions/data/transaction_repository.dart';
+import 'package:financial_management/features/transactions/presentation/entry_tile.dart';
+import 'package:financial_management/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,32 +49,138 @@ void main() {
     expect(top('کتاب'), greaterThan(top('مریم')));
   });
 
-  testWidgets('an earlier gift is saved with a name and a thing', (
-    tester,
-  ) async {
+  testWidgets('a bought thing is picked from the expenses', (tester) async {
     final db = memory();
     addTearDown(db.close);
+    final account = await AccountRepository(db).mainAccountId();
+    final transactions = TransactionRepository(db);
+    await transactions.add(
+      amount: 640000,
+      date: DateTime(2026, 10, 3),
+      accountId: account,
+      note: 'عطر گرفتم',
+      type: TransactionType.expense,
+    );
+    await transactions.add(
+      amount: 999,
+      date: DateTime(2026, 10, 4),
+      accountId: account,
+      note: 'حقوق',
+      type: TransactionType.income,
+    );
     await pumpScreen(
       tester,
       const GiftFormScreen(),
       db: db,
+      entries: await transactions.getAll(),
       size: const Size(360, 1600),
     );
 
-    await tester.tap(find.text('از قبل بوده'));
+    expect(find.text('از قبل بوده'), findsNothing);
+    expect(find.text('تازه خریدم'), findsNothing);
+    await tester.enterText(find.byType(TextFormField).at(0), 'مریم');
+    await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'علی');
-    await tester.enterText(find.byType(TextFormField).at(1), 'عطر');
+    expect(find.text('خریدش را انتخاب کن'), findsOneWidget);
+
+    await tester.tap(find.text('کدام خرید؟'));
+    await tester.pumpAndSettle();
+    expect(find.text('حقوق'), findsNothing);
+    await tester.tap(find.text('عطر گرفتم'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
 
     final gift = (await db.select(db.gifts).get()).single;
-    expect((gift.person, gift.title, gift.source), (
-      'علی',
-      'عطر',
-      GiftSource.earlier,
+    expect((gift.title, gift.amount, gift.source), (
+      'عطر گرفتم',
+      640000,
+      GiftSource.picked,
     ));
-    expect(await db.select(db.transactionEntries).get(), isEmpty);
+    final expenses = await transactions.getAll();
+    expect(expenses, hasLength(2));
+    expect(expenses.singleWhere((e) => e.giftId == gift.id).amount, 640000);
+  });
+
+  testWidgets('a picked expense still opens as my own', (tester) async {
+    const gift = Gift(
+      id: 1,
+      person: 'مریم',
+      title: 'عطر',
+      source: GiftSource.picked,
+      name: '',
+    );
+    final expense = entry(
+      1,
+      640000,
+      TransactionType.expense,
+      categoryId: 1,
+      note: 'عطر گرفتم',
+    ).copyWith(giftId: const Value(1));
+    await pumpScreen(
+      tester,
+      Scaffold(
+        body: EntryTile(entry: expense, categories: const {}),
+      ),
+      gifts: [gift],
+    );
+
+    await tester.tap(find.text('عطر گرفتم'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TransactionFormScreen), findsOneWidget);
+  });
+
+  testWidgets('an earlier gift can still be edited', (tester) async {
+    final db = memory();
+    addTearDown(db.close);
+    await GiftRepository(db).save(
+      GiftsCompanion.insert(
+        person: 'علی',
+        title: 'عطر',
+        source: GiftSource.earlier,
+      ),
+    );
+    await pumpScreen(
+      tester,
+      GiftFormScreen(gift: (await db.select(db.gifts).get()).single),
+      db: db,
+      size: const Size(360, 1600),
+    );
+
+    await tester.enterText(find.byType(TextFormField).at(1), 'ادکلن');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    final gift = (await db.select(db.gifts).get()).single;
+    expect((gift.title, gift.source), ('ادکلن', GiftSource.earlier));
+  });
+
+  testWidgets('a coin without a quantity leads to its purchase', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const GiftFormScreen(),
+      investments: [
+        Investment(
+          id: 1,
+          amount: 1000,
+          date: DateTime(2026, 10, 1),
+          kind: InvestmentKind.coin,
+          name: '',
+          note: '',
+        ),
+      ],
+      size: const Size(360, 1600),
+    );
+
+    await tester.tap(find.text('از سرمایه'));
+    await tester.pumpAndSettle();
+    expect(find.text('اول مقدارش را بنویس'), findsOneWidget);
+
+    await tester.tap(find.text('اول مقدارش را بنویس'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InvestmentFormScreen), findsOneWidget);
   });
 
   testWidgets('a coin is given from the investments', (tester) async {

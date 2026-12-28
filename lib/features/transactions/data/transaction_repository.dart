@@ -94,23 +94,45 @@ class TransactionRepository {
         ),
   );
 
-  /// My share of an outing, or a gift's expense, is refused with a
-  /// [StateError]: it changes only through the outing or the gift.
-  Future<void> update(TransactionEntry entry) async {
-    await _refuseOutingExpense(entry.id);
+  /// My share of an outing, or a bought gift's expense, is refused with a
+  /// [StateError]: it changes only through the outing or the gift. A gift
+  /// picked from the expenses follows its expense's amount and day.
+  Future<void> update(TransactionEntry entry) => _db.transaction(() async {
+    final gift = await _giftOfOwnExpense(entry.id);
+    var row = entry;
+    if (gift != null) {
+      if (entry.type == TransactionType.expense) {
+        await (_db.update(_db.gifts)..where((g) => g.id.equals(gift.id))).write(
+          GiftsCompanion(amount: Value(entry.amount), date: Value(entry.date)),
+        );
+        row = entry.copyWith(giftId: Value(gift.id));
+      } else {
+        row = entry.copyWith(giftId: const Value(null));
+      }
+    }
     await _checked(
-      entry.debtId,
-      () => _db.update(_db.transactionEntries).replace(entry),
+      row.debtId,
+      () => _db.update(_db.transactionEntries).replace(row),
     );
-  }
+  });
 
-  Future<void> _refuseOutingExpense(int id) async {
+  /// The picked gift this expense is, or null; an expense made by an outing or
+  /// a gift is refused.
+  Future<Gift?> _giftOfOwnExpense(int id) async {
     final stored = await (_db.select(
       _db.transactionEntries,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
-    if (stored?.outingId != null || stored?.giftId != null) {
+    final giftId = stored?.giftId;
+    final gift = giftId == null
+        ? null
+        : await (_db.select(
+            _db.gifts,
+          )..where((g) => g.id.equals(giftId))).getSingleOrNull();
+    if (stored?.outingId != null ||
+        (gift != null && gift.source != GiftSource.picked)) {
       throw StateError('This expense changes only through what made it.');
     }
+    return gift;
   }
 
   /// A payment of a debt is saved only if it does not overpay it.
@@ -124,7 +146,7 @@ class TransactionRepository {
         });
 
   Future<void> delete(int id) async {
-    await _refuseOutingExpense(id);
+    await _giftOfOwnExpense(id);
     await (_db.delete(
       _db.transactionEntries,
     )..where((t) => t.id.equals(id))).go();

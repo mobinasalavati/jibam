@@ -9,8 +9,9 @@ import '../../outings/domain/outing_math.dart';
 /// Version 2 added budgets and goals, version 3 investments and their sales,
 /// version 4 debts and their payments, version 5 claims and their payments,
 /// version 6 outings, version 7 the goal that counts the investments and money
-/// added to purchases, version 8 gifts. Older files are still read.
-const backupVersion = 8;
+/// added to purchases, version 8 gifts, version 9 the descriptions of
+/// investments and sales. Older files are still read.
+const backupVersion = 9;
 
 class BackupData {
   const BackupData({
@@ -154,6 +155,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'name': i.name,
           'quantity': i.quantity,
           'note': i.note,
+          'description': i.description,
         },
     ],
     'gifts': [
@@ -194,6 +196,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'name': s.name,
           'quantity': s.quantity,
           'note': s.note,
+          'description': s.description,
         },
     ],
     'debts': [
@@ -424,11 +427,11 @@ BackupData decodeBackup(String source) {
 
   final investments = <Investment>[
     if (version >= 3)
-      for (final row in _rows(json, 'investments')) _investment(row),
+      for (final row in _rows(json, 'investments')) _investment(row, version),
   ];
   final sales = <InvestmentSale>[
     if (version >= 3)
-      for (final row in _rows(json, 'sales')) _sale(row),
+      for (final row in _rows(json, 'sales')) _sale(row, version),
   ];
   _uniqueIds(investments.map((i) => i.id));
   _uniqueIds(sales.map((s) => s.id));
@@ -439,7 +442,9 @@ BackupData decodeBackup(String source) {
   ];
   _uniqueIds(gifts.map((g) => g.id));
   final giftIds = {for (final g in gifts) g.id};
-  if (transactions.any((t) => t.giftId != null && !giftIds.contains(t.giftId))) {
+  if (transactions.any(
+    (t) => t.giftId != null && !giftIds.contains(t.giftId),
+  )) {
     throw const BackupFormatException('bad gift link');
   }
 
@@ -607,15 +612,13 @@ Gift _gift(Map<String, dynamic> row) {
   );
   // Holdings are worked out from these, so they must all be there.
   if (gift.source == GiftSource.investment &&
-      (gift.date == null ||
-          gift.kind == null ||
-          (gift.quantity ?? 0) <= 0)) {
+      (gift.date == null || gift.kind == null || (gift.quantity ?? 0) <= 0)) {
     throw const BackupFormatException('bad gift');
   }
   return gift;
 }
 
-Investment _investment(Map<String, dynamic> row) {
+Investment _investment(Map<String, dynamic> row, int version) {
   final kind = _enum(InvestmentKind.values, row, 'kind');
   return Investment(
     id: _read<int>(row, 'id'),
@@ -627,10 +630,11 @@ Investment _investment(Map<String, dynamic> row) {
     name: _read<String>(row, 'name'),
     quantity: row['quantity'] == null ? null : _quantity(row, kind),
     note: _read<String>(row, 'note'),
+    description: version >= 9 ? _read<String?>(row, 'description') : null,
   );
 }
 
-InvestmentSale _sale(Map<String, dynamic> row) {
+InvestmentSale _sale(Map<String, dynamic> row, int version) {
   final kind = _enum(InvestmentKind.values, row, 'kind');
   return InvestmentSale(
     id: _read<int>(row, 'id'),
@@ -642,6 +646,7 @@ InvestmentSale _sale(Map<String, dynamic> row) {
     name: _read<String>(row, 'name'),
     quantity: _quantity(row, kind),
     note: _read<String>(row, 'note'),
+    description: version >= 9 ? _read<String?>(row, 'description') : null,
   );
 }
 

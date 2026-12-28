@@ -34,12 +34,12 @@ class EntryTile extends StatelessWidget {
       // What was bought says more than its category, which the icon shows too.
       title: hasNote ? entry.note : name,
       details: [?dayLabel, if (hasNote) name],
-      // An outing's or a gift's expense is changed only through it.
+      // An outing's or a bought gift's expense is changed only through it.
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => switch ((entry.outingId, entry.giftId)) {
             (final id?, _) => OutingScreen(id),
-            (_, final id?) => GiftLink(id),
+            (_, final id?) => GiftLink(id, entry),
             _ => TransactionFormScreen(entry: entry),
           },
         ),

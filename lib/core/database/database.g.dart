@@ -1695,6 +1695,17 @@ class $InvestmentsTable extends Investments
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1706,6 +1717,7 @@ class $InvestmentsTable extends Investments
     name,
     quantity,
     note,
+    description,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1762,6 +1774,15 @@ class $InvestmentsTable extends Investments
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1811,6 +1832,10 @@ class $InvestmentsTable extends Investments
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
     );
   }
 
@@ -1841,6 +1866,9 @@ class Investment extends DataClass implements Insertable<Investment> {
   /// Soot of gold, a number of coins, or units of what [name] says.
   final double? quantity;
   final String note;
+
+  /// Anything else to remember, such as the price of gold that day.
+  final String? description;
   const Investment({
     required this.id,
     required this.amount,
@@ -1851,6 +1879,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     required this.name,
     this.quantity,
     required this.note,
+    this.description,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1874,6 +1903,9 @@ class Investment extends DataClass implements Insertable<Investment> {
       map['quantity'] = Variable<double>(quantity);
     }
     map['note'] = Variable<String>(note);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
     return map;
   }
 
@@ -1894,6 +1926,9 @@ class Investment extends DataClass implements Insertable<Investment> {
           ? const Value.absent()
           : Value(quantity),
       note: Value(note),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
     );
   }
 
@@ -1916,6 +1951,7 @@ class Investment extends DataClass implements Insertable<Investment> {
       name: serializer.fromJson<String>(json['name']),
       quantity: serializer.fromJson<double?>(json['quantity']),
       note: serializer.fromJson<String>(json['note']),
+      description: serializer.fromJson<String?>(json['description']),
     );
   }
   @override
@@ -1935,6 +1971,7 @@ class Investment extends DataClass implements Insertable<Investment> {
       'name': serializer.toJson<String>(name),
       'quantity': serializer.toJson<double?>(quantity),
       'note': serializer.toJson<String>(note),
+      'description': serializer.toJson<String?>(description),
     };
   }
 
@@ -1948,6 +1985,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     String? name,
     Value<double?> quantity = const Value.absent(),
     String? note,
+    Value<String?> description = const Value.absent(),
   }) => Investment(
     id: id ?? this.id,
     amount: amount ?? this.amount,
@@ -1958,6 +1996,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     name: name ?? this.name,
     quantity: quantity.present ? quantity.value : this.quantity,
     note: note ?? this.note,
+    description: description.present ? description.value : this.description,
   );
   Investment copyWithCompanion(InvestmentsCompanion data) {
     return Investment(
@@ -1970,6 +2009,9 @@ class Investment extends DataClass implements Insertable<Investment> {
       name: data.name.present ? data.name.value : this.name,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
       note: data.note.present ? data.note.value : this.note,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
     );
   }
 
@@ -1984,7 +2026,8 @@ class Investment extends DataClass implements Insertable<Investment> {
           ..write('coinSoot: $coinSoot, ')
           ..write('name: $name, ')
           ..write('quantity: $quantity, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('description: $description')
           ..write(')'))
         .toString();
   }
@@ -2000,6 +2043,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     name,
     quantity,
     note,
+    description,
   );
   @override
   bool operator ==(Object other) =>
@@ -2013,7 +2057,8 @@ class Investment extends DataClass implements Insertable<Investment> {
           other.coinSoot == this.coinSoot &&
           other.name == this.name &&
           other.quantity == this.quantity &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.description == this.description);
 }
 
 class InvestmentsCompanion extends UpdateCompanion<Investment> {
@@ -2026,6 +2071,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
   final Value<String> name;
   final Value<double?> quantity;
   final Value<String> note;
+  final Value<String?> description;
   const InvestmentsCompanion({
     this.id = const Value.absent(),
     this.amount = const Value.absent(),
@@ -2036,6 +2082,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     this.name = const Value.absent(),
     this.quantity = const Value.absent(),
     this.note = const Value.absent(),
+    this.description = const Value.absent(),
   });
   InvestmentsCompanion.insert({
     this.id = const Value.absent(),
@@ -2047,6 +2094,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     this.name = const Value.absent(),
     this.quantity = const Value.absent(),
     this.note = const Value.absent(),
+    this.description = const Value.absent(),
   }) : amount = Value(amount),
        date = Value(date),
        kind = Value(kind);
@@ -2060,6 +2108,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Expression<String>? name,
     Expression<double>? quantity,
     Expression<String>? note,
+    Expression<String>? description,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2071,6 +2120,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       if (name != null) 'name': name,
       if (quantity != null) 'quantity': quantity,
       if (note != null) 'note': note,
+      if (description != null) 'description': description,
     });
   }
 
@@ -2084,6 +2134,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Value<String>? name,
     Value<double?>? quantity,
     Value<String>? note,
+    Value<String?>? description,
   }) {
     return InvestmentsCompanion(
       id: id ?? this.id,
@@ -2095,6 +2146,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       name: name ?? this.name,
       quantity: quantity ?? this.quantity,
       note: note ?? this.note,
+      description: description ?? this.description,
     );
   }
 
@@ -2132,6 +2184,9 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
     return map;
   }
 
@@ -2146,7 +2201,8 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
           ..write('coinSoot: $coinSoot, ')
           ..write('name: $name, ')
           ..write('quantity: $quantity, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('description: $description')
           ..write(')'))
         .toString();
   }
@@ -4809,6 +4865,17 @@ class $InvestmentSalesTable extends InvestmentSales
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4820,6 +4887,7 @@ class $InvestmentSalesTable extends InvestmentSales
     name,
     quantity,
     note,
+    description,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4878,6 +4946,15 @@ class $InvestmentSalesTable extends InvestmentSales
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4927,6 +5004,10 @@ class $InvestmentSalesTable extends InvestmentSales
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
     );
   }
 
@@ -4953,6 +5034,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
   final String name;
   final double quantity;
   final String note;
+  final String? description;
   const InvestmentSale({
     required this.id,
     required this.amount,
@@ -4963,6 +5045,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     required this.name,
     required this.quantity,
     required this.note,
+    this.description,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4986,6 +5069,9 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     map['name'] = Variable<String>(name);
     map['quantity'] = Variable<double>(quantity);
     map['note'] = Variable<String>(note);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
     return map;
   }
 
@@ -5004,6 +5090,9 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
       name: Value(name),
       quantity: Value(quantity),
       note: Value(note),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
     );
   }
 
@@ -5026,6 +5115,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
       name: serializer.fromJson<String>(json['name']),
       quantity: serializer.fromJson<double>(json['quantity']),
       note: serializer.fromJson<String>(json['note']),
+      description: serializer.fromJson<String?>(json['description']),
     );
   }
   @override
@@ -5045,6 +5135,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
       'name': serializer.toJson<String>(name),
       'quantity': serializer.toJson<double>(quantity),
       'note': serializer.toJson<String>(note),
+      'description': serializer.toJson<String?>(description),
     };
   }
 
@@ -5058,6 +5149,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     String? name,
     double? quantity,
     String? note,
+    Value<String?> description = const Value.absent(),
   }) => InvestmentSale(
     id: id ?? this.id,
     amount: amount ?? this.amount,
@@ -5068,6 +5160,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     name: name ?? this.name,
     quantity: quantity ?? this.quantity,
     note: note ?? this.note,
+    description: description.present ? description.value : this.description,
   );
   InvestmentSale copyWithCompanion(InvestmentSalesCompanion data) {
     return InvestmentSale(
@@ -5080,6 +5173,9 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
       name: data.name.present ? data.name.value : this.name,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
       note: data.note.present ? data.note.value : this.note,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
     );
   }
 
@@ -5094,7 +5190,8 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
           ..write('coinSoot: $coinSoot, ')
           ..write('name: $name, ')
           ..write('quantity: $quantity, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('description: $description')
           ..write(')'))
         .toString();
   }
@@ -5110,6 +5207,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     name,
     quantity,
     note,
+    description,
   );
   @override
   bool operator ==(Object other) =>
@@ -5123,7 +5221,8 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
           other.coinSoot == this.coinSoot &&
           other.name == this.name &&
           other.quantity == this.quantity &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.description == this.description);
 }
 
 class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
@@ -5136,6 +5235,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
   final Value<String> name;
   final Value<double> quantity;
   final Value<String> note;
+  final Value<String?> description;
   const InvestmentSalesCompanion({
     this.id = const Value.absent(),
     this.amount = const Value.absent(),
@@ -5146,6 +5246,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     this.name = const Value.absent(),
     this.quantity = const Value.absent(),
     this.note = const Value.absent(),
+    this.description = const Value.absent(),
   });
   InvestmentSalesCompanion.insert({
     this.id = const Value.absent(),
@@ -5157,6 +5258,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     this.name = const Value.absent(),
     required double quantity,
     this.note = const Value.absent(),
+    this.description = const Value.absent(),
   }) : amount = Value(amount),
        date = Value(date),
        kind = Value(kind),
@@ -5171,6 +5273,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     Expression<String>? name,
     Expression<double>? quantity,
     Expression<String>? note,
+    Expression<String>? description,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5182,6 +5285,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
       if (name != null) 'name': name,
       if (quantity != null) 'quantity': quantity,
       if (note != null) 'note': note,
+      if (description != null) 'description': description,
     });
   }
 
@@ -5195,6 +5299,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     Value<String>? name,
     Value<double>? quantity,
     Value<String>? note,
+    Value<String?>? description,
   }) {
     return InvestmentSalesCompanion(
       id: id ?? this.id,
@@ -5206,6 +5311,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
       name: name ?? this.name,
       quantity: quantity ?? this.quantity,
       note: note ?? this.note,
+      description: description ?? this.description,
     );
   }
 
@@ -5243,6 +5349,9 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
     return map;
   }
 
@@ -5257,7 +5366,8 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
           ..write('coinSoot: $coinSoot, ')
           ..write('name: $name, ')
           ..write('quantity: $quantity, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('description: $description')
           ..write(')'))
         .toString();
   }
@@ -9823,6 +9933,7 @@ typedef $$InvestmentsTableCreateCompanionBuilder =
       Value<String> name,
       Value<double?> quantity,
       Value<String> note,
+      Value<String?> description,
     });
 typedef $$InvestmentsTableUpdateCompanionBuilder =
     InvestmentsCompanion Function({
@@ -9835,6 +9946,7 @@ typedef $$InvestmentsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<double?> quantity,
       Value<String> note,
+      Value<String?> description,
     });
 
 final class $$InvestmentsTableReferences
@@ -9934,6 +10046,11 @@ class $$InvestmentsTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10041,6 +10158,11 @@ class $$InvestmentsTableOrderingComposer
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$InvestmentsTableAnnotationComposer
@@ -10078,6 +10200,11 @@ class $$InvestmentsTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
 
   Expression<T> debtsRefs<T extends Object>(
     Expression<T> Function($$DebtsTableAnnotationComposer a) f,
@@ -10167,6 +10294,7 @@ class $$InvestmentsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<double?> quantity = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<String?> description = const Value.absent(),
               }) => InvestmentsCompanion(
                 id: id,
                 amount: amount,
@@ -10177,6 +10305,7 @@ class $$InvestmentsTableTableManager
                 name: name,
                 quantity: quantity,
                 note: note,
+                description: description,
               ),
           createCompanionCallback:
               ({
@@ -10189,6 +10318,7 @@ class $$InvestmentsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<double?> quantity = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<String?> description = const Value.absent(),
               }) => InvestmentsCompanion.insert(
                 id: id,
                 amount: amount,
@@ -10199,6 +10329,7 @@ class $$InvestmentsTableTableManager
                 name: name,
                 quantity: quantity,
                 note: note,
+                description: description,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -12779,6 +12910,7 @@ typedef $$InvestmentSalesTableCreateCompanionBuilder =
       Value<String> name,
       required double quantity,
       Value<String> note,
+      Value<String?> description,
     });
 typedef $$InvestmentSalesTableUpdateCompanionBuilder =
     InvestmentSalesCompanion Function({
@@ -12791,6 +12923,7 @@ typedef $$InvestmentSalesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<double> quantity,
       Value<String> note,
+      Value<String?> description,
     });
 
 class $$InvestmentSalesTableFilterComposer
@@ -12848,6 +12981,11 @@ class $$InvestmentSalesTableFilterComposer
     column: $table.note,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$InvestmentSalesTableOrderingComposer
@@ -12903,6 +13041,11 @@ class $$InvestmentSalesTableOrderingComposer
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$InvestmentSalesTableAnnotationComposer
@@ -12940,6 +13083,11 @@ class $$InvestmentSalesTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
 }
 
 class $$InvestmentSalesTableTableManager
@@ -12988,6 +13136,7 @@ class $$InvestmentSalesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<double> quantity = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<String?> description = const Value.absent(),
               }) => InvestmentSalesCompanion(
                 id: id,
                 amount: amount,
@@ -12998,6 +13147,7 @@ class $$InvestmentSalesTableTableManager
                 name: name,
                 quantity: quantity,
                 note: note,
+                description: description,
               ),
           createCompanionCallback:
               ({
@@ -13010,6 +13160,7 @@ class $$InvestmentSalesTableTableManager
                 Value<String> name = const Value.absent(),
                 required double quantity,
                 Value<String> note = const Value.absent(),
+                Value<String?> description = const Value.absent(),
               }) => InvestmentSalesCompanion.insert(
                 id: id,
                 amount: amount,
@@ -13020,6 +13171,7 @@ class $$InvestmentSalesTableTableManager
                 name: name,
                 quantity: quantity,
                 note: note,
+                description: description,
               ),
           withReferenceMapper: (p0) => p0
               .map(

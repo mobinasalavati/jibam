@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/time/now_provider.dart';
 import '../debts/data/debt_check.dart';
 import '../home/presentation/home_screen.dart';
+import '../reports/presentation/providers/reports_provider.dart';
 import '../reports/presentation/reports_screen.dart';
 import '../telegram/presentation/providers/telegram_provider.dart';
 import '../transactions/presentation/transactions_screen.dart';
@@ -42,6 +43,13 @@ class _AppShellState extends ConsumerState<AppShell>
     if (state == AppLifecycleState.resumed) ref.invalidate(nowProvider);
   }
 
+  void _show(int index) {
+    // Coming back to the report shows the current period, not the one that
+    // was last looked through.
+    if (index != _currentIndex) ref.invalidate(reportDayProvider);
+    setState(() => _currentIndex = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     final error = ref.watch(telegramErrorProvider);
@@ -73,7 +81,7 @@ class _AppShellState extends ConsumerState<AppShell>
       index: _currentIndex,
       children: [
         HomeScreen(
-          onShowAllTransactions: () => setState(() => _currentIndex = 1),
+          onShowAllTransactions: () => _show(1),
           onMenu: () => _scaffold.currentState?.openDrawer(),
         ),
         const TransactionsScreen(),
@@ -105,7 +113,7 @@ class _AppShellState extends ConsumerState<AppShell>
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: (index) => setState(() => _currentIndex = index),
+        onDestinationSelected: _show,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
