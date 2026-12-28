@@ -72,6 +72,29 @@ void main() {
     expect(container.read(reportKindProvider), PeriodKind.week);
   });
 
+  testWidgets('leaving the app brings the report back to today', (tester) async {
+    await pumpScreen(tester, const AppShell());
+    await tester.tap(find.text('گزارش'));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AppShell)),
+    );
+    container.read(reportDayProvider.notifier).state = DateTime(2025, 11, 1);
+    await tester.pumpAndSettle();
+
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+
+    expect(container.read(reportDayProvider), isNull);
+  });
+
   testWidgets('the menu says which version this is', (tester) async {
     await pumpScreen(tester, const AppShell(), size: const Size(360, 1200));
 

@@ -41,6 +41,9 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) ref.invalidate(nowProvider);
+    // Leaving the app is leaving the report too. Not on a mere "inactive",
+    // which a pulled-down notification also raises.
+    if (state == AppLifecycleState.hidden) ref.invalidate(reportDayProvider);
   }
 
   void _show(int index) {
