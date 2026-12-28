@@ -184,7 +184,9 @@ void main() {
 
   testWidgets('a restore runs recurring generation', (tester) async {
     final data = sampleBackup();
+    // Income is what is still recorded by itself.
     final rule = data.recurring.single.copyWith(
+      type: TransactionType.income,
       frequency: RecurrenceFrequency.daily,
       startDate: DateTime.now().subtract(const Duration(days: 10)),
       lastGeneratedDate: DateTime.now().subtract(const Duration(days: 3)),

@@ -99,6 +99,9 @@ class TransactionRepository {
   /// picked from the expenses follows its expense's amount and day.
   Future<void> update(TransactionEntry entry) => _db.transaction(() async {
     final gift = await _giftOfOwnExpense(entry.id);
+    if (entry.dueId != null && entry.type != TransactionType.expense) {
+      throw StateError('A paid recurring cost stays an expense.');
+    }
     var row = entry;
     if (gift != null) {
       if (entry.type == TransactionType.expense) {

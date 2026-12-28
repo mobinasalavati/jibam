@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/database.dart';
+import '../domain/recurring_schedule.dart';
 
 class RecurringRepository {
   RecurringRepository(this._db);
@@ -24,6 +25,7 @@ class RecurringRepository {
     required TransactionType type,
     required RecurrenceFrequency frequency,
     required DateTime startDate,
+    bool startIsDue = false,
   }) {
     return _db
         .into(_db.recurringTransactions)
@@ -36,13 +38,132 @@ class RecurringRepository {
             type: type,
             frequency: frequency,
             startDate: startDate,
-            lastGeneratedDate: startDate,
+            // The day before, so that nothing is generated yet.
+            lastGeneratedDate: startIsDue ? _dayBefore(startDate) : startDate,
+            startIsDue: Value(startIsDue),
           ),
         );
   }
 
-  Future<void> update(RecurringTransaction recurring) =>
-      _db.update(_db.recurringTransactions).replace(recurring);
+  /// Changes what is to come: costs already due are first kept as they were.
+  Future<void> update(RecurringTransaction recurring, {DateTime? now}) =>
+      _db.transaction(() async {
+        final old = await getById(recurring.id);
+        var next = recurring;
+        if (old != null && old.type == TransactionType.expense) {
+          await materialize(old, asOf: now ?? DateTime.now());
+          final kept = (await getById(recurring.id))!;
+          final started = (await _duesOf(recurring.id)).isNotEmpty;
+          next = recurring.copyWith(
+            lastGeneratedDate: recurring.startIsDue && !started
+                ? _dayBefore(recurring.startDate)
+                : kept.lastGeneratedDate,
+          );
+        }
+        await _db.update(_db.recurringTransactions).replace(next);
+      });
+
+  Stream<List<RecurringDue>> watchDues() =>
+      _db.select(_db.recurringDues).watch();
+
+  Future<List<RecurringDue>> _duesOf(int ruleId) => (_db.select(
+    _db.recurringDues,
+  )..where((d) => d.recurringId.equals(ruleId))).get();
+
+  /// Keeps each cost that has come due by [asOf] as a row of its own.
+  Future<void> materialize(
+    RecurringTransaction rule, {
+    required DateTime asOf,
+  }) => _db.transaction(() async {
+    final current = await getById(rule.id);
+    if (current == null) return;
+    final taken = [for (final d in await _duesOf(rule.id)) dayOfKey(d.day)];
+    final days = scheduleDays(current, taken, until: asOf);
+    if (days.isEmpty) return;
+    for (final day in days) {
+      await _dueFor(current, day);
+    }
+    await updateLastGeneratedDate(id: rule.id, lastGeneratedDate: days.last);
+  });
+
+  Future<RecurringDue> _dueFor(
+    RecurringTransaction rule,
+    DateTime day,
+  ) async {
+    Future<RecurringDue?> find() =>
+        (_db.select(_db.recurringDues)..where(
+              (d) => d.recurringId.equals(rule.id) & d.day.equals(dayKey(day)),
+            ))
+            .getSingleOrNull();
+    final kept = await find();
+    if (kept != null) return kept;
+    await _db
+        .into(_db.recurringDues)
+        .insert(
+          RecurringDuesCompanion.insert(
+            recurringId: rule.id,
+            day: dayKey(day),
+            amount: rule.amount,
+          ),
+        );
+    return (await find())!;
+  }
+
+  Future<bool> _isPaid(int dueId) async =>
+      (await (_db.select(_db.transactionEntries)
+                ..where((t) => t.dueId.equals(dueId)))
+              .get())
+          .isNotEmpty;
+
+  /// Records the expense of the cost due on [day]; false if it was already
+  /// paid or set aside.
+  Future<bool> pay(
+    int ruleId,
+    DateTime day, {
+    int? amount,
+    required DateTime date,
+  }) => _db.transaction(() async {
+    final rule = await getById(ruleId);
+    if (rule == null) return false;
+    final due = await _dueFor(rule, day);
+    if (due.skipped || await _isPaid(due.id)) return false;
+    await _db
+        .into(_db.transactionEntries)
+        .insert(
+          TransactionEntriesCompanion.insert(
+            amount: amount ?? due.amount,
+            date: date,
+            accountId: rule.accountId,
+            categoryId: Value(rule.categoryId),
+            note: Value(rule.note),
+            type: TransactionType.expense,
+            dueId: Value(due.id),
+          ),
+        );
+    return true;
+  });
+
+  /// Sets the cost due on [day] aside without recording it.
+  Future<void> skip(int ruleId, DateTime day) => _db.transaction(() async {
+    final rule = await getById(ruleId);
+    if (rule == null) return;
+    final due = await _dueFor(rule, day);
+    if (await _isPaid(due.id)) return;
+    await (_db.update(_db.recurringDues)..where((d) => d.id.equals(due.id)))
+        .write(const RecurringDuesCompanion(skipped: Value(true)));
+  });
+
+  Future<List<UnpaidDue>> getUnpaid({required DateTime until}) async {
+    final paid = await (_db.select(
+      _db.transactionEntries,
+    )..where((t) => t.dueId.isNotNull())).get();
+    return unpaidDues(
+      rules: await getAll(),
+      dues: await _db.select(_db.recurringDues).get(),
+      paidDueIds: {for (final t in paid) t.dueId!},
+      until: until,
+    );
+  }
 
   Future<void> updateLastGeneratedDate({
     required int id,
@@ -57,7 +178,20 @@ class RecurringRepository {
     );
   }
 
-  Future<void> delete(int id) => (_db.delete(
-    _db.recurringTransactions,
-  )..where((r) => r.id.equals(id))).go();
+  /// What was paid stays, no longer tied to the rule.
+  Future<void> delete(int id) => _db.transaction(() async {
+    final ids = [for (final d in await _duesOf(id)) d.id];
+    await (_db.update(_db.transactionEntries)
+          ..where((t) => t.dueId.isIn(ids)))
+        .write(const TransactionEntriesCompanion(dueId: Value(null)));
+    await (_db.delete(
+      _db.recurringDues,
+    )..where((d) => d.recurringId.equals(id))).go();
+    await (_db.delete(
+      _db.recurringTransactions,
+    )..where((r) => r.id.equals(id))).go();
+  });
+
+  static DateTime _dayBefore(DateTime date) =>
+      DateTime(date.year, date.month, date.day - 1);
 }

@@ -12,3 +12,7 @@ final recurringTransactionsProvider =
     StreamProvider<List<RecurringTransaction>>((ref) {
       return ref.watch(recurringRepositoryProvider).watchAll();
     });
+
+final recurringDuesProvider = StreamProvider<List<RecurringDue>>(
+  (ref) => ref.watch(recurringRepositoryProvider).watchDues(),
+);

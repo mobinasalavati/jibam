@@ -17,6 +17,7 @@ import '../gifts/presentation/gifts_screen.dart';
 import '../import/presentation/import_screen.dart';
 import '../debts/presentation/debts_screen.dart';
 import '../investments/presentation/investments_screen.dart';
+import '../payments/presentation/payments_screen.dart';
 import '../recurring/presentation/recurring_screen.dart';
 import '../security/presentation/pin_setup_screen.dart';
 import '../telegram/presentation/telegram_screen.dart';
@@ -69,6 +70,11 @@ class AppDrawer extends ConsumerWidget {
               Icons.diamond_outlined,
               'سرمایه‌ی من',
               const InvestmentsScreen(),
+            ),
+            item(
+              Icons.event_available_outlined,
+              'پرداخت‌های این ماه',
+              const PaymentsScreen(),
             ),
             item(
               Icons.account_balance_outlined,

@@ -30,7 +30,8 @@ void main() {
   });
 
   testWidgets('the menu opens on the right with everything', (tester) async {
-    await pumpScreen(tester, const AppShell());
+    // Tall enough for the whole list, which scrolls on a phone.
+    await pumpScreen(tester, const AppShell(), size: const Size(360, 1000));
 
     await tester.tap(find.byTooltip('منو'));
     await tester.pumpAndSettle();
@@ -38,6 +39,7 @@ void main() {
     expect(tester.getTopRight(find.byType(Drawer)).dx, 360);
     for (final item in [
       'سرمایه‌ی من',
+      'پرداخت‌های این ماه',
       'بودجه و هدف',
       'دسته‌ها',
       'تراکنش‌های تکراری',

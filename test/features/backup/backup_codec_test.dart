@@ -35,7 +35,7 @@ void main() {
   test('round trip keeps investments and sales', () {
     final decoded = decodeBackup(encodedSample());
 
-    expect(decoded.version, 12);
+    expect(decoded.version, 13);
     expect(decoded.investments, sampleBackup().investments);
     expect(decoded.sales, sampleBackup().sales);
   });
@@ -201,7 +201,7 @@ void main() {
   final invalid = <String, String>{
     'truncated text': '{',
     'not an object': '[]',
-    'unknown version': broken((j) => j['version'] = 13),
+    'unknown version': broken((j) => j['version'] = 14),
     'zero quantity': broken((j) => row(j, 'sales', 0)['quantity'] = 0),
     'negative quantity': broken(
       (j) => row(j, 'investments', 0)['quantity'] = -1,

@@ -6,7 +6,6 @@ import '../../claims/presentation/claims_screen.dart';
 import '../../claims/presentation/providers/claims_provider.dart';
 import '../../investments/presentation/labels.dart';
 import '../../debts/domain/debt_math.dart';
-import '../../debts/presentation/debt_detail_screen.dart';
 import '../../debts/presentation/debts_screen.dart';
 import '../../debts/presentation/providers/debts_provider.dart';
 
@@ -37,6 +36,9 @@ import '../../transactions/presentation/transaction_form_screen.dart';
 import 'providers/hide_amounts_provider.dart';
 import 'providers/home_provider.dart';
 import '../../../core/widgets/help_button.dart';
+import '../../payments/domain/month_payments.dart';
+import '../../payments/presentation/payments_screen.dart';
+import '../../payments/presentation/providers/payments_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, this.onShowAllTransactions, this.onMenu});
@@ -230,38 +232,62 @@ class _Reminders extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(nowProvider);
     final due = reminders(
       ref.watch(debtStatesProvider).value ?? const <DebtState>[],
-      ref.watch(nowProvider),
+      now,
     );
-    if (due.isEmpty) return const SizedBox.shrink();
+    final recurring = recurringReminders(
+      ref.watch(unpaidDuesProvider).value ?? const [],
+      now,
+    );
+    if (due.isEmpty && recurring.isEmpty) return const SizedBox.shrink();
+    final names = {
+      for (final c
+          in ref.watch(allCategoriesProvider).value ?? const <Category>[])
+        c.id: c.name,
+    };
+    String when(int left) => switch (left) {
+      < 0 => '${-left} روز از سررسید گذشته',
+      0 => 'امروز',
+      1 => 'فردا',
+      _ => '$left روز دیگر',
+    };
+    String money(int amount) => HiddenAmounts.of(context)
+        ? HiddenAmounts.mask
+        : formatToman(amount);
+    void open() => Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const PaymentsScreen()));
+    Widget bell(int left) => Icon(
+      Icons.notifications_active_outlined,
+      color: left < 0 ? AppColors.expense : AppColors.primary,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AppListCard(
         children: [
           for (final (state, left) in due)
             ListTile(
-              leading: Icon(
-                Icons.notifications_active_outlined,
-                color: left < 0 ? AppColors.expense : AppColors.primary,
-              ),
-              title: Text(
-                'قسط ${state.name}: ${switch (left) {
-                  < 0 => '${-left} روز از سررسید گذشته',
-                  0 => 'امروز',
-                  1 => 'فردا',
-                  _ => '$left روز دیگر',
-                }}',
-              ),
+              leading: bell(left),
+              title: Text('قسط ${state.name}: ${when(left)}'),
               subtitle: Text(
                 '${formatJalaliDate(state.nextDue!)} · '
-                '${HiddenAmounts.of(context) ? HiddenAmounts.mask : formatToman(state.nextDueAmount)}',
+                '${money(state.nextDueAmount)}',
               ),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => DebtDetailScreen(state.debt.id),
-                ),
+              onTap: open,
+            ),
+          for (final r in recurring)
+            ListTile(
+              leading: bell(r.daysLeft),
+              title: Text(
+                '${ruleName(r.first.rule, names)}: ${when(r.daysLeft)}',
               ),
+              subtitle: Text(
+                '${formatJalaliDate(r.first.day)} · ${money(r.first.amount)}'
+                '${r.dueCount > 1 ? ' · ${r.dueCount} نوبت پرداخت‌نشده' : ''}',
+              ),
+              onTap: open,
             ),
         ],
       ),

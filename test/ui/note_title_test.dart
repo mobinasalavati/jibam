@@ -50,6 +50,7 @@ void main() {
           frequency: RecurrenceFrequency.monthly,
           startDate: DateTime(2026, 1, 1),
           lastGeneratedDate: DateTime(2026, 1, 1),
+          startIsDue: false,
         ),
       ],
     );

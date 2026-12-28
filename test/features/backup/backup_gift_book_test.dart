@@ -93,7 +93,7 @@ void main() {
   test('round trips item, coin, gold and cash', () {
     final decoded = decodeBackup(encoded());
     expect(decoded.gifts, data.gifts);
-    expect(backupVersion, 12);
+    expect(backupVersion, 13);
   });
 
   test('restores a version 9 file', () {

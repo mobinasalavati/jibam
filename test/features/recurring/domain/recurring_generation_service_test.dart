@@ -32,7 +32,7 @@ void main() {
     await recurringRepository.add(
       amount: 1000,
       accountId: accountId,
-      type: TransactionType.expense,
+      type: TransactionType.income,
       frequency: RecurrenceFrequency.daily,
       startDate: DateTime(2026, 1, 1),
     );
@@ -72,7 +72,7 @@ void main() {
     await recurringRepository.add(
       amount: 500,
       accountId: accountId,
-      type: TransactionType.expense,
+      type: TransactionType.income,
       frequency: RecurrenceFrequency.daily,
       startDate: DateTime(2026, 1, 1),
     );

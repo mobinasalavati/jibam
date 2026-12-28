@@ -48,6 +48,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   /// A payment of a debt stays an expense in its category.
   bool get _linked => widget.entry?.debtId != null;
 
+  /// A payment of a recurring cost stays an expense.
+  bool get _ofDue => widget.entry?.dueId != null;
+
   bool get _isEditing => widget.entry != null;
 
   @override
@@ -266,7 +269,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               ),
             ],
             selected: {_type},
-            onSelectionChanged: _linked
+            onSelectionChanged: _linked || _ofDue
                 ? null
                 : (selection) => setState(() {
                     _type = selection.first;

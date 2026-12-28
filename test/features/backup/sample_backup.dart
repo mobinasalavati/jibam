@@ -48,6 +48,7 @@ BackupData sampleBackup() => BackupData(
       frequency: RecurrenceFrequency.monthly,
       startDate: DateTime(2026, 1, 15),
       lastGeneratedDate: DateTime(2026, 12, 15),
+      startIsDue: false,
     ),
   ],
   investments: [

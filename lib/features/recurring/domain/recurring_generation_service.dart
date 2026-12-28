@@ -13,7 +13,8 @@ class RecurringGenerationService {
   final RecurringRepository _recurringRepository;
   final TransactionRepository _transactionRepository;
 
-  /// For every recurring transaction, inserts a real [TransactionEntry] for
+  /// A recurring cost is only kept as due, for the user to confirm. For every
+  /// recurring income, inserts a real [TransactionEntry] for
   /// each occurrence due between its `lastGeneratedDate` and [asOf], then
   /// advances `lastGeneratedDate` to the last occurrence generated.
   ///
@@ -34,6 +35,10 @@ class RecurringGenerationService {
           // generated these occurrences since the list was read.
           final recurring = await _recurringRepository.getById(listed.id);
           if (recurring == null) return;
+          if (recurring.type == TransactionType.expense) {
+            await _recurringRepository.materialize(recurring, asOf: now);
+            return;
+          }
           final occurrences = dueOccurrences(
             lastGeneratedDate: recurring.lastGeneratedDate,
             startDate: recurring.startDate,

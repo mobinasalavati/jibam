@@ -125,6 +125,7 @@ Future<void> pumpScreen(
         allTransactionsProvider.overrideWith((ref) => Stream.value(data)),
         filteredTransactionsProvider.overrideWith((ref) => Stream.value(data)),
         recurringTransactionsProvider.overrideWith((ref) => Stream.value(recurring)),
+        if (db == null) recurringDuesProvider.overrideWith((ref) => Stream.value(const [])),
         investmentsProvider.overrideWith((ref) => Stream.value(investments)),
         investmentSalesProvider.overrideWith((ref) => Stream.value(sales)),
         if (db == null || topUps != null)

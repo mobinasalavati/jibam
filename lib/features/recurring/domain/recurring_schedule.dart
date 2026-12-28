@@ -76,3 +76,82 @@ List<DateTime> dueOccurrences({
   }
   return occurrences;
 }
+
+/// A calendar day as one number, which no time zone can move.
+int dayKey(DateTime date) => date.year * 10000 + date.month * 100 + date.day;
+
+DateTime dayOfKey(int key) =>
+    DateTime(key ~/ 10000, key ~/ 100 % 100, key % 100);
+
+/// What one rule may fall on only once: its Jalali month or year, or its day.
+int _periodOf(DateTime date, RecurrenceFrequency frequency) {
+  switch (frequency) {
+    case RecurrenceFrequency.daily:
+    case RecurrenceFrequency.weekly:
+      return dayKey(date);
+    case RecurrenceFrequency.monthly:
+      final j = Jalali.fromDateTime(date);
+      return j.year * 100 + j.month;
+    case RecurrenceFrequency.yearly:
+      return Jalali.fromDateTime(date).year;
+  }
+}
+
+/// The days [rule] comes due after those already generated, up to [until].
+/// A period that one of the [taken] days is in gets no second one.
+List<DateTime> scheduleDays(
+  RecurringTransaction rule,
+  Iterable<DateTime> taken, {
+  required DateTime until,
+}) {
+  final start = dayOfKey(dayKey(rule.startDate));
+  final last = dayOfKey(dayKey(rule.lastGeneratedDate));
+  final end = dayKey(until);
+  final used = {for (final day in taken) _periodOf(day, rule.frequency)};
+  final days = <DateTime>[];
+  var next = rule.startIsDue && last.isBefore(start)
+      ? start
+      : nextOccurrence(last, rule.frequency, startDate: start);
+  while (dayKey(next) <= end) {
+    final day = dayOfKey(dayKey(next));
+    if (used.add(_periodOf(day, rule.frequency))) days.add(day);
+    next = nextOccurrence(day, rule.frequency, startDate: start);
+  }
+  return days;
+}
+
+/// A recurring cost that is neither paid nor set aside.
+class UnpaidDue {
+  const UnpaidDue(this.rule, this.day, this.amount);
+  final RecurringTransaction rule;
+  final DateTime day;
+  final int amount;
+}
+
+/// The unpaid costs up to [until], oldest first: those kept in [dues] without
+/// a payment, and those the schedules will bring.
+List<UnpaidDue> unpaidDues({
+  required List<RecurringTransaction> rules,
+  required List<RecurringDue> dues,
+  required Set<int> paidDueIds,
+  required DateTime until,
+}) {
+  final end = dayKey(until);
+  final result = <UnpaidDue>[];
+  for (final rule in rules) {
+    if (rule.type != TransactionType.expense) continue;
+    final own = [
+      for (final due in dues)
+        if (due.recurringId == rule.id) due,
+    ];
+    for (final due in own) {
+      if (due.skipped || paidDueIds.contains(due.id) || due.day > end) continue;
+      result.add(UnpaidDue(rule, dayOfKey(due.day), due.amount));
+    }
+    final taken = [for (final due in own) dayOfKey(due.day)];
+    for (final day in scheduleDays(rule, taken, until: until)) {
+      result.add(UnpaidDue(rule, day, rule.amount));
+    }
+  }
+  return result..sort((a, b) => a.day.compareTo(b.day));
+}

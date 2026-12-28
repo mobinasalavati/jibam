@@ -15,6 +15,7 @@ class BackupRepository {
         categories: await _db.select(_db.categories).get(),
         transactions: await _db.select(_db.transactionEntries).get(),
         recurring: await _db.select(_db.recurringTransactions).get(),
+        recurringDues: await _db.select(_db.recurringDues).get(),
         budgets: await _db.select(_db.budgets).get(),
         goals: await _db.select(_db.goals).get(),
         investments: await _db.select(_db.investments).get(),
@@ -47,6 +48,7 @@ class BackupRepository {
       await _db.delete(_db.outings).go();
       await _db.delete(_db.investmentPayments).go();
       await _db.delete(_db.debts).go();
+      await _db.delete(_db.recurringDues).go();
       await _db.delete(_db.recurringTransactions).go();
       await _db.delete(_db.budgets).go();
       await _db.delete(_db.goals).go();
@@ -65,6 +67,7 @@ class BackupRepository {
         batch.insertAll(_db.outingCosts, data.outingCosts);
         batch.insertAll(_db.outingShares, data.outingShares);
         batch.insertAll(_db.recurringTransactions, data.recurring);
+        batch.insertAll(_db.recurringDues, data.recurringDues);
         batch.insertAll(_db.investments, data.investments);
         batch.insertAll(_db.investmentTopUps, data.investmentTopUps);
         batch.insertAll(_db.debts, data.debts);

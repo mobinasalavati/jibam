@@ -5,6 +5,7 @@ import 'package:financial_management/features/budget/presentation/budget_screen.
 import 'package:financial_management/features/categories/presentation/categories_screen.dart';
 import 'package:financial_management/features/claims/presentation/claims_screen.dart';
 import 'package:financial_management/features/debts/presentation/debts_screen.dart';
+import 'package:financial_management/features/payments/presentation/payments_screen.dart';
 import 'package:financial_management/features/gifts/presentation/gifts_screen.dart';
 import 'package:financial_management/features/home/presentation/home_screen.dart';
 import 'package:financial_management/features/import/presentation/import_screen.dart';
@@ -37,6 +38,7 @@ const pages = <HelpTopic, Widget>{
   HelpTopic.reports: ReportsScreen(),
   HelpTopic.investments: InvestmentsScreen(),
   HelpTopic.debts: DebtsScreen(),
+  HelpTopic.payments: PaymentsScreen(),
   HelpTopic.claims: ClaimsScreen(),
   HelpTopic.outing: OutingFormScreen(),
   HelpTopic.budget: BudgetScreen(),

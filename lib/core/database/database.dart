@@ -70,6 +70,10 @@ class TransactionEntries extends Table {
 
   /// Paid before the current schedule was set, so it covers no installment.
   BoolColumn get beforeSchedule => boolean().nullable()();
+
+  /// The recurring cost this expense pays. One expense at most for each,
+  /// held by the index `one_payment_per_due`.
+  IntColumn get dueId => integer().nullable().references(RecurringDues, #id)();
 }
 
 /// Recurring transfers are not supported: `type` must be `income` or
@@ -86,6 +90,28 @@ class RecurringTransactions extends Table {
   IntColumn get frequency => intEnum<RecurrenceFrequency>()();
   DateTimeColumn get startDate => dateTime()();
   DateTimeColumn get lastGeneratedDate => dateTime()();
+
+  /// The start date is itself the first time due, not one period before it.
+  BoolColumn get startIsDue => boolean().withDefault(const Constant(false))();
+}
+
+/// One time a recurring cost has come due. It is paid when an expense points
+/// at it; recurring income has no such rows.
+class RecurringDues extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get recurringId => integer().references(RecurringTransactions, #id)();
+
+  /// The calendar day as yyyymmdd, so that no time zone can move it.
+  IntColumn get day => integer()();
+  IntColumn get amount => integer()();
+
+  /// Set aside without an expense.
+  BoolColumn get skipped => boolean().withDefault(const Constant(false))();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {recurringId, day},
+  ];
 }
 
 /// The monthly limit of an expense category. A row without a limit only
@@ -291,6 +317,7 @@ class Notices extends Table {
     Categories,
     TransactionEntries,
     RecurringTransactions,
+    RecurringDues,
     Budgets,
     Goals,
     Investments,
@@ -312,12 +339,13 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await customStatement(_onePaymentPerDue);
       await _seedDefaultCategories();
     },
     // Not one transaction, and the version is saved last: every step has
@@ -391,6 +419,21 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) {
         await _addMissingColumn(m, debts, debts.installments);
       }
+      // Before the gold move, which reads transactions and rules whole.
+      if (from < 14) {
+        await m.createTable(recurringDues);
+        await _addMissingColumn(
+          m,
+          transactionEntries,
+          transactionEntries.dueId,
+        );
+        await _addMissingColumn(
+          m,
+          recurringTransactions,
+          recurringTransactions.startIsDue,
+        );
+        await customStatement(_onePaymentPerDue);
+      }
       if (from < 4) await moveGoldToInvestments(this);
       // After everything that copies amounts.
       if (from < 12) await _storeHundredths();
@@ -400,10 +443,15 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
+  static const _onePaymentPerDue =
+      'CREATE UNIQUE INDEX IF NOT EXISTS one_payment_per_due '
+      'ON transaction_entries (due_id)';
+
   static const _moneyColumns = {
     'accounts': ['opening_balance'],
     'transaction_entries': ['amount'],
     'recurring_transactions': ['amount'],
+    'recurring_dues': ['amount'],
     'budgets': ['monthly_limit'],
     'goals': ['target_amount', 'saved_amount'],
     'investments': ['amount'],

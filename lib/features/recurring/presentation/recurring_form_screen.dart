@@ -35,6 +35,10 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
 
   bool get _isEditing => widget.recurring != null;
 
+  /// Whether the date is the first time due, as for every new cost.
+  bool get _startIsDue =>
+      widget.recurring?.startIsDue ?? _type == TransactionType.expense;
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +90,7 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
         type: _type,
         frequency: _frequency,
         startDate: _startDate,
+        startIsDue: _startIsDue,
       );
     }
     if (mounted) Navigator.of(context).pop();
@@ -124,10 +129,13 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
             ButtonSegment(value: TransactionType.income, label: Text('درآمد')),
           ],
           selected: {_type},
-          onSelectionChanged: (selection) => setState(() {
-            _type = selection.first;
-            _categoryId = null;
-          }),
+          // What was recorded or left unpaid belongs to the kind it has.
+          onSelectionChanged: _isEditing
+              ? null
+              : (selection) => setState(() {
+                  _type = selection.first;
+                  _categoryId = null;
+                }),
         ),
         const SizedBox(height: 16),
         AmountField(
@@ -173,7 +181,11 @@ class _RecurringFormScreenState extends ConsumerState<RecurringFormScreen> {
           onChanged: (value) => setState(() => _frequency = value!),
         ),
         const SizedBox(height: 16),
-        DateField(label: 'تاریخ شروع', date: _startDate, onTap: _pickDate),
+        DateField(
+          label: _startIsDue ? 'تاریخ اولین سررسید' : 'تاریخ شروع',
+          date: _startDate,
+          onTap: _pickDate,
+        ),
         const SizedBox(height: 16),
         TextFormField(
           inputFormatters: latinDigits,

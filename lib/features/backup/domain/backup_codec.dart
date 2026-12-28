@@ -8,15 +8,17 @@ import '../../debts/domain/debt_math.dart';
 import '../../debts/domain/installment_plan.dart';
 import '../../gifts/domain/received_kind.dart';
 import '../../outings/domain/outing_math.dart';
+import '../../recurring/domain/recurring_schedule.dart';
 
 /// Version 2 added budgets and goals, version 3 investments and their sales,
 /// version 4 debts and their payments, version 5 claims and their payments,
 /// version 6 outings, version 7 the goal that counts the investments and money
 /// added to purchases, version 8 gifts, version 9 the descriptions of
 /// investments and sales, version 10 received gifts and the occasion, version 11
-/// amounts in hundredths, version 12 installments that differ each month. Older
-/// files are still read.
-const backupVersion = 12;
+/// amounts in hundredths, version 12 installments that differ each month,
+/// version 13 the recurring costs that have come due. Older files are still
+/// read.
+const backupVersion = 13;
 
 class BackupData {
   const BackupData({
@@ -24,6 +26,7 @@ class BackupData {
     required this.categories,
     required this.transactions,
     required this.recurring,
+    this.recurringDues = const [],
     this.budgets = const [],
     this.goals = const [],
     this.investments = const [],
@@ -45,6 +48,7 @@ class BackupData {
   final List<Category> categories;
   final List<TransactionEntry> transactions;
   final List<RecurringTransaction> recurring;
+  final List<RecurringDue> recurringDues;
   final List<Budget> budgets;
   final List<Goal> goals;
   final List<Investment> investments;
@@ -113,6 +117,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'beforeSchedule': t.beforeSchedule,
           'outingId': t.outingId,
           'giftId': t.giftId,
+          'dueId': t.dueId,
         },
     ],
     'recurring': [
@@ -127,6 +132,17 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'frequency': r.frequency.index,
           'startDate': _seconds(r.startDate),
           'lastGeneratedDate': _seconds(r.lastGeneratedDate),
+          'startIsDue': r.startIsDue,
+        },
+    ],
+    'recurringDues': [
+      for (final d in data.recurringDues)
+        {
+          'id': d.id,
+          'recurringId': d.recurringId,
+          'day': d.day,
+          'amount': d.amount,
+          'skipped': d.skipped,
         },
     ],
     'budgets': [
@@ -357,6 +373,7 @@ BackupData decodeBackup(String source) {
       beforeSchedule: version >= 4 ? _read<bool?>(row, 'beforeSchedule') : null,
       outingId: version >= 6 ? _read<int?>(row, 'outingId') : null,
       giftId: version >= 8 ? _read<int?>(row, 'giftId') : null,
+      dueId: version >= 13 ? _read<int?>(row, 'dueId') : null,
     );
     checkReferences(entry.accountId, entry.categoryId, entry.amount);
     final destination = entry.toAccountId;
@@ -381,6 +398,7 @@ BackupData decodeBackup(String source) {
       frequency: _enum(RecurrenceFrequency.values, row, 'frequency'),
       startDate: _date(row, 'startDate'),
       lastGeneratedDate: _date(row, 'lastGeneratedDate'),
+      startIsDue: version >= 13 ? _read<bool>(row, 'startIsDue') : false,
     );
     checkReferences(rule.accountId, rule.categoryId, rule.amount);
     if (rule.type == TransactionType.transfer) {
@@ -390,6 +408,19 @@ BackupData decodeBackup(String source) {
     }
     recurring.add(rule);
   }
+
+  final dues = <RecurringDue>[
+    if (version >= 13)
+      for (final row in _rows(json, 'recurringDues'))
+        RecurringDue(
+          id: _read<int>(row, 'id'),
+          recurringId: _read<int>(row, 'recurringId'),
+          day: _read<int>(row, 'day'),
+          amount: _money(row),
+          skipped: _read<bool>(row, 'skipped'),
+        ),
+  ];
+  _checkDueRows(dues, recurring, transactions);
 
   final budgets = <Budget>[
     if (version != 1)
@@ -584,6 +615,7 @@ BackupData decodeBackup(String source) {
     categories: categories,
     transactions: transactions,
     recurring: recurring,
+    recurringDues: dues,
     budgets: budgets,
     goals: goals,
     investments: investments,
@@ -600,6 +632,34 @@ BackupData decodeBackup(String source) {
     outingShares: outingShares,
     version: version,
   );
+}
+
+/// Each due is one day of an expense rule, and one expense pays it at most.
+void _checkDueRows(
+  List<RecurringDue> dues,
+  List<RecurringTransaction> rules,
+  List<TransactionEntry> transactions,
+) {
+  final ids = _uniqueIds(dues.map((d) => d.id));
+  final ruleIds = {for (final r in rules) r.id};
+  final days = <(int, int)>{};
+  for (final due in dues) {
+    if (!ruleIds.contains(due.recurringId) ||
+        dayKey(dayOfKey(due.day)) != due.day ||
+        !days.add((due.recurringId, due.day))) {
+      throw const BackupFormatException('bad recurring due');
+    }
+  }
+  final paid = <int>{};
+  for (final entry in transactions) {
+    final dueId = entry.dueId;
+    if (dueId == null) continue;
+    if (!ids.contains(dueId) ||
+        !paid.add(dueId) ||
+        entry.type != TransactionType.expense) {
+      throw const BackupFormatException('bad payment of a due');
+    }
+  }
 }
 
 /// Received cash is exactly one income; no other received gift is money.
@@ -905,6 +965,7 @@ const _moneyKeys = {
   'accounts': ['openingBalance'],
   'transactions': ['amount'],
   'recurring': ['amount'],
+  'recurringDues': ['amount'],
   'budgets': ['monthlyLimit'],
   'goals': ['targetAmount', 'savedAmount'],
   'investments': ['amount'],

@@ -66,7 +66,12 @@ Future<void> rebuild(AppDatabase db, String table, String create) async {
       .map((c) => c.read<String>('name'))
       .where(
         (name) =>
-            !const {'outing_id', 'outing_person_id', 'gift_id'}.contains(name),
+            !const {
+              'outing_id',
+              'outing_person_id',
+              'gift_id',
+              'due_id',
+            }.contains(name),
       )
       .join(', ');
   await db.customStatement('CREATE TABLE kept AS SELECT $columns FROM $table');
