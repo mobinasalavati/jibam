@@ -62,9 +62,7 @@ class _SettleFormScreenState extends ConsumerState<SettleFormScreen> {
     final claim = widget.state.claim;
     final mine = claim.direction == ClaimDirection.theyOwe;
     return FormPage(
-      title: mine
-          ? 'گرفتم از ${claim.person}'
-          : 'دادم به ${claim.person}',
+      title: mine ? 'گرفتم از ${claim.person}' : 'دادم به ${claim.person}',
       formKey: _formKey,
       onSave: _save,
       children: [

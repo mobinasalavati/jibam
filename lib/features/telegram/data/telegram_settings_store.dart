@@ -73,9 +73,7 @@ class TelegramSettingsStore {
   }
 
   Future<DateTime> _readSentUntil(JalaliMonth current) async {
-    final stored = DateTime.tryParse(
-      await _prefs.getString(_sentUntil) ?? '',
-    );
+    final stored = DateTime.tryParse(await _prefs.getString(_sentUntil) ?? '');
     if (stored != null) return stored;
     // Written by the version that only sent monthly.
     final month = _parse(await _prefs.getString(_summaryMonth));

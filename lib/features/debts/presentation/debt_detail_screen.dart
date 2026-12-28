@@ -34,9 +34,7 @@ class DebtDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final states = ref.watch(debtStatesProvider);
-    final state = states.value
-        ?.where((s) => s.debt.id == debtId)
-        .firstOrNull;
+    final state = states.value?.where((s) => s.debt.id == debtId).firstOrNull;
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 

@@ -69,11 +69,7 @@ List<DateTime> dueOccurrences({
   required RecurrenceFrequency frequency,
 }) {
   final occurrences = <DateTime>[];
-  var next = nextOccurrence(
-    lastGeneratedDate,
-    frequency,
-    startDate: startDate,
-  );
+  var next = nextOccurrence(lastGeneratedDate, frequency, startDate: startDate);
   while (!next.isAfter(asOf)) {
     occurrences.add(next);
     next = nextOccurrence(next, frequency, startDate: startDate);

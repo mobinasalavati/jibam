@@ -19,9 +19,7 @@ List<ReportPeriod> periodsToSend({
   ) {
     due.add(period);
   }
-  return due.length > maxBacklog
-      ? due.sublist(due.length - maxBacklog)
-      : due;
+  return due.length > maxBacklog ? due.sublist(due.length - maxBacklog) : due;
 }
 
 /// The finished months after [lastSent], for the monthly backup file.
@@ -30,7 +28,5 @@ List<JalaliMonth> monthsToSend({
   required DateTime now,
 }) {
   final current = JalaliMonth.of(now);
-  return [
-    for (var m = lastSent.next; m.compareTo(current) < 0; m = m.next) m,
-  ];
+  return [for (var m = lastSent.next; m.compareTo(current) < 0; m = m.next) m];
 }

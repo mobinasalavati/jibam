@@ -71,11 +71,7 @@ class _ClaimFormScreenState extends ConsumerState<ClaimFormScreen> {
       if (mounted) Navigator.of(context).pop();
     } on ClaimError catch (error) {
       if (mounted) {
-        showClaimError(
-          context,
-          error,
-          overpaid: 'از مبلغ تسویه‌شده کمتر است.',
-        );
+        showClaimError(context, error, overpaid: 'از مبلغ تسویه‌شده کمتر است.');
       }
     }
   }
@@ -92,10 +88,7 @@ class _ClaimFormScreenState extends ConsumerState<ClaimFormScreen> {
           // Said from my side: what I gave is owed to me.
           SegmentedButton<ClaimDirection>(
             segments: const [
-              ButtonSegment(
-                value: ClaimDirection.theyOwe,
-                label: Text('دادم'),
-              ),
+              ButtonSegment(value: ClaimDirection.theyOwe, label: Text('دادم')),
               ButtonSegment(value: ClaimDirection.iOwe, label: Text('گرفتم')),
             ],
             selected: {_direction},

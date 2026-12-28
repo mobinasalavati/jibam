@@ -135,10 +135,7 @@ class _LoanFormScreenState extends ConsumerState<LoanFormScreen> {
         ),
         if (widget.existing == null) ...[
           gap,
-          AmountField(
-            controller: _received,
-            label: 'مبلغی که گرفتم (اختیاری)',
-          ),
+          AmountField(controller: _received, label: 'مبلغی که گرفتم (اختیاری)'),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('در درآمد ثبت شود'),

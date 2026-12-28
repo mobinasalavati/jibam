@@ -72,9 +72,8 @@ class DebtRepository {
     required DateTime date,
     String? note,
   }) => _change(() async {
-    final state = (await loadDebtStates(
-      _db,
-    )).firstWhere((s) => s.debt.id == debtId);
+    final state = (await loadDebtStates(_db))
+        .firstWhere((s) => s.debt.id == debtId);
     final text = note == null || note.trim().isEmpty ? state.name : note.trim();
     if (state.debt.kind == DebtKind.investment) {
       await _db
@@ -209,8 +208,6 @@ class DebtRepository {
     }
     return _db
         .into(_db.categories)
-        .insert(
-          CategoriesCompanion.insert(name: name, icon: icon, kind: kind),
-        );
+        .insert(CategoriesCompanion.insert(name: name, icon: icon, kind: kind));
   }
 }

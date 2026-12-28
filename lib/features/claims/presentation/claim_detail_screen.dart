@@ -28,9 +28,7 @@ class ClaimDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final states = ref.watch(claimStatesProvider);
-    final state = states.value
-        ?.where((s) => s.claim.id == claimId)
-        .firstOrNull;
+    final state = states.value?.where((s) => s.claim.id == claimId).firstOrNull;
     return HiddenAmounts(
       hidden: ref.watch(hideAmountsProvider),
       child: AppScaffold(
@@ -99,9 +97,9 @@ class ClaimDetailScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           GradientButton(
             label: mine ? 'گرفتم' : 'دادم',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => SettleFormScreen(state)),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => SettleFormScreen(state))),
           ),
         ],
         const SectionTitle('تسویه‌ها'),
@@ -133,8 +131,7 @@ class ClaimDetailScreen extends ConsumerWidget {
     final confirmed = await confirmDelete(
       context,
       title: 'حذف',
-      message:
-          'این ردیف حذف می‌شود. اگر هزینه‌ای برایش ثبت شده، در تراکنش‌ها می‌ماند.',
+      message: 'این ردیف حذف می‌شود. اگر هزینه‌ای برایش ثبت شده، در تراکنش‌ها می‌ماند.',
     );
     if (!confirmed) return;
     await repository.deleteClaim(claimId);

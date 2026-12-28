@@ -28,10 +28,9 @@ class InvestmentsScreen extends ConsumerWidget {
     final portfolio = ref.watch(portfolioProvider);
     final purchases = ref.watch(investmentsProvider).value ?? const [];
     final sales = ref.watch(investmentSalesProvider).value ?? const [];
-    final leftToPay =
-        (ref.watch(debtStatesProvider).value ?? const [])
-            .where((s) => s.investment != null)
-            .fold(0, (sum, s) => sum + s.remaining);
+    final leftToPay = (ref.watch(debtStatesProvider).value ?? const [])
+        .where((s) => s.investment != null)
+        .fold(0, (sum, s) => sum + s.remaining);
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 

@@ -63,10 +63,7 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
 
   ({List<int> friends, int mine}) get _split => splitBill(
     parseAmount(_total.text) ?? 0,
-    [
-      for (final f in _friends)
-        f.typed ? parseAmount(f.share.text) ?? 0 : null,
-    ],
+    [for (final f in _friends) f.typed ? parseAmount(f.share.text) ?? 0 : null],
   );
 
   /// Writes the automatic shares, except in the field being typed in.
@@ -100,9 +97,9 @@ class _BillFormScreenState extends ConsumerState<BillFormScreen> {
     if (picked != null) setState(() => _date = picked);
   }
 
-  void _say(String message) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(message)));
+  void _say(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _save() async {
     if (_iPaid) _refill(all: true);

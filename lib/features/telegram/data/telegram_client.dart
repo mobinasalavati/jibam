@@ -22,10 +22,9 @@ class TelegramChat {
 }
 
 /// Removes what comes along when a token is copied from a right-to-left chat.
-String normalizeToken(String input) => normalizeDigits(input).replaceAll(
-  RegExp(r'[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]'),
-  '',
-);
+String normalizeToken(String input) => normalizeDigits(
+  input,
+).replaceAll(RegExp(r'[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]'), '');
 
 /// Calls the Bot API with "simple" requests only: Telegram answers a CORS
 /// preflight with 501, so no JSON bodies or custom headers.
@@ -79,9 +78,10 @@ class TelegramClient {
       if (chat is! Map || chat['type'] != 'private') continue;
       final id = chat['id'];
       if (id is! int) continue;
-      final name = [chat['first_name'], chat['last_name']]
-          .whereType<String>()
-          .join(' ');
+      final name = [
+        chat['first_name'],
+        chat['last_name'],
+      ].whereType<String>().join(' ');
       chats[id] = TelegramChat(id, name.isEmpty ? '$id' : name);
     }
     return chats.values.toList();

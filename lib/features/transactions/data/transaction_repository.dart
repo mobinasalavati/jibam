@@ -94,10 +94,24 @@ class TransactionRepository {
         ),
   );
 
-  Future<void> update(TransactionEntry entry) => _checked(
-    entry.debtId,
-    () => _db.update(_db.transactionEntries).replace(entry),
-  );
+  /// My share of an outing is refused with a [StateError]: it changes only
+  /// through the outing.
+  Future<void> update(TransactionEntry entry) async {
+    await _refuseOutingExpense(entry.id);
+    await _checked(
+      entry.debtId,
+      () => _db.update(_db.transactionEntries).replace(entry),
+    );
+  }
+
+  Future<void> _refuseOutingExpense(int id) async {
+    final stored = await (_db.select(
+      _db.transactionEntries,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (stored?.outingId != null) {
+      throw StateError('An outing expense changes only through the outing.');
+    }
+  }
 
   /// A payment of a debt is saved only if it does not overpay it.
   Future<T> _checked<T>(int? debtId, Future<T> Function() write) =>
@@ -109,6 +123,10 @@ class TransactionRepository {
           return result;
         });
 
-  Future<void> delete(int id) =>
-      (_db.delete(_db.transactionEntries)..where((t) => t.id.equals(id))).go();
+  Future<void> delete(int id) async {
+    await _refuseOutingExpense(id);
+    await (_db.delete(
+      _db.transactionEntries,
+    )..where((t) => t.id.equals(id))).go();
+  }
 }

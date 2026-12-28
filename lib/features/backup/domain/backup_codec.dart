@@ -293,7 +293,9 @@ BackupData decodeBackup(String source) {
     );
     checkReferences(rule.accountId, rule.categoryId, rule.amount);
     if (rule.type == TransactionType.transfer) {
-      throw const BackupFormatException('recurring transfers are not supported');
+      throw const BackupFormatException(
+        'recurring transfers are not supported',
+      );
     }
     recurring.add(rule);
   }
@@ -340,13 +342,11 @@ BackupData decodeBackup(String source) {
 
   final investments = <Investment>[
     if (version >= 3)
-      for (final row in _rows(json, 'investments'))
-        _investment(row),
+      for (final row in _rows(json, 'investments')) _investment(row),
   ];
   final sales = <InvestmentSale>[
     if (version >= 3)
-      for (final row in _rows(json, 'sales'))
-        _sale(row),
+      for (final row in _rows(json, 'sales')) _sale(row),
   ];
   _uniqueIds(investments.map((i) => i.id));
   _uniqueIds(sales.map((s) => s.id));
@@ -574,11 +574,7 @@ T _read<T>(Map<String, dynamic> row, String key) {
   return value;
 }
 
-T _enum<T extends Enum>(
-  List<T> values,
-  Map<String, dynamic> row,
-  String key,
-) {
+T _enum<T extends Enum>(List<T> values, Map<String, dynamic> row, String key) {
   final index = _read<int>(row, key);
   if (index < 0 || index >= values.length) {
     throw BackupFormatException('bad value for "$key"');

@@ -14,6 +14,8 @@ void showClaimError(
       ClaimRefusal.badAmount => 'مبلغ باید بزرگتر از صفر باشد',
       ClaimRefusal.noName => 'اسم را بنویسید',
       ClaimRefusal.overShared => 'سهم دیگران از مبلغ کل بیشتر است.',
+      ClaimRefusal.outing =>
+        'این مورد از دورهمی ساخته شده؛ از همان‌جا تغییرش بده.',
     }),
   ),
 );

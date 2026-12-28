@@ -99,9 +99,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         final messenger = ScaffoldMessenger.of(context);
         Navigator.of(context).pop();
         messenger.showSnackBar(
-          SnackBar(
-            content: Text('در قسط ${debt.name} ثبت شد؛ جزو هزینه نیست'),
-          ),
+          SnackBar(content: Text('در قسط ${debt.name} ثبت شد؛ جزو هزینه نیست')),
         );
         return;
       }
@@ -225,8 +223,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           : expenseCategoriesProvider,
     );
 
-    final states =
-        ref.watch(debtStatesProvider).value ?? const <DebtState>[];
+    final states = ref.watch(debtStatesProvider).value ?? const <DebtState>[];
     final categoryName = categoriesAsync.value
         ?.where((c) => c.id == _categoryId)
         .firstOrNull

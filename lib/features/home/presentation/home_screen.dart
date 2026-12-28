@@ -248,9 +248,9 @@ class _Installments extends ConsumerWidget {
           title: const Text('وام و قسط‌ها'),
           subtitle: Text(maskedDueLine(context, states)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const DebtsScreen()),
-          ),
+          onTap: () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const DebtsScreen())),
         ),
       ),
     );
@@ -285,9 +285,8 @@ class _Claims extends ConsumerWidget {
             ].join(' · '),
           ),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ClaimsScreen()),
-          ),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const ClaimsScreen())),
         ),
       ),
     );
