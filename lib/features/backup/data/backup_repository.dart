@@ -22,6 +22,10 @@ class BackupRepository {
         investmentPayments: await _db.select(_db.investmentPayments).get(),
         claims: await _db.select(_db.claims).get(),
         claimPayments: await _db.select(_db.claimPayments).get(),
+        outings: await _db.select(_db.outings).get(),
+        outingPeople: await _db.select(_db.outingPeople).get(),
+        outingCosts: await _db.select(_db.outingCosts).get(),
+        outingShares: await _db.select(_db.outingShares).get(),
       ),
     );
   }
@@ -33,6 +37,10 @@ class BackupRepository {
       await _db.delete(_db.claimPayments).go();
       await _db.delete(_db.claims).go();
       await _db.delete(_db.transactionEntries).go();
+      await _db.delete(_db.outingShares).go();
+      await _db.delete(_db.outingCosts).go();
+      await _db.delete(_db.outingPeople).go();
+      await _db.delete(_db.outings).go();
       await _db.delete(_db.investmentPayments).go();
       await _db.delete(_db.debts).go();
       await _db.delete(_db.recurringTransactions).go();
@@ -46,6 +54,10 @@ class BackupRepository {
       await _db.batch((batch) {
         batch.insertAll(_db.accounts, data.accounts);
         batch.insertAll(_db.categories, data.categories);
+        batch.insertAll(_db.outings, data.outings);
+        batch.insertAll(_db.outingPeople, data.outingPeople);
+        batch.insertAll(_db.outingCosts, data.outingCosts);
+        batch.insertAll(_db.outingShares, data.outingShares);
         batch.insertAll(_db.recurringTransactions, data.recurring);
         batch.insertAll(_db.investments, data.investments);
         batch.insertAll(_db.debts, data.debts);

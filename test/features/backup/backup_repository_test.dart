@@ -18,22 +18,28 @@ void main() {
 
   tearDown(() => db.close());
 
-  test('replaceAll removes seeded categories that are not in the file', () async {
-    await repository.replaceAll(sampleBackup());
+  test(
+    'replaceAll removes seeded categories that are not in the file',
+    () async {
+      await repository.replaceAll(sampleBackup());
 
-    final data = await repository.read();
-    expect(data.categories, sampleBackup().categories);
-    expect(data.accounts, sampleBackup().accounts);
-    expect(data.transactions, sampleBackup().transactions);
-    expect(data.recurring, sampleBackup().recurring);
-  });
+      final data = await repository.read();
+      expect(data.categories, sampleBackup().categories);
+      expect(data.accounts, sampleBackup().accounts);
+      expect(data.transactions, sampleBackup().transactions);
+      expect(data.recurring, sampleBackup().recurring);
+    },
+  );
 
-  test('replaceAll works over existing rows that reference each other', () async {
-    await repository.replaceAll(sampleBackup());
-    await repository.replaceAll(sampleBackup());
+  test(
+    'replaceAll works over existing rows that reference each other',
+    () async {
+      await repository.replaceAll(sampleBackup());
+      await repository.replaceAll(sampleBackup());
 
-    expect((await repository.read()).transactions, hasLength(2));
-  });
+      expect((await repository.read()).transactions, hasLength(2));
+    },
+  );
 
   BackupData oldFile({bool recurringGold = false}) => BackupData(
     accounts: sampleBackup().accounts,
@@ -59,9 +65,7 @@ void main() {
     ],
     recurring: [
       if (recurringGold)
-        sampleBackup().recurring.single.copyWith(
-          categoryId: const Value(41),
-        ),
+        sampleBackup().recurring.single.copyWith(categoryId: const Value(41)),
     ],
     version: 2,
   );
@@ -193,10 +197,7 @@ void main() {
       recurring: const [],
     );
 
-    await expectLater(
-      repository.replaceAll(badReference),
-      throwsA(anything),
-    );
+    await expectLater(repository.replaceAll(badReference), throwsA(anything));
     expect((await repository.read()).accounts, sample.accounts);
   });
 }

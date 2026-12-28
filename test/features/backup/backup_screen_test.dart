@@ -231,9 +231,7 @@ void main() {
   ) async {
     await SharedPreferencesAsync().setInt(
       'last_backup_at',
-      DateTime.now()
-          .subtract(const Duration(days: 45))
-          .millisecondsSinceEpoch,
+      DateTime.now().subtract(const Duration(days: 45)).millisecondsSinceEpoch,
     );
     await pump(tester, const BackupScreen());
 

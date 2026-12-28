@@ -35,7 +35,7 @@ void main() {
   test('round trip keeps investments and sales', () {
     final decoded = decodeBackup(encodedSample());
 
-    expect(decoded.version, 5);
+    expect(decoded.version, 6);
     expect(decoded.investments, sampleBackup().investments);
     expect(decoded.sales, sampleBackup().sales);
   });
@@ -155,7 +155,7 @@ void main() {
   final invalid = <String, String>{
     'truncated text': '{',
     'not an object': '[]',
-    'unknown version': broken((j) => j['version'] = 6),
+    'unknown version': broken((j) => j['version'] = 7),
     'zero quantity': broken((j) => row(j, 'sales', 0)['quantity'] = 0),
     'negative quantity': broken(
       (j) => row(j, 'investments', 0)['quantity'] = -1,
@@ -195,9 +195,7 @@ void main() {
       (j) => (j['goals'] as List).add(row(j, 'goals', 0)),
     ),
     'missing list': broken((j) => j.remove('recurring')),
-    'wrong field type': broken(
-      (j) => row(j, 'accounts', 0)['name'] = 5,
-    ),
+    'wrong field type': broken((j) => row(j, 'accounts', 0)['name'] = 5),
     'unknown account': broken(
       (j) => row(j, 'transactions', 0)['accountId'] = 99,
     ),
@@ -229,9 +227,7 @@ void main() {
     'claim payment of zero': broken(
       (j) => row(j, 'claimPayments', 0)['amount'] = 0,
     ),
-    'claim without a name': broken(
-      (j) => row(j, 'claims', 0)['person'] = '  ',
-    ),
+    'claim without a name': broken((j) => row(j, 'claims', 0)['person'] = '  '),
     'unknown debt': broken((j) => row(j, 'transactions', 0)['debtId'] = 99),
     'payment of an unknown debt': broken(
       (j) => row(j, 'investmentPayments', 0)['debtId'] = 99,
@@ -255,9 +251,7 @@ void main() {
     'date without an installment': broken(
       (j) => row(j, 'debts', 0)['monthly'] = null,
     ),
-    'loan without a total': broken(
-      (j) => row(j, 'debts', 0)['total'] = null,
-    ),
+    'loan without a total': broken((j) => row(j, 'debts', 0)['total'] = null),
     'loan without a date': broken((j) => row(j, 'debts', 0)['date'] = null),
     'investment debt without an investment': broken(
       (j) => row(j, 'debts', 1)['investmentId'] = null,
@@ -278,10 +272,7 @@ void main() {
 
   invalid.forEach((name, source) {
     test('rejects $name', () {
-      expect(
-        () => decodeBackup(source),
-        throwsA(isA<BackupFormatException>()),
-      );
+      expect(() => decodeBackup(source), throwsA(isA<BackupFormatException>()));
     });
   });
 }

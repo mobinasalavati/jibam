@@ -1,13 +1,15 @@
 import 'dart:convert';
 
 import '../../../core/database/database.dart';
+import '../../../core/utils/fold_name.dart';
 import '../../claims/domain/claim_math.dart';
 import '../../debts/domain/debt_math.dart';
+import '../../outings/domain/outing_math.dart';
 
 /// Version 2 added budgets and goals, version 3 investments and their sales,
-/// version 4 debts and their payments, version 5 claims and their payments.
-/// Older files are still read.
-const backupVersion = 5;
+/// version 4 debts and their payments, version 5 claims and their payments,
+/// version 6 outings. Older files are still read.
+const backupVersion = 6;
 
 class BackupData {
   const BackupData({
@@ -23,6 +25,10 @@ class BackupData {
     this.investmentPayments = const [],
     this.claims = const [],
     this.claimPayments = const [],
+    this.outings = const [],
+    this.outingPeople = const [],
+    this.outingCosts = const [],
+    this.outingShares = const [],
     this.version = backupVersion,
   });
 
@@ -38,6 +44,10 @@ class BackupData {
   final List<InvestmentPayment> investmentPayments;
   final List<Claim> claims;
   final List<ClaimPayment> claimPayments;
+  final List<Outing> outings;
+  final List<OutingPerson> outingPeople;
+  final List<OutingCost> outingCosts;
+  final List<OutingShare> outingShares;
 
   /// The version of the file this was read from.
   final int version;
@@ -90,6 +100,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'toAccountId': t.toAccountId,
           'debtId': t.debtId,
           'beforeSchedule': t.beforeSchedule,
+          'outingId': t.outingId,
         },
     ],
     'recurring': [
@@ -186,6 +197,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'amount': c.amount,
           'date': _seconds(c.date),
           'note': c.note,
+          'outingPersonId': c.outingPersonId,
         },
     ],
     'claimPayments': [
@@ -195,6 +207,38 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'claimId': p.claimId,
           'amount': p.amount,
           'date': _seconds(p.date),
+        },
+    ],
+    'outings': [
+      for (final o in data.outings)
+        {
+          'id': o.id,
+          'title': o.title,
+          'date': _seconds(o.date),
+          'categoryId': o.categoryId,
+        },
+    ],
+    'outingPeople': [
+      for (final p in data.outingPeople)
+        {'id': p.id, 'outingId': p.outingId, 'name': p.name, 'isMe': p.isMe},
+    ],
+    'outingCosts': [
+      for (final c in data.outingCosts)
+        {
+          'id': c.id,
+          'outingId': c.outingId,
+          'payerId': c.payerId,
+          'amount': c.amount,
+          'note': c.note,
+        },
+    ],
+    'outingShares': [
+      for (final s in data.outingShares)
+        {
+          'id': s.id,
+          'costId': s.costId,
+          'personId': s.personId,
+          'amount': s.amount,
         },
     ],
   });
@@ -266,6 +310,7 @@ BackupData decodeBackup(String source) {
       toAccountId: _read<int?>(row, 'toAccountId'),
       debtId: version >= 4 ? _read<int?>(row, 'debtId') : null,
       beforeSchedule: version >= 4 ? _read<bool?>(row, 'beforeSchedule') : null,
+      outingId: version >= 6 ? _read<int?>(row, 'outingId') : null,
     );
     checkReferences(entry.accountId, entry.categoryId, entry.amount);
     final destination = entry.toAccountId;
@@ -382,6 +427,9 @@ BackupData decodeBackup(String source) {
           amount: _money(row),
           date: _date(row, 'date'),
           note: _read<String>(row, 'note'),
+          outingPersonId: version >= 6
+              ? _read<int?>(row, 'outingPersonId')
+              : null,
         ),
   ];
   final claimPayments = <ClaimPayment>[
@@ -396,6 +444,57 @@ BackupData decodeBackup(String source) {
   ];
   _checkClaimRows(claims, claimPayments);
 
+  final outings = <Outing>[
+    if (version >= 6)
+      for (final row in _rows(json, 'outings'))
+        Outing(
+          id: _read<int>(row, 'id'),
+          title: _read<String>(row, 'title'),
+          date: _date(row, 'date'),
+          categoryId: _read<int>(row, 'categoryId'),
+        ),
+  ];
+  final outingPeople = <OutingPerson>[
+    if (version >= 6)
+      for (final row in _rows(json, 'outingPeople'))
+        OutingPerson(
+          id: _read<int>(row, 'id'),
+          outingId: _read<int>(row, 'outingId'),
+          name: _read<String>(row, 'name'),
+          isMe: _read<bool>(row, 'isMe'),
+        ),
+  ];
+  final outingCosts = <OutingCost>[
+    if (version >= 6)
+      for (final row in _rows(json, 'outingCosts'))
+        OutingCost(
+          id: _read<int>(row, 'id'),
+          outingId: _read<int>(row, 'outingId'),
+          payerId: _read<int>(row, 'payerId'),
+          amount: _money(row),
+          note: _read<String>(row, 'note'),
+        ),
+  ];
+  final outingShares = <OutingShare>[
+    if (version >= 6)
+      for (final row in _rows(json, 'outingShares'))
+        OutingShare(
+          id: _read<int>(row, 'id'),
+          costId: _read<int>(row, 'costId'),
+          personId: _read<int>(row, 'personId'),
+          amount: _read<int?>(row, 'amount'),
+        ),
+  ];
+  _checkOutingRows(
+    outings,
+    outingPeople,
+    outingCosts,
+    outingShares,
+    expenseIds: expenseIds,
+    transactions: transactions,
+    claims: claims,
+  );
+
   return BackupData(
     accounts: accounts,
     categories: categories,
@@ -409,6 +508,10 @@ BackupData decodeBackup(String source) {
     investmentPayments: payments,
     claims: claims,
     claimPayments: claimPayments,
+    outings: outings,
+    outingPeople: outingPeople,
+    outingCosts: outingCosts,
+    outingShares: outingShares,
     version: version,
   );
 }
@@ -523,6 +626,84 @@ void _checkClaimRows(List<Claim> claims, List<ClaimPayment> payments) {
     payments: payments,
   ).any((s) => s.remaining < 0)) {
     throw const BackupFormatException('paid more than owed');
+  }
+}
+
+/// Every link of an outing stays inside it, and its costs can be shared out.
+void _checkOutingRows(
+  List<Outing> outings,
+  List<OutingPerson> people,
+  List<OutingCost> costs,
+  List<OutingShare> shares, {
+  required Set<int> expenseIds,
+  required List<TransactionEntry> transactions,
+  required List<Claim> claims,
+}) {
+  Never fail(String message) => throw BackupFormatException(message);
+  final outingIds = _uniqueIds(outings.map((o) => o.id));
+  _uniqueIds(people.map((p) => p.id));
+  final costIds = _uniqueIds(costs.map((c) => c.id));
+  _uniqueIds(shares.map((s) => s.id));
+
+  if (outings.any((o) => !expenseIds.contains(o.categoryId))) {
+    fail('outing without expense category');
+  }
+  if (people.any((p) => !outingIds.contains(p.outingId)) ||
+      costs.any((c) => !outingIds.contains(c.outingId)) ||
+      shares.any((s) => !costIds.contains(s.costId))) {
+    fail('unknown outing row');
+  }
+  for (final outing in outings) {
+    final own = [
+      for (final p in people)
+        if (p.outingId == outing.id) p,
+    ];
+    if (own.where((p) => p.isMe).length != 1) fail('outing without one me');
+    final names = {for (final p in own) foldName(p.name)};
+    if (own.any((p) => p.name.trim().isEmpty) || names.length != own.length) {
+      fail('bad names in an outing');
+    }
+    final ids = [for (final p in own) p.id];
+    for (final cost in costs.where((c) => c.outingId == outing.id)) {
+      final taking = [
+        for (final s in shares)
+          if (s.costId == cost.id) s,
+      ];
+      final typed = {for (final s in taking) s.personId: s.amount};
+      if (!ids.contains(cost.payerId) ||
+          typed.length != taking.length ||
+          !typed.keys.every(ids.contains)) {
+        fail('bad people of a cost');
+      }
+      final split = CostSplit(
+        payer: cost.payerId,
+        amount: cost.amount,
+        shares: typed,
+      );
+      if (costShares(ids, split) == null) fail('bad shares of a cost');
+    }
+  }
+
+  final friendIds = {
+    for (final p in people)
+      if (!p.isMe) p.id,
+  };
+  final claimed = <(int, ClaimDirection)>{};
+  for (final claim in claims) {
+    final personId = claim.outingPersonId;
+    if (personId == null) continue;
+    if (!friendIds.contains(personId) ||
+        !claimed.add((personId, claim.direction))) {
+      fail('bad claim of an outing');
+    }
+  }
+  final paid = <int>{};
+  for (final entry in transactions) {
+    final outingId = entry.outingId;
+    if (outingId == null) continue;
+    if (!outingIds.contains(outingId) || !paid.add(outingId)) {
+      fail('bad expense of an outing');
+    }
   }
 }
 

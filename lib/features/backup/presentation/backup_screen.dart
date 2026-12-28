@@ -98,7 +98,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           '${data.version == 1 ? '\nاین فایل قدیمی است؛ سقف‌ها و هدف‌های فعلی پاک می‌شوند.' : ''}'
           '${data.version < 3 ? '\nسرمایه‌ها و فروش‌های فعلی پاک می‌شوند.' : ''}'
           '${data.version < 4 ? '\nوام و قسط‌های فعلی پاک می‌شوند.' : ''}'
-          '${data.version < 5 ? '\nطلب و بدهی‌های فعلی پاک می‌شوند.' : ''}',
+          '${data.version < 5 ? '\nطلب و بدهی‌های فعلی پاک می‌شوند.' : ''}'
+          '${data.version < 6 ? '\nدورهمی‌های فعلی پاک می‌شوند.' : ''}',
         ),
         actions: [
           TextButton(
