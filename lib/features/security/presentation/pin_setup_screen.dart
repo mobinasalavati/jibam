@@ -46,8 +46,15 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Asks for the PIN again: an unlocked phone in another hand is not enough.
   Future<void> _disable() async {
-    await ref.read(pinStorageProvider).clearPin();
+    final storage = ref.read(pinStorageProvider);
+    final pin = normalizeDigits(_pinController.text.trim());
+    if (!await storage.verifyPin(pin)) {
+      if (mounted) setState(() => _error = 'رمز نادرست است');
+      return;
+    }
+    await storage.clearPin();
     ref.invalidate(securityEnabledProvider);
     if (mounted) Navigator.of(context).pop();
   }
@@ -78,6 +85,16 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                   const Text(
                     'قفل امنیتی فعال است',
                     textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _pinController,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'رمز فعلی',
+                      errorText: _error,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   OutlinedButton(

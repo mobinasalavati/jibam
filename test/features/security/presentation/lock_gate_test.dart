@@ -136,4 +136,31 @@ void main() {
 
     expect(find.text('ورود'), findsNothing);
   });
+
+  Future<void> tryDisable(WidgetTester tester, String pin) async {
+    await tester.enterText(find.widgetWithText(TextField, 'رمز فعلی'), pin);
+    await tester.tap(find.text('غیرفعال کردن قفل'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a wrong PIN does not disable the lock', (tester) async {
+    await storage().setPin('1234');
+    await pumpGate(tester, home: const PinSetupScreen());
+    await unlock(tester);
+
+    await tryDisable(tester, '9999');
+
+    expect(find.text('رمز نادرست است'), findsOneWidget);
+    expect(await storage().isPinSet(), isTrue);
+  });
+
+  testWidgets('the current PIN disables the lock', (tester) async {
+    await storage().setPin('1234');
+    await pumpGate(tester, home: const PinSetupScreen());
+    await unlock(tester);
+
+    await tryDisable(tester, '۱۲۳۴');
+
+    expect(await storage().isPinSet(), isFalse);
+  });
 }
