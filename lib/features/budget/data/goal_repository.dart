@@ -26,6 +26,7 @@ class GoalRepository {
         await _db.select(_db.investmentSales).get(),
         await loadDebtStates(_db),
         topUps: await _db.select(_db.investmentTopUps).get(),
+        gifts: await _db.select(_db.gifts).get(),
       ),
     );
   }

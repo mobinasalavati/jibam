@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/database/database.dart';
 import '../../../../core/database/database_provider.dart';
+import '../../../gifts/presentation/providers/gifts_provider.dart';
 import '../../data/investment_repository.dart';
 import '../../domain/holdings.dart';
 
@@ -28,11 +29,19 @@ final portfolioProvider = Provider<AsyncValue<Portfolio>>((ref) {
   final topUps = ref.watch(investmentTopUpsProvider);
   if (topUps.hasError) return AsyncError(topUps.error!, topUps.stackTrace!);
   if (!topUps.hasValue) return const AsyncLoading();
+  final gifts = ref.watch(giftsProvider);
+  if (gifts.hasError) return AsyncError(gifts.error!, gifts.stackTrace!);
+  if (!gifts.hasValue) return const AsyncLoading();
   return purchases.when(
     loading: () => const AsyncLoading(),
     error: AsyncError.new,
     data: (p) => sales.whenData(
-      (s) => portfolioAsOf(p, s, topUps: topUps.requireValue),
+      (s) => portfolioAsOf(
+        p,
+        s,
+        topUps: topUps.requireValue,
+        gifts: gifts.requireValue,
+      ),
     ),
   );
 });

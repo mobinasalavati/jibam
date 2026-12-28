@@ -9,8 +9,8 @@ import '../../outings/domain/outing_math.dart';
 /// Version 2 added budgets and goals, version 3 investments and their sales,
 /// version 4 debts and their payments, version 5 claims and their payments,
 /// version 6 outings, version 7 the goal that counts the investments and money
-/// added to purchases. Older files are still read.
-const backupVersion = 7;
+/// added to purchases, version 8 gifts. Older files are still read.
+const backupVersion = 8;
 
 class BackupData {
   const BackupData({
@@ -23,6 +23,7 @@ class BackupData {
     this.investments = const [],
     this.sales = const [],
     this.investmentTopUps = const [],
+    this.gifts = const [],
     this.debts = const [],
     this.investmentPayments = const [],
     this.claims = const [],
@@ -43,6 +44,7 @@ class BackupData {
   final List<Investment> investments;
   final List<InvestmentSale> sales;
   final List<InvestmentTopUp> investmentTopUps;
+  final List<Gift> gifts;
   final List<Debt> debts;
   final List<InvestmentPayment> investmentPayments;
   final List<Claim> claims;
@@ -104,6 +106,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'debtId': t.debtId,
           'beforeSchedule': t.beforeSchedule,
           'outingId': t.outingId,
+          'giftId': t.giftId,
         },
     ],
     'recurring': [
@@ -151,6 +154,22 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'name': i.name,
           'quantity': i.quantity,
           'note': i.note,
+        },
+    ],
+    'gifts': [
+      for (final g in data.gifts)
+        {
+          'id': g.id,
+          'person': g.person,
+          'title': g.title,
+          'source': g.source.index,
+          'date': g.date == null ? null : _seconds(g.date!),
+          'amount': g.amount,
+          'kind': g.kind?.index,
+          'coinType': g.coinType?.index,
+          'coinSoot': g.coinSoot,
+          'name': g.name,
+          'quantity': g.quantity,
         },
     ],
     'investmentTopUps': [
@@ -325,6 +344,7 @@ BackupData decodeBackup(String source) {
       debtId: version >= 4 ? _read<int?>(row, 'debtId') : null,
       beforeSchedule: version >= 4 ? _read<bool?>(row, 'beforeSchedule') : null,
       outingId: version >= 6 ? _read<int?>(row, 'outingId') : null,
+      giftId: version >= 8 ? _read<int?>(row, 'giftId') : null,
     );
     checkReferences(entry.accountId, entry.categoryId, entry.amount);
     final destination = entry.toAccountId;
@@ -412,6 +432,16 @@ BackupData decodeBackup(String source) {
   ];
   _uniqueIds(investments.map((i) => i.id));
   _uniqueIds(sales.map((s) => s.id));
+
+  final gifts = <Gift>[
+    if (version >= 8)
+      for (final row in _rows(json, 'gifts')) _gift(row),
+  ];
+  _uniqueIds(gifts.map((g) => g.id));
+  final giftIds = {for (final g in gifts) g.id};
+  if (transactions.any((t) => t.giftId != null && !giftIds.contains(t.giftId))) {
+    throw const BackupFormatException('bad gift link');
+  }
 
   final topUps = <InvestmentTopUp>[
     if (version >= 7)
@@ -544,6 +574,7 @@ BackupData decodeBackup(String source) {
     investments: investments,
     sales: sales,
     investmentTopUps: topUps,
+    gifts: gifts,
     debts: debts,
     investmentPayments: payments,
     claims: claims,
@@ -554,6 +585,34 @@ BackupData decodeBackup(String source) {
     outingShares: outingShares,
     version: version,
   );
+}
+
+Gift _gift(Map<String, dynamic> row) {
+  final gift = Gift(
+    id: _read<int>(row, 'id'),
+    person: _read<String>(row, 'person'),
+    title: _read<String>(row, 'title'),
+    source: _enum(GiftSource.values, row, 'source'),
+    date: row['date'] == null ? null : _date(row, 'date'),
+    amount: _read<int?>(row, 'amount'),
+    kind: row['kind'] == null
+        ? null
+        : _enum(InvestmentKind.values, row, 'kind'),
+    coinType: row['coinType'] == null
+        ? null
+        : _enum(CoinType.values, row, 'coinType'),
+    coinSoot: _read<int?>(row, 'coinSoot'),
+    name: _read<String>(row, 'name'),
+    quantity: _read<num?>(row, 'quantity')?.toDouble(),
+  );
+  // Holdings are worked out from these, so they must all be there.
+  if (gift.source == GiftSource.investment &&
+      (gift.date == null ||
+          gift.kind == null ||
+          (gift.quantity ?? 0) <= 0)) {
+    throw const BackupFormatException('bad gift');
+  }
+  return gift;
 }
 
 Investment _investment(Map<String, dynamic> row) {

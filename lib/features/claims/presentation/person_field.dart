@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/fold_name.dart';
+import '../../gifts/presentation/providers/gifts_provider.dart';
 import 'providers/claims_provider.dart';
 
 /// A free name, offering the ones written before.
@@ -26,7 +27,9 @@ class _PersonFieldState extends ConsumerState<PersonField> {
   @override
   Widget build(BuildContext context) {
     final claims = ref.watch(claimsProvider).value ?? const [];
+    final gifts = ref.watch(giftsProvider).value ?? const [];
     final names = <String, String>{
+      for (final g in gifts) foldName(g.person): g.person,
       for (final c in claims) foldName(c.person): c.person,
     };
     return RawAutocomplete<String>(

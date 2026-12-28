@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/widgets/transaction_tile.dart';
+import '../../gifts/presentation/gift_form_screen.dart';
 import '../../outings/presentation/outing_screen.dart';
 import 'transaction_form_screen.dart';
 
@@ -33,12 +34,13 @@ class EntryTile extends StatelessWidget {
       // What was bought says more than its category, which the icon shows too.
       title: hasNote ? entry.note : name,
       details: [?dayLabel, if (hasNote) name],
-      // An outing's expense is changed only through the outing.
+      // An outing's or a gift's expense is changed only through it.
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => switch (entry.outingId) {
-            final id? => OutingScreen(id),
-            null => TransactionFormScreen(entry: entry),
+          builder: (_) => switch ((entry.outingId, entry.giftId)) {
+            (final id?, _) => OutingScreen(id),
+            (_, final id?) => GiftLink(id),
+            _ => TransactionFormScreen(entry: entry),
           },
         ),
       ),

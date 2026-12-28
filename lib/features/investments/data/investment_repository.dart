@@ -169,7 +169,13 @@ class InvestmentRepository {
         final sales = await _db.select(_db.investmentSales).get();
         await _checkTopUps(purchases);
         final topUps = await _db.select(_db.investmentTopUps).get();
-        if (!holdingsStayNonNegative(purchases, sales, topUps: topUps)) {
+        final gifts = await _db.select(_db.gifts).get();
+        if (!holdingsStayNonNegative(
+          purchases,
+          sales,
+          topUps: topUps,
+          gifts: gifts,
+        )) {
           throw StateError('more sold than held');
         }
         await checkDebts(_db);

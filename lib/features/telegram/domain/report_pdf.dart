@@ -282,6 +282,7 @@ class ReportDocument {
     data.investments,
     data.sales,
     topUps: data.investmentTopUps,
+    gifts: data.gifts,
     before: report.period.endExclusive,
   ).totalCost;
 
@@ -317,6 +318,10 @@ class ReportDocument {
         topUps: [
           for (final t in data.investmentTopUps)
             if (t.date.isBefore(end)) t,
+        ],
+        gifts: [
+          for (final g in data.gifts)
+            if (g.date?.isBefore(end) ?? false) g,
         ],
       ),
     );

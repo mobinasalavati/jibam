@@ -60,6 +60,9 @@ class TransactionEntries extends Table {
   /// My share of an outing. It changes only through the outing.
   IntColumn get outingId => integer().nullable().references(Outings, #id)();
 
+  /// The gift whose expense this is; it changes only through the gift.
+  IntColumn get giftId => integer().nullable().references(Gifts, #id)();
+
   /// The loan or installment purchase this expense pays off.
   IntColumn get debtId => integer().nullable().references(Debts, #id)();
 
@@ -136,6 +139,28 @@ class InvestmentTopUps extends Table {
   DateTimeColumn get date => dateTime()();
 
   /// Added to the purchase's quantity, in the same unit.
+  RealColumn get quantity => real().nullable()();
+}
+
+/// Where a gift came from. Persisted by index: append only.
+enum GiftSource { bought, investment, earlier }
+
+/// Something given to someone.
+class Gifts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get person => text()();
+  TextColumn get title => text()();
+  IntColumn get source => intEnum<GiftSource>()();
+
+  /// Unknown for some gifts given before the app.
+  DateTimeColumn get date => dateTime().nullable()();
+  IntColumn get amount => integer().nullable()();
+
+  /// What left the investments, for [GiftSource.investment].
+  IntColumn get kind => intEnum<InvestmentKind>().nullable()();
+  IntColumn get coinType => intEnum<CoinType>().nullable()();
+  IntColumn get coinSoot => integer().nullable()();
+  TextColumn get name => text().withDefault(const Constant(''))();
   RealColumn get quantity => real().nullable()();
 }
 
@@ -256,6 +281,7 @@ class Notices extends Table {
     Investments,
     InvestmentSales,
     InvestmentTopUps,
+    Gifts,
     Notices,
     Debts,
     InvestmentPayments,
@@ -271,7 +297,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -325,6 +351,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 8) {
         await _addMissingColumn(m, goals, goals.countsInvestments);
         await m.createTable(investmentTopUps);
+      }
+      if (from < 9) {
+        await m.createTable(gifts);
+        await _addMissingColumn(m, transactionEntries, transactionEntries.giftId);
       }
       // Last, as it reads transactions with all their current columns.
       if (from < 4) await moveGoldToInvestments(this);

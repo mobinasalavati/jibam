@@ -948,6 +948,656 @@ class OutingsCompanion extends UpdateCompanion<Outing> {
   }
 }
 
+class $GiftsTable extends Gifts with TableInfo<$GiftsTable, Gift> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GiftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _personMeta = const VerificationMeta('person');
+  @override
+  late final GeneratedColumn<String> person = GeneratedColumn<String>(
+    'person',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<GiftSource, int> source =
+      GeneratedColumn<int>(
+        'source',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<GiftSource>($GiftsTable.$convertersource);
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<InvestmentKind?, int> kind =
+      GeneratedColumn<int>(
+        'kind',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<InvestmentKind?>($GiftsTable.$converterkindn);
+  @override
+  late final GeneratedColumnWithTypeConverter<CoinType?, int> coinType =
+      GeneratedColumn<int>(
+        'coin_type',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<CoinType?>($GiftsTable.$convertercoinTypen);
+  static const VerificationMeta _coinSootMeta = const VerificationMeta(
+    'coinSoot',
+  );
+  @override
+  late final GeneratedColumn<int> coinSoot = GeneratedColumn<int>(
+    'coin_soot',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<double> quantity = GeneratedColumn<double>(
+    'quantity',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    person,
+    title,
+    source,
+    date,
+    amount,
+    kind,
+    coinType,
+    coinSoot,
+    name,
+    quantity,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'gifts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Gift> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('person')) {
+      context.handle(
+        _personMeta,
+        person.isAcceptableOrUnknown(data['person']!, _personMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_personMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('coin_soot')) {
+      context.handle(
+        _coinSootMeta,
+        coinSoot.isAcceptableOrUnknown(data['coin_soot']!, _coinSootMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Gift map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Gift(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      person: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      source: $GiftsTable.$convertersource.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}source'],
+        )!,
+      ),
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      ),
+      kind: $GiftsTable.$converterkindn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}kind'],
+        ),
+      ),
+      coinType: $GiftsTable.$convertercoinTypen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}coin_type'],
+        ),
+      ),
+      coinSoot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}coin_soot'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}quantity'],
+      ),
+    );
+  }
+
+  @override
+  $GiftsTable createAlias(String alias) {
+    return $GiftsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<GiftSource, int, int> $convertersource =
+      const EnumIndexConverter<GiftSource>(GiftSource.values);
+  static JsonTypeConverter2<InvestmentKind, int, int> $converterkind =
+      const EnumIndexConverter<InvestmentKind>(InvestmentKind.values);
+  static JsonTypeConverter2<InvestmentKind?, int?, int?> $converterkindn =
+      JsonTypeConverter2.asNullable($converterkind);
+  static JsonTypeConverter2<CoinType, int, int> $convertercoinType =
+      const EnumIndexConverter<CoinType>(CoinType.values);
+  static JsonTypeConverter2<CoinType?, int?, int?> $convertercoinTypen =
+      JsonTypeConverter2.asNullable($convertercoinType);
+}
+
+class Gift extends DataClass implements Insertable<Gift> {
+  final int id;
+  final String person;
+  final String title;
+  final GiftSource source;
+
+  /// Unknown for some gifts given before the app.
+  final DateTime? date;
+  final int? amount;
+
+  /// What left the investments, for [GiftSource.investment].
+  final InvestmentKind? kind;
+  final CoinType? coinType;
+  final int? coinSoot;
+  final String name;
+  final double? quantity;
+  const Gift({
+    required this.id,
+    required this.person,
+    required this.title,
+    required this.source,
+    this.date,
+    this.amount,
+    this.kind,
+    this.coinType,
+    this.coinSoot,
+    required this.name,
+    this.quantity,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['person'] = Variable<String>(person);
+    map['title'] = Variable<String>(title);
+    {
+      map['source'] = Variable<int>($GiftsTable.$convertersource.toSql(source));
+    }
+    if (!nullToAbsent || date != null) {
+      map['date'] = Variable<DateTime>(date);
+    }
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
+    if (!nullToAbsent || kind != null) {
+      map['kind'] = Variable<int>($GiftsTable.$converterkindn.toSql(kind));
+    }
+    if (!nullToAbsent || coinType != null) {
+      map['coin_type'] = Variable<int>(
+        $GiftsTable.$convertercoinTypen.toSql(coinType),
+      );
+    }
+    if (!nullToAbsent || coinSoot != null) {
+      map['coin_soot'] = Variable<int>(coinSoot);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || quantity != null) {
+      map['quantity'] = Variable<double>(quantity);
+    }
+    return map;
+  }
+
+  GiftsCompanion toCompanion(bool nullToAbsent) {
+    return GiftsCompanion(
+      id: Value(id),
+      person: Value(person),
+      title: Value(title),
+      source: Value(source),
+      date: date == null && nullToAbsent ? const Value.absent() : Value(date),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      kind: kind == null && nullToAbsent ? const Value.absent() : Value(kind),
+      coinType: coinType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coinType),
+      coinSoot: coinSoot == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coinSoot),
+      name: Value(name),
+      quantity: quantity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantity),
+    );
+  }
+
+  factory Gift.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Gift(
+      id: serializer.fromJson<int>(json['id']),
+      person: serializer.fromJson<String>(json['person']),
+      title: serializer.fromJson<String>(json['title']),
+      source: $GiftsTable.$convertersource.fromJson(
+        serializer.fromJson<int>(json['source']),
+      ),
+      date: serializer.fromJson<DateTime?>(json['date']),
+      amount: serializer.fromJson<int?>(json['amount']),
+      kind: $GiftsTable.$converterkindn.fromJson(
+        serializer.fromJson<int?>(json['kind']),
+      ),
+      coinType: $GiftsTable.$convertercoinTypen.fromJson(
+        serializer.fromJson<int?>(json['coinType']),
+      ),
+      coinSoot: serializer.fromJson<int?>(json['coinSoot']),
+      name: serializer.fromJson<String>(json['name']),
+      quantity: serializer.fromJson<double?>(json['quantity']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'person': serializer.toJson<String>(person),
+      'title': serializer.toJson<String>(title),
+      'source': serializer.toJson<int>(
+        $GiftsTable.$convertersource.toJson(source),
+      ),
+      'date': serializer.toJson<DateTime?>(date),
+      'amount': serializer.toJson<int?>(amount),
+      'kind': serializer.toJson<int?>($GiftsTable.$converterkindn.toJson(kind)),
+      'coinType': serializer.toJson<int?>(
+        $GiftsTable.$convertercoinTypen.toJson(coinType),
+      ),
+      'coinSoot': serializer.toJson<int?>(coinSoot),
+      'name': serializer.toJson<String>(name),
+      'quantity': serializer.toJson<double?>(quantity),
+    };
+  }
+
+  Gift copyWith({
+    int? id,
+    String? person,
+    String? title,
+    GiftSource? source,
+    Value<DateTime?> date = const Value.absent(),
+    Value<int?> amount = const Value.absent(),
+    Value<InvestmentKind?> kind = const Value.absent(),
+    Value<CoinType?> coinType = const Value.absent(),
+    Value<int?> coinSoot = const Value.absent(),
+    String? name,
+    Value<double?> quantity = const Value.absent(),
+  }) => Gift(
+    id: id ?? this.id,
+    person: person ?? this.person,
+    title: title ?? this.title,
+    source: source ?? this.source,
+    date: date.present ? date.value : this.date,
+    amount: amount.present ? amount.value : this.amount,
+    kind: kind.present ? kind.value : this.kind,
+    coinType: coinType.present ? coinType.value : this.coinType,
+    coinSoot: coinSoot.present ? coinSoot.value : this.coinSoot,
+    name: name ?? this.name,
+    quantity: quantity.present ? quantity.value : this.quantity,
+  );
+  Gift copyWithCompanion(GiftsCompanion data) {
+    return Gift(
+      id: data.id.present ? data.id.value : this.id,
+      person: data.person.present ? data.person.value : this.person,
+      title: data.title.present ? data.title.value : this.title,
+      source: data.source.present ? data.source.value : this.source,
+      date: data.date.present ? data.date.value : this.date,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      coinType: data.coinType.present ? data.coinType.value : this.coinType,
+      coinSoot: data.coinSoot.present ? data.coinSoot.value : this.coinSoot,
+      name: data.name.present ? data.name.value : this.name,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Gift(')
+          ..write('id: $id, ')
+          ..write('person: $person, ')
+          ..write('title: $title, ')
+          ..write('source: $source, ')
+          ..write('date: $date, ')
+          ..write('amount: $amount, ')
+          ..write('kind: $kind, ')
+          ..write('coinType: $coinType, ')
+          ..write('coinSoot: $coinSoot, ')
+          ..write('name: $name, ')
+          ..write('quantity: $quantity')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    person,
+    title,
+    source,
+    date,
+    amount,
+    kind,
+    coinType,
+    coinSoot,
+    name,
+    quantity,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Gift &&
+          other.id == this.id &&
+          other.person == this.person &&
+          other.title == this.title &&
+          other.source == this.source &&
+          other.date == this.date &&
+          other.amount == this.amount &&
+          other.kind == this.kind &&
+          other.coinType == this.coinType &&
+          other.coinSoot == this.coinSoot &&
+          other.name == this.name &&
+          other.quantity == this.quantity);
+}
+
+class GiftsCompanion extends UpdateCompanion<Gift> {
+  final Value<int> id;
+  final Value<String> person;
+  final Value<String> title;
+  final Value<GiftSource> source;
+  final Value<DateTime?> date;
+  final Value<int?> amount;
+  final Value<InvestmentKind?> kind;
+  final Value<CoinType?> coinType;
+  final Value<int?> coinSoot;
+  final Value<String> name;
+  final Value<double?> quantity;
+  const GiftsCompanion({
+    this.id = const Value.absent(),
+    this.person = const Value.absent(),
+    this.title = const Value.absent(),
+    this.source = const Value.absent(),
+    this.date = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.coinType = const Value.absent(),
+    this.coinSoot = const Value.absent(),
+    this.name = const Value.absent(),
+    this.quantity = const Value.absent(),
+  });
+  GiftsCompanion.insert({
+    this.id = const Value.absent(),
+    required String person,
+    required String title,
+    required GiftSource source,
+    this.date = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.coinType = const Value.absent(),
+    this.coinSoot = const Value.absent(),
+    this.name = const Value.absent(),
+    this.quantity = const Value.absent(),
+  }) : person = Value(person),
+       title = Value(title),
+       source = Value(source);
+  static Insertable<Gift> custom({
+    Expression<int>? id,
+    Expression<String>? person,
+    Expression<String>? title,
+    Expression<int>? source,
+    Expression<DateTime>? date,
+    Expression<int>? amount,
+    Expression<int>? kind,
+    Expression<int>? coinType,
+    Expression<int>? coinSoot,
+    Expression<String>? name,
+    Expression<double>? quantity,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (person != null) 'person': person,
+      if (title != null) 'title': title,
+      if (source != null) 'source': source,
+      if (date != null) 'date': date,
+      if (amount != null) 'amount': amount,
+      if (kind != null) 'kind': kind,
+      if (coinType != null) 'coin_type': coinType,
+      if (coinSoot != null) 'coin_soot': coinSoot,
+      if (name != null) 'name': name,
+      if (quantity != null) 'quantity': quantity,
+    });
+  }
+
+  GiftsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? person,
+    Value<String>? title,
+    Value<GiftSource>? source,
+    Value<DateTime?>? date,
+    Value<int?>? amount,
+    Value<InvestmentKind?>? kind,
+    Value<CoinType?>? coinType,
+    Value<int?>? coinSoot,
+    Value<String>? name,
+    Value<double?>? quantity,
+  }) {
+    return GiftsCompanion(
+      id: id ?? this.id,
+      person: person ?? this.person,
+      title: title ?? this.title,
+      source: source ?? this.source,
+      date: date ?? this.date,
+      amount: amount ?? this.amount,
+      kind: kind ?? this.kind,
+      coinType: coinType ?? this.coinType,
+      coinSoot: coinSoot ?? this.coinSoot,
+      name: name ?? this.name,
+      quantity: quantity ?? this.quantity,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (person.present) {
+      map['person'] = Variable<String>(person.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<int>(
+        $GiftsTable.$convertersource.toSql(source.value),
+      );
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<int>(
+        $GiftsTable.$converterkindn.toSql(kind.value),
+      );
+    }
+    if (coinType.present) {
+      map['coin_type'] = Variable<int>(
+        $GiftsTable.$convertercoinTypen.toSql(coinType.value),
+      );
+    }
+    if (coinSoot.present) {
+      map['coin_soot'] = Variable<int>(coinSoot.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<double>(quantity.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GiftsCompanion(')
+          ..write('id: $id, ')
+          ..write('person: $person, ')
+          ..write('title: $title, ')
+          ..write('source: $source, ')
+          ..write('date: $date, ')
+          ..write('amount: $amount, ')
+          ..write('kind: $kind, ')
+          ..write('coinType: $coinType, ')
+          ..write('coinSoot: $coinSoot, ')
+          ..write('name: $name, ')
+          ..write('quantity: $quantity')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $InvestmentsTable extends Investments
     with TableInfo<$InvestmentsTable, Investment> {
   @override
@@ -2169,6 +2819,18 @@ class $TransactionEntriesTable extends TransactionEntries
       'REFERENCES outings (id)',
     ),
   );
+  static const VerificationMeta _giftIdMeta = const VerificationMeta('giftId');
+  @override
+  late final GeneratedColumn<int> giftId = GeneratedColumn<int>(
+    'gift_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES gifts (id)',
+    ),
+  );
   static const VerificationMeta _debtIdMeta = const VerificationMeta('debtId');
   @override
   late final GeneratedColumn<int> debtId = GeneratedColumn<int>(
@@ -2206,6 +2868,7 @@ class $TransactionEntriesTable extends TransactionEntries
     type,
     toAccountId,
     outingId,
+    giftId,
     debtId,
     beforeSchedule,
   ];
@@ -2275,6 +2938,12 @@ class $TransactionEntriesTable extends TransactionEntries
         outingId.isAcceptableOrUnknown(data['outing_id']!, _outingIdMeta),
       );
     }
+    if (data.containsKey('gift_id')) {
+      context.handle(
+        _giftIdMeta,
+        giftId.isAcceptableOrUnknown(data['gift_id']!, _giftIdMeta),
+      );
+    }
     if (data.containsKey('debt_id')) {
       context.handle(
         _debtIdMeta,
@@ -2337,6 +3006,10 @@ class $TransactionEntriesTable extends TransactionEntries
         DriftSqlType.int,
         data['${effectivePrefix}outing_id'],
       ),
+      giftId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}gift_id'],
+      ),
       debtId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}debt_id'],
@@ -2371,6 +3044,9 @@ class TransactionEntry extends DataClass
   /// My share of an outing. It changes only through the outing.
   final int? outingId;
 
+  /// The gift whose expense this is; it changes only through the gift.
+  final int? giftId;
+
   /// The loan or installment purchase this expense pays off.
   final int? debtId;
 
@@ -2386,6 +3062,7 @@ class TransactionEntry extends DataClass
     required this.type,
     this.toAccountId,
     this.outingId,
+    this.giftId,
     this.debtId,
     this.beforeSchedule,
   });
@@ -2410,6 +3087,9 @@ class TransactionEntry extends DataClass
     }
     if (!nullToAbsent || outingId != null) {
       map['outing_id'] = Variable<int>(outingId);
+    }
+    if (!nullToAbsent || giftId != null) {
+      map['gift_id'] = Variable<int>(giftId);
     }
     if (!nullToAbsent || debtId != null) {
       map['debt_id'] = Variable<int>(debtId);
@@ -2437,6 +3117,9 @@ class TransactionEntry extends DataClass
       outingId: outingId == null && nullToAbsent
           ? const Value.absent()
           : Value(outingId),
+      giftId: giftId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(giftId),
       debtId: debtId == null && nullToAbsent
           ? const Value.absent()
           : Value(debtId),
@@ -2463,6 +3146,7 @@ class TransactionEntry extends DataClass
       ),
       toAccountId: serializer.fromJson<int?>(json['toAccountId']),
       outingId: serializer.fromJson<int?>(json['outingId']),
+      giftId: serializer.fromJson<int?>(json['giftId']),
       debtId: serializer.fromJson<int?>(json['debtId']),
       beforeSchedule: serializer.fromJson<bool?>(json['beforeSchedule']),
     );
@@ -2482,6 +3166,7 @@ class TransactionEntry extends DataClass
       ),
       'toAccountId': serializer.toJson<int?>(toAccountId),
       'outingId': serializer.toJson<int?>(outingId),
+      'giftId': serializer.toJson<int?>(giftId),
       'debtId': serializer.toJson<int?>(debtId),
       'beforeSchedule': serializer.toJson<bool?>(beforeSchedule),
     };
@@ -2497,6 +3182,7 @@ class TransactionEntry extends DataClass
     TransactionType? type,
     Value<int?> toAccountId = const Value.absent(),
     Value<int?> outingId = const Value.absent(),
+    Value<int?> giftId = const Value.absent(),
     Value<int?> debtId = const Value.absent(),
     Value<bool?> beforeSchedule = const Value.absent(),
   }) => TransactionEntry(
@@ -2509,6 +3195,7 @@ class TransactionEntry extends DataClass
     type: type ?? this.type,
     toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
     outingId: outingId.present ? outingId.value : this.outingId,
+    giftId: giftId.present ? giftId.value : this.giftId,
     debtId: debtId.present ? debtId.value : this.debtId,
     beforeSchedule: beforeSchedule.present
         ? beforeSchedule.value
@@ -2529,6 +3216,7 @@ class TransactionEntry extends DataClass
           ? data.toAccountId.value
           : this.toAccountId,
       outingId: data.outingId.present ? data.outingId.value : this.outingId,
+      giftId: data.giftId.present ? data.giftId.value : this.giftId,
       debtId: data.debtId.present ? data.debtId.value : this.debtId,
       beforeSchedule: data.beforeSchedule.present
           ? data.beforeSchedule.value
@@ -2548,6 +3236,7 @@ class TransactionEntry extends DataClass
           ..write('type: $type, ')
           ..write('toAccountId: $toAccountId, ')
           ..write('outingId: $outingId, ')
+          ..write('giftId: $giftId, ')
           ..write('debtId: $debtId, ')
           ..write('beforeSchedule: $beforeSchedule')
           ..write(')'))
@@ -2565,6 +3254,7 @@ class TransactionEntry extends DataClass
     type,
     toAccountId,
     outingId,
+    giftId,
     debtId,
     beforeSchedule,
   );
@@ -2581,6 +3271,7 @@ class TransactionEntry extends DataClass
           other.type == this.type &&
           other.toAccountId == this.toAccountId &&
           other.outingId == this.outingId &&
+          other.giftId == this.giftId &&
           other.debtId == this.debtId &&
           other.beforeSchedule == this.beforeSchedule);
 }
@@ -2595,6 +3286,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
   final Value<TransactionType> type;
   final Value<int?> toAccountId;
   final Value<int?> outingId;
+  final Value<int?> giftId;
   final Value<int?> debtId;
   final Value<bool?> beforeSchedule;
   const TransactionEntriesCompanion({
@@ -2607,6 +3299,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     this.type = const Value.absent(),
     this.toAccountId = const Value.absent(),
     this.outingId = const Value.absent(),
+    this.giftId = const Value.absent(),
     this.debtId = const Value.absent(),
     this.beforeSchedule = const Value.absent(),
   });
@@ -2620,6 +3313,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     required TransactionType type,
     this.toAccountId = const Value.absent(),
     this.outingId = const Value.absent(),
+    this.giftId = const Value.absent(),
     this.debtId = const Value.absent(),
     this.beforeSchedule = const Value.absent(),
   }) : amount = Value(amount),
@@ -2636,6 +3330,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     Expression<int>? type,
     Expression<int>? toAccountId,
     Expression<int>? outingId,
+    Expression<int>? giftId,
     Expression<int>? debtId,
     Expression<bool>? beforeSchedule,
   }) {
@@ -2649,6 +3344,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
       if (type != null) 'type': type,
       if (toAccountId != null) 'to_account_id': toAccountId,
       if (outingId != null) 'outing_id': outingId,
+      if (giftId != null) 'gift_id': giftId,
       if (debtId != null) 'debt_id': debtId,
       if (beforeSchedule != null) 'before_schedule': beforeSchedule,
     });
@@ -2664,6 +3360,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     Value<TransactionType>? type,
     Value<int?>? toAccountId,
     Value<int?>? outingId,
+    Value<int?>? giftId,
     Value<int?>? debtId,
     Value<bool?>? beforeSchedule,
   }) {
@@ -2677,6 +3374,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
       type: type ?? this.type,
       toAccountId: toAccountId ?? this.toAccountId,
       outingId: outingId ?? this.outingId,
+      giftId: giftId ?? this.giftId,
       debtId: debtId ?? this.debtId,
       beforeSchedule: beforeSchedule ?? this.beforeSchedule,
     );
@@ -2714,6 +3412,9 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     if (outingId.present) {
       map['outing_id'] = Variable<int>(outingId.value);
     }
+    if (giftId.present) {
+      map['gift_id'] = Variable<int>(giftId.value);
+    }
     if (debtId.present) {
       map['debt_id'] = Variable<int>(debtId.value);
     }
@@ -2735,6 +3436,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
           ..write('type: $type, ')
           ..write('toAccountId: $toAccountId, ')
           ..write('outingId: $outingId, ')
+          ..write('giftId: $giftId, ')
           ..write('debtId: $debtId, ')
           ..write('beforeSchedule: $beforeSchedule')
           ..write(')'))
@@ -7180,6 +7882,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AccountsTable accounts = $AccountsTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $OutingsTable outings = $OutingsTable(this);
+  late final $GiftsTable gifts = $GiftsTable(this);
   late final $InvestmentsTable investments = $InvestmentsTable(this);
   late final $DebtsTable debts = $DebtsTable(this);
   late final $TransactionEntriesTable transactionEntries =
@@ -7210,6 +7913,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     accounts,
     categories,
     outings,
+    gifts,
     investments,
     debts,
     transactionEntries,
@@ -8694,6 +9398,420 @@ typedef $$OutingsTableProcessedTableManager =
         bool outingCostsRefs,
       })
     >;
+typedef $$GiftsTableCreateCompanionBuilder = GiftsCompanion Function({
+  Value<int> id,
+  required String person,
+  required String title,
+  required GiftSource source,
+  Value<DateTime?> date,
+  Value<int?> amount,
+  Value<InvestmentKind?> kind,
+  Value<CoinType?> coinType,
+  Value<int?> coinSoot,
+  Value<String> name,
+  Value<double?> quantity,
+});
+typedef $$GiftsTableUpdateCompanionBuilder = GiftsCompanion Function({
+  Value<int> id,
+  Value<String> person,
+  Value<String> title,
+  Value<GiftSource> source,
+  Value<DateTime?> date,
+  Value<int?> amount,
+  Value<InvestmentKind?> kind,
+  Value<CoinType?> coinType,
+  Value<int?> coinSoot,
+  Value<String> name,
+  Value<double?> quantity,
+});
+
+final class $$GiftsTableReferences
+    extends BaseReferences<_$AppDatabase, $GiftsTable, Gift> {
+  $$GiftsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$TransactionEntriesTable, List<TransactionEntry>>
+  _transactionEntriesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.transactionEntries,
+        aliasName: 'gifts__id__transaction_entries__gift_id',
+      );
+
+  $$TransactionEntriesTableProcessedTableManager get transactionEntriesRefs {
+    final manager = $$TransactionEntriesTableTableManager(
+      $_db,
+      $_db.transactionEntries,
+    ).filter((f) => f.giftId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _transactionEntriesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$GiftsTableFilterComposer extends Composer<_$AppDatabase, $GiftsTable> {
+  $$GiftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get person => $composableBuilder(
+    column: $table.person,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<GiftSource, GiftSource, int> get source =>
+      $composableBuilder(
+        column: $table.source,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<InvestmentKind?, InvestmentKind, int>
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CoinType?, CoinType, int> get coinType =>
+      $composableBuilder(
+        column: $table.coinType,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get coinSoot => $composableBuilder(
+    column: $table.coinSoot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> transactionEntriesRefs(
+    Expression<bool> Function($$TransactionEntriesTableFilterComposer f) f,
+  ) {
+    final $$TransactionEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactionEntries,
+      getReferencedColumn: (t) => t.giftId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.transactionEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$GiftsTableOrderingComposer
+    extends Composer<_$AppDatabase, $GiftsTable> {
+  $$GiftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get person => $composableBuilder(
+    column: $table.person,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get coinType => $composableBuilder(
+    column: $table.coinType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get coinSoot => $composableBuilder(
+    column: $table.coinSoot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GiftsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GiftsTable> {
+  $$GiftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get person =>
+      $composableBuilder(column: $table.person, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<GiftSource, int> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<InvestmentKind?, int> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CoinType?, int> get coinType =>
+      $composableBuilder(column: $table.coinType, builder: (column) => column);
+
+  GeneratedColumn<int> get coinSoot =>
+      $composableBuilder(column: $table.coinSoot, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  Expression<T> transactionEntriesRefs<T extends Object>(
+    Expression<T> Function($$TransactionEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$TransactionEntriesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.transactionEntries,
+          getReferencedColumn: (t) => t.giftId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TransactionEntriesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.transactionEntries,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$GiftsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GiftsTable,
+          Gift,
+          $$GiftsTableFilterComposer,
+          $$GiftsTableOrderingComposer,
+          $$GiftsTableAnnotationComposer,
+          $$GiftsTableCreateCompanionBuilder,
+          $$GiftsTableUpdateCompanionBuilder,
+          (Gift, $$GiftsTableReferences),
+          Gift,
+          PrefetchHooks Function({bool transactionEntriesRefs})
+        > {
+  $$GiftsTableTableManager(_$AppDatabase db, $GiftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GiftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GiftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GiftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> person = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<GiftSource> source = const Value.absent(),
+                Value<DateTime?> date = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<InvestmentKind?> kind = const Value.absent(),
+                Value<CoinType?> coinType = const Value.absent(),
+                Value<int?> coinSoot = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double?> quantity = const Value.absent(),
+              }) => GiftsCompanion(
+                id: id,
+                person: person,
+                title: title,
+                source: source,
+                date: date,
+                amount: amount,
+                kind: kind,
+                coinType: coinType,
+                coinSoot: coinSoot,
+                name: name,
+                quantity: quantity,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String person,
+                required String title,
+                required GiftSource source,
+                Value<DateTime?> date = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<InvestmentKind?> kind = const Value.absent(),
+                Value<CoinType?> coinType = const Value.absent(),
+                Value<int?> coinSoot = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double?> quantity = const Value.absent(),
+              }) => GiftsCompanion.insert(
+                id: id,
+                person: person,
+                title: title,
+                source: source,
+                date: date,
+                amount: amount,
+                kind: kind,
+                coinType: coinType,
+                coinSoot: coinSoot,
+                name: name,
+                quantity: quantity,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GiftsTable, Gift>(table),
+                  $$GiftsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({transactionEntriesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (transactionEntriesRefs) db.transactionEntries,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (transactionEntriesRefs)
+                    await $_getPrefetchedData<
+                      Gift,
+                      $GiftsTable,
+                      TransactionEntry
+                    >(
+                      currentTable: table,
+                      referencedTable: $$GiftsTableReferences
+                          ._transactionEntriesRefsTable(db),
+                      managerFromTypedResult: (p0) => $$GiftsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).transactionEntriesRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.giftId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GiftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GiftsTable,
+      Gift,
+      $$GiftsTableFilterComposer,
+      $$GiftsTableOrderingComposer,
+      $$GiftsTableAnnotationComposer,
+      $$GiftsTableCreateCompanionBuilder,
+      $$GiftsTableUpdateCompanionBuilder,
+      (Gift, $$GiftsTableReferences),
+      Gift,
+      PrefetchHooks Function({bool transactionEntriesRefs})
+    >;
 typedef $$InvestmentsTableCreateCompanionBuilder =
     InvestmentsCompanion Function({
       Value<int> id,
@@ -9764,6 +10882,7 @@ typedef $$TransactionEntriesTableCreateCompanionBuilder =
       required TransactionType type,
       Value<int?> toAccountId,
       Value<int?> outingId,
+      Value<int?> giftId,
       Value<int?> debtId,
       Value<bool?> beforeSchedule,
     });
@@ -9778,6 +10897,7 @@ typedef $$TransactionEntriesTableUpdateCompanionBuilder =
       Value<TransactionType> type,
       Value<int?> toAccountId,
       Value<int?> outingId,
+      Value<int?> giftId,
       Value<int?> debtId,
       Value<bool?> beforeSchedule,
     });
@@ -9857,6 +10977,23 @@ final class $$TransactionEntriesTableReferences
       $_db.outings,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_outingIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $GiftsTable _giftIdTable(_$AppDatabase db) =>
+      db.gifts.createAlias('transaction_entries__gift_id__gifts__id');
+
+  $$GiftsTableProcessedTableManager? get giftId {
+    final $_column = $_itemColumn<int>('gift_id');
+    if ($_column == null) return null;
+    final manager = $$GiftsTableTableManager(
+      $_db,
+      $_db.gifts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_giftIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -10004,6 +11141,29 @@ class $$TransactionEntriesTableFilterComposer
           }) => $$OutingsTableFilterComposer(
             $db: $db,
             $table: $db.outings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GiftsTableFilterComposer get giftId {
+    final $$GiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.giftId,
+      referencedTable: $db.gifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.gifts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10168,6 +11328,29 @@ class $$TransactionEntriesTableOrderingComposer
     return composer;
   }
 
+  $$GiftsTableOrderingComposer get giftId {
+    final $$GiftsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.giftId,
+      referencedTable: $db.gifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GiftsTableOrderingComposer(
+            $db: $db,
+            $table: $db.gifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$DebtsTableOrderingComposer get debtId {
     final $$DebtsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -10313,6 +11496,29 @@ class $$TransactionEntriesTableAnnotationComposer
     return composer;
   }
 
+  $$GiftsTableAnnotationComposer get giftId {
+    final $$GiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.giftId,
+      referencedTable: $db.gifts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.gifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$DebtsTableAnnotationComposer get debtId {
     final $$DebtsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -10355,6 +11561,7 @@ class $$TransactionEntriesTableTableManager
             bool categoryId,
             bool toAccountId,
             bool outingId,
+            bool giftId,
             bool debtId,
           })
         > {
@@ -10385,6 +11592,7 @@ class $$TransactionEntriesTableTableManager
                 Value<TransactionType> type = const Value.absent(),
                 Value<int?> toAccountId = const Value.absent(),
                 Value<int?> outingId = const Value.absent(),
+                Value<int?> giftId = const Value.absent(),
                 Value<int?> debtId = const Value.absent(),
                 Value<bool?> beforeSchedule = const Value.absent(),
               }) => TransactionEntriesCompanion(
@@ -10397,6 +11605,7 @@ class $$TransactionEntriesTableTableManager
                 type: type,
                 toAccountId: toAccountId,
                 outingId: outingId,
+                giftId: giftId,
                 debtId: debtId,
                 beforeSchedule: beforeSchedule,
               ),
@@ -10411,6 +11620,7 @@ class $$TransactionEntriesTableTableManager
                 required TransactionType type,
                 Value<int?> toAccountId = const Value.absent(),
                 Value<int?> outingId = const Value.absent(),
+                Value<int?> giftId = const Value.absent(),
                 Value<int?> debtId = const Value.absent(),
                 Value<bool?> beforeSchedule = const Value.absent(),
               }) => TransactionEntriesCompanion.insert(
@@ -10423,6 +11633,7 @@ class $$TransactionEntriesTableTableManager
                 type: type,
                 toAccountId: toAccountId,
                 outingId: outingId,
+                giftId: giftId,
                 debtId: debtId,
                 beforeSchedule: beforeSchedule,
               ),
@@ -10442,6 +11653,7 @@ class $$TransactionEntriesTableTableManager
                 categoryId = false,
                 toAccountId = false,
                 outingId = false,
+                giftId = false,
                 debtId = false,
               }) {
                 return PrefetchHooks(
@@ -10511,6 +11723,18 @@ class $$TransactionEntriesTableTableManager
                                     .id,
                           ) as T;
                         }
+                        if (giftId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.giftId,
+                            referencedTable: $$TransactionEntriesTableReferences
+                                ._giftIdTable(db),
+                            referencedColumn:
+                                $$TransactionEntriesTableReferences
+                                    ._giftIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
                         if (debtId) {
                           state = state.withJoin(
                             currentTable: table,
@@ -10552,6 +11776,7 @@ typedef $$TransactionEntriesTableProcessedTableManager =
         bool categoryId,
         bool toAccountId,
         bool outingId,
+        bool giftId,
         bool debtId,
       })
     >;
@@ -14801,6 +16026,8 @@ class $AppDatabaseManager {
       $$CategoriesTableTableManager(_db, _db.categories);
   $$OutingsTableTableManager get outings =>
       $$OutingsTableTableManager(_db, _db.outings);
+  $$GiftsTableTableManager get gifts =>
+      $$GiftsTableTableManager(_db, _db.gifts);
   $$InvestmentsTableTableManager get investments =>
       $$InvestmentsTableTableManager(_db, _db.investments);
   $$DebtsTableTableManager get debts =>

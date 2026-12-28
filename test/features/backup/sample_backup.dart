@@ -125,6 +125,15 @@ BackupData sampleBackup() => BackupData(
   claimPayments: [
     ClaimPayment(id: 31, claimId: 21, amount: 100, date: DateTime(2026, 12, 5)),
   ],
+  gifts: [
+    Gift(
+      id: 15,
+      person: 'مریم',
+      title: 'عطر',
+      source: GiftSource.earlier,
+      name: '',
+    ),
+  ],
   investmentTopUps: [
     InvestmentTopUp(
       id: 9,

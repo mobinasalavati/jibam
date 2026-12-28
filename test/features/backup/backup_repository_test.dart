@@ -111,6 +111,13 @@ void main() {
     expect(data.goals, sampleBackup().goals);
   });
 
+  test('a restore replaces the gifts', () async {
+    await repository.replaceAll(sampleBackup());
+    await repository.replaceAll(sampleBackup());
+
+    expect((await repository.read()).gifts, sampleBackup().gifts);
+  });
+
   test('a restore replaces the money added to purchases', () async {
     await repository.replaceAll(sampleBackup());
     await repository.replaceAll(sampleBackup());

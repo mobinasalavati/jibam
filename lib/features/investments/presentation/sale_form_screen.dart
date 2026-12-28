@@ -18,6 +18,7 @@ import 'investment_tile.dart';
 import 'labels.dart';
 import 'providers/investments_provider.dart';
 import 'quantity_field.dart';
+import '../../gifts/presentation/providers/gifts_provider.dart';
 
 /// True when [p] has no quantity and may be what [item] is made of. A detail
 /// it does not say (coin type, weight, name) may be any.
@@ -152,6 +153,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       purchases,
       sales,
       topUps: ref.watch(investmentTopUpsProvider).value ?? const [],
+      gifts: ref.watch(giftsProvider).value ?? const [],
     );
     final held = {for (final h in portfolio.holdings) h.item: h};
     final hidden = ref.watch(hideAmountsProvider);

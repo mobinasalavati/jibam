@@ -152,6 +152,27 @@ Map<ItemKey, List<_Event>> _events(
   return events;
 }
 
+/// The sales, with what was given away as a sale that brought nothing.
+List<InvestmentSale> withGifts(
+  List<InvestmentSale> sales,
+  List<Gift> gifts,
+) => [
+  ...sales,
+  for (final g in gifts)
+    if (g.source == GiftSource.investment)
+      InvestmentSale(
+        id: g.id,
+        amount: 0,
+        date: g.date!,
+        kind: g.kind!,
+        coinType: g.coinType,
+        coinSoot: g.coinSoot,
+        name: g.name,
+        quantity: g.quantity!,
+        note: '',
+      ),
+];
+
 /// The purchases, with each later payment as a purchase of the same thing on
 /// its own date: it brings its money and only the quantity it added.
 List<Investment> withTopUps(
@@ -177,9 +198,11 @@ Portfolio portfolioAsOf(
   List<Investment> purchases,
   List<InvestmentSale> sales, {
   List<InvestmentTopUp> topUps = const [],
+  List<Gift> gifts = const [],
   DateTime? before,
 }) {
   purchases = withTopUps(purchases, topUps);
+  sales = withGifts(sales, gifts);
   if (before != null) {
     purchases = [
       for (final p in purchases)
@@ -237,7 +260,8 @@ bool holdingsStayNonNegative(
   List<Investment> purchases,
   List<InvestmentSale> sales, {
   List<InvestmentTopUp> topUps = const [],
+  List<Gift> gifts = const [],
 }) => _events(
   withTopUps(purchases, topUps),
-  sales,
+  withGifts(sales, gifts),
 ).values.every((e) => !_replay(e).wentNegative);

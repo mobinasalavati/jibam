@@ -11,11 +11,18 @@ int investedMoney(
   List<InvestmentSale> sales,
   List<DebtState> debts, {
   List<InvestmentTopUp> topUps = const [],
+  List<Gift> gifts = const [],
 }) {
   final owed = debts
       .where((s) => s.investment != null)
       .fold(0, (sum, s) => sum + s.remaining);
-  final paid = portfolioAsOf(investments, sales, topUps: topUps).totalCost - owed;
+  final paid = portfolioAsOf(
+        investments,
+        sales,
+        topUps: topUps,
+        gifts: gifts,
+      ).totalCost -
+      owed;
   return paid < 0 ? 0 : paid;
 }
 

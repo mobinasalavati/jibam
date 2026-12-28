@@ -94,8 +94,8 @@ class TransactionRepository {
         ),
   );
 
-  /// My share of an outing is refused with a [StateError]: it changes only
-  /// through the outing.
+  /// My share of an outing, or a gift's expense, is refused with a
+  /// [StateError]: it changes only through the outing or the gift.
   Future<void> update(TransactionEntry entry) async {
     await _refuseOutingExpense(entry.id);
     await _checked(
@@ -108,8 +108,8 @@ class TransactionRepository {
     final stored = await (_db.select(
       _db.transactionEntries,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
-    if (stored?.outingId != null) {
-      throw StateError('An outing expense changes only through the outing.');
+    if (stored?.outingId != null || stored?.giftId != null) {
+      throw StateError('This expense changes only through what made it.');
     }
   }
 

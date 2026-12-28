@@ -35,7 +35,7 @@ void main() {
   test('round trip keeps investments and sales', () {
     final decoded = decodeBackup(encodedSample());
 
-    expect(decoded.version, 7);
+    expect(decoded.version, 8);
     expect(decoded.investments, sampleBackup().investments);
     expect(decoded.sales, sampleBackup().sales);
   });
@@ -71,6 +71,22 @@ void main() {
     expect(
       () => decodeBackup(
         broken((j) => row(j, 'investmentTopUps', 0)['investmentId'] = 999),
+      ),
+      throwsA(isA<BackupFormatException>()),
+    );
+  });
+
+  test('gifts are kept, and a gift link needs its gift', () {
+    expect(decodeBackup(encodedSample()).gifts, sampleBackup().gifts);
+    final older = broken(
+      (j) => j
+        ..['version'] = 7
+        ..remove('gifts'),
+    );
+    expect(decodeBackup(older).gifts, isEmpty);
+    expect(
+      () => decodeBackup(
+        broken((j) => row(j, 'transactions', 0)['giftId'] = 999),
       ),
       throwsA(isA<BackupFormatException>()),
     );
@@ -185,7 +201,7 @@ void main() {
   final invalid = <String, String>{
     'truncated text': '{',
     'not an object': '[]',
-    'unknown version': broken((j) => j['version'] = 8),
+    'unknown version': broken((j) => j['version'] = 9),
     'zero quantity': broken((j) => row(j, 'sales', 0)['quantity'] = 0),
     'negative quantity': broken(
       (j) => row(j, 'investments', 0)['quantity'] = -1,

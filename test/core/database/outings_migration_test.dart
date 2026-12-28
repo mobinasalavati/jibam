@@ -64,7 +64,10 @@ Future<void> fill(AppDatabase db) async {
 Future<void> rebuild(AppDatabase db, String table, String create) async {
   final columns = (await db.customSelect('PRAGMA table_info($table)').get())
       .map((c) => c.read<String>('name'))
-      .where((name) => name != 'outing_id' && name != 'outing_person_id')
+      .where(
+        (name) =>
+            !const {'outing_id', 'outing_person_id', 'gift_id'}.contains(name),
+      )
       .join(', ');
   await db.customStatement('CREATE TABLE kept AS SELECT $columns FROM $table');
   await db.customStatement('DROP TABLE $table');

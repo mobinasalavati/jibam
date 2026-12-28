@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../debts/presentation/providers/debts_provider.dart';
+import '../../../gifts/presentation/providers/gifts_provider.dart';
 import '../../../investments/presentation/providers/investments_provider.dart';
 import '../../data/budget_repository.dart';
 import '../../data/goal_repository.dart';
@@ -34,11 +35,13 @@ final countedGoalsProvider = Provider<AsyncValue<List<Goal>>>((ref) {
   final sales = ref.watch(investmentSalesProvider);
   final debts = ref.watch(debtStatesProvider);
   final topUps = ref.watch(investmentTopUpsProvider);
+  final gifts = ref.watch(giftsProvider);
   for (final value in <AsyncValue<Object>>[
     investments,
     sales,
     debts,
     topUps,
+    gifts,
   ]) {
     if (value.hasError) return AsyncError(value.error!, value.stackTrace!);
     if (!value.hasValue) return const AsyncLoading();
@@ -51,6 +54,7 @@ final countedGoalsProvider = Provider<AsyncValue<List<Goal>>>((ref) {
         sales.requireValue,
         debts.requireValue,
         topUps: topUps.requireValue,
+        gifts: gifts.requireValue,
       ),
     ),
   );

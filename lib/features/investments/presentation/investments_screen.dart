@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_format.dart';
+import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
@@ -11,6 +12,8 @@ import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/hidden_amounts.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../debts/presentation/providers/debts_provider.dart';
+import '../../gifts/presentation/gift_form_screen.dart';
+import '../../gifts/presentation/providers/gifts_provider.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../domain/holdings.dart';
 import 'investment_form_screen.dart';
@@ -50,6 +53,17 @@ class InvestmentsScreen extends ConsumerWidget {
           ),
         ),
       for (final s in sales) (s.date, InvestmentTile.sale(s)),
+      for (final g in ref.watch(giftsProvider).value ?? const <Gift>[])
+        if (g.source == GiftSource.investment)
+          (
+            g.date!,
+            ListTile(
+              leading: const Icon(Icons.card_giftcard),
+              title: Text('هدیه به ${g.person}'),
+              subtitle: Text('${g.title} · ${formatJalaliDate(g.date!)}'),
+              onTap: () => open(GiftFormScreen(gift: g)),
+            ),
+          ),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
 
     return HiddenAmounts(

@@ -7,6 +7,7 @@ import 'package:financial_management/features/budget/presentation/providers/budg
 import 'package:financial_management/features/categories/presentation/providers/categories_provider.dart';
 import 'package:financial_management/features/claims/presentation/providers/claims_provider.dart';
 import 'package:financial_management/features/debts/presentation/providers/debts_provider.dart';
+import 'package:financial_management/features/gifts/presentation/providers/gifts_provider.dart';
 import 'package:financial_management/features/home/presentation/providers/hide_amounts_provider.dart';
 import 'package:financial_management/features/investments/presentation/providers/investments_provider.dart';
 import 'package:financial_management/features/outings/presentation/providers/outings_provider.dart';
@@ -86,6 +87,7 @@ Future<void> pumpScreen(
   List<Debt> debts = const [],
   List<InvestmentPayment> investmentPayments = const [],
   List<InvestmentTopUp>? topUps,
+  List<Gift>? gifts,
   // Claims and outings come from [db] when it is given without fixed rows.
   List<Claim>? claims,
   List<ClaimPayment>? claimPayments,
@@ -129,6 +131,8 @@ Future<void> pumpScreen(
           investmentTopUpsProvider.overrideWith(
             (ref) => Stream.value(topUps ?? const []),
           ),
+        if (db == null || gifts != null)
+          giftsProvider.overrideWith((ref) => Stream.value(gifts ?? const [])),
         debtsProvider.overrideWith((ref) => Stream.value(debts)),
         investmentPaymentsProvider.overrideWith(
           (ref) => Stream.value(investmentPayments),
