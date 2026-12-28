@@ -180,6 +180,16 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
           in ref.read(allCategoriesProvider).value ?? const <Category>[])
         c.id: c,
     };
+    // A saved picked gift with nothing newly chosen still has its expense,
+    // unless the user has deleted that; then it keeps its title.
+    final linked =
+        expense ??
+        (_source != GiftSource.picked || old == null
+            ? null
+            : (ref.read(allTransactionsProvider).value ??
+                      const <TransactionEntry>[])
+                  .where((e) => e.giftId == old.id)
+                  .firstOrNull);
     await _write(
       () => ref
           .read(giftRepositoryProvider)
@@ -192,14 +202,11 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
               toInvestments: const Value(false),
               title: typed.isNotEmpty
                   ? typed
-                  : expense != null
-                  ? expenseTitle(expense, categories)
-                  : itemLabel(
-                      item!.kind,
-                      item.coinType,
-                      item.coinSoot,
-                      _name,
-                    ),
+                  : linked != null
+                  ? expenseTitle(linked, categories)
+                  : item != null
+                  ? itemLabel(item.kind, item.coinType, item.coinSoot, _name)
+                  : old!.title,
               source: _source,
               date: Value(_date),
               amount: Value(

@@ -11,6 +11,7 @@ import 'package:financial_management/features/transactions/data/transaction_repo
 import 'package:financial_management/features/transactions/presentation/entry_tile.dart';
 import 'package:financial_management/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'ui_harness.dart';
@@ -404,5 +405,84 @@ void main() {
     await tester.tap(find.text('هدیه از مریم'));
     await tester.pumpAndSettle();
     expect(find.byType(GiftFormScreen), findsOneWidget);
+  });
+
+  for (final deleted in [false, true]) {
+    testWidgets(
+      'a picked gift saves with no title, expense deleted: $deleted',
+      (tester) async {
+        final db = memory();
+        addTearDown(db.close);
+        final transactions = TransactionRepository(db);
+        await transactions.add(
+          amount: 640000,
+          date: DateTime(2026, 10, 3),
+          accountId: await AccountRepository(db).mainAccountId(),
+          note: 'عطر گرفتم',
+          type: TransactionType.expense,
+        );
+        final expense = (await transactions.getAll()).single;
+        await GiftRepository(db).save(
+          GiftsCompanion.insert(
+            person: 'مریم',
+            title: 'عطر',
+            source: GiftSource.picked,
+            date: Value(expense.date),
+            amount: Value(expense.amount),
+          ),
+          expenseId: expense.id,
+        );
+        if (deleted) await transactions.delete(expense.id);
+        await pumpScreen(
+          tester,
+          GiftFormScreen(gift: (await db.select(db.gifts).get()).single),
+          db: db,
+          entries: await transactions.getAll(),
+          size: const Size(360, 1600),
+        );
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'چی؟ (اختیاری)'),
+          '',
+        );
+        await tester.tap(find.text('ذخیره'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final gift = (await db.select(db.gifts).get()).single;
+        expect(gift.title, deleted ? 'عطر' : 'عطر گرفتم');
+      },
+    );
+  }
+
+  testWidgets('the chosen year and month can be read on a small screen', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const GiftsScreen(),
+      gifts: [
+        Gift(
+          id: 1,
+          person: 'مریم',
+          title: 'عطر',
+          source: GiftSource.earlier,
+          date: DateTime(2026, 5, 1),
+          name: '',
+          occasion: '',
+          toInvestments: false,
+        ),
+      ],
+      size: const Size(360, 1600),
+      textScale: 1.3,
+    );
+    for (final (label, value) in [('سال', '1405'), ('ماه', 'اردیبهشت')]) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(value).last);
+      await tester.pumpAndSettle();
+      final shown = tester.renderObject<RenderParagraph>(find.text(value));
+      expect(shown.didExceedMaxLines, false, reason: value);
+    }
   });
 }

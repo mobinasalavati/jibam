@@ -114,38 +114,43 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
           ],
         ),
         const SizedBox(height: 12),
+        // The year on its own line, so that nothing is cut on a phone.
+        _choice('سال', year, {for (final y in years) y: '$y'}, (value) {
+          _year = value;
+          _season = _month = null;
+        }),
+        const SizedBox(height: 12),
         Row(
           children: [
-            _choice('سال', year, {for (final y in years) y: '$y'}, (value) {
-              _year = value;
-              _season = _month = null;
-            }),
-            const SizedBox(width: 8),
-            _choice(
-              'فصل',
-              season,
-              {for (var i = 0; i < 4; i++) i: seasonNames[i]},
-              year == null
-                  ? null
-                  : (value) {
-                      _season = value;
-                      _month = null;
-                    },
+            Expanded(
+              child: _choice(
+                'فصل',
+                season,
+                {for (var i = 0; i < 4; i++) i: seasonNames[i]},
+                year == null
+                    ? null
+                    : (value) {
+                        _season = value;
+                        _month = null;
+                      },
+              ),
             ),
             const SizedBox(width: 8),
-            _choice(
-              'ماه',
-              month,
-              {
-                for (var i = 1; i <= 12; i++)
-                  i: Jalali(1400, i).formatter.mN,
-              },
-              year == null
-                  ? null
-                  : (value) {
-                      _month = value;
-                      _season = null;
-                    },
+            Expanded(
+              child: _choice(
+                'ماه',
+                month,
+                {
+                  for (var i = 1; i <= 12; i++)
+                    i: Jalali(1400, i).formatter.mN,
+                },
+                year == null
+                    ? null
+                    : (value) {
+                        _month = value;
+                        _season = null;
+                      },
+              ),
             ),
           ],
         ),
@@ -179,26 +184,26 @@ class _GiftsScreenState extends ConsumerState<GiftsScreen> {
     Map<int, String> options,
     ValueChanged<int?>? onChosen,
   ) {
-    return Expanded(
-      child: DropdownButtonFormField<int?>(
-        // Another choice can clear this one.
-        key: ValueKey((label, value)),
-        initialValue: value,
-        isExpanded: true,
-        borderRadius: BorderRadius.circular(16),
-        decoration: InputDecoration(labelText: label),
-        items: [
-          const DropdownMenuItem(value: null, child: Text('همه')),
-          for (final MapEntry(:key, :value) in options.entries)
-            DropdownMenuItem(
-              value: key,
-              child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: onChosen == null
-            ? null
-            : (value) => setState(() => onChosen(value)),
-      ),
+    final names = {null: 'همه', ...options};
+    return DropdownButtonFormField<int?>(
+      // Another choice can clear this one.
+      key: ValueKey((label, value)),
+      initialValue: value,
+      isExpanded: true,
+      borderRadius: BorderRadius.circular(16),
+      decoration: InputDecoration(labelText: label),
+      items: [
+        for (final MapEntry(:key, :value) in names.entries)
+          DropdownMenuItem(value: key, child: Text(value)),
+      ],
+      // What is chosen shrinks rather than being cut, with large text.
+      selectedItemBuilder: (context) => [
+        for (final name in names.values)
+          FittedBox(fit: BoxFit.scaleDown, child: Text(name)),
+      ],
+      onChanged: onChosen == null
+          ? null
+          : (value) => setState(() => onChosen(value)),
     );
   }
 }
