@@ -147,9 +147,9 @@ class InvestmentTopUps extends Table {
 }
 
 /// Where a gift came from. Persisted by index: append only.
-enum GiftSource { bought, investment, earlier, picked }
+enum GiftSource { bought, investment, earlier, picked, received }
 
-/// Something given to someone.
+/// Something given to someone, or got from them ([GiftSource.received]).
 class Gifts extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get person => text()();
@@ -160,12 +160,17 @@ class Gifts extends Table {
   DateTimeColumn get date => dateTime().nullable()();
   IntColumn get amount => integer().nullable()();
 
-  /// What left the investments, for [GiftSource.investment].
+  /// What left the investments, or the coin or gold received.
   IntColumn get kind => intEnum<InvestmentKind>().nullable()();
   IntColumn get coinType => intEnum<CoinType>().nullable()();
   IntColumn get coinSoot => integer().nullable()();
   TextColumn get name => text().withDefault(const Constant(''))();
   RealColumn get quantity => real().nullable()();
+  TextColumn get occasion => text().withDefault(const Constant(''))();
+
+  /// A received coin or gold that counts among the investments.
+  BoolColumn get toInvestments =>
+      boolean().withDefault(const Constant(false))();
 }
 
 /// A sale of an item, not of one purchase. [amount] is the money received.
@@ -302,7 +307,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -374,6 +379,10 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       // Last, as it reads transactions with all their current columns.
+      if (from < 11) {
+        await _addMissingColumn(m, gifts, gifts.occasion);
+        await _addMissingColumn(m, gifts, gifts.toInvestments);
+      }
       if (from < 4) await moveGoldToInvestments(this);
     },
     beforeOpen: (details) async {

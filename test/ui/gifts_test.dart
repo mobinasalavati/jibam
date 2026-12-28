@@ -30,6 +30,8 @@ void main() {
       source: GiftSource.earlier,
       amount: amount,
       name: '',
+      occasion: '',
+      toInvestments: false,
     );
     await pumpScreen(
       tester,
@@ -109,6 +111,8 @@ void main() {
       title: 'عطر',
       source: GiftSource.picked,
       name: '',
+      occasion: '',
+      toInvestments: false,
     );
     final expense = entry(
       1,

@@ -27,6 +27,7 @@ const _sourceNames = {
   // Only on gifts saved before these two could not be added any more.
   GiftSource.bought: 'تازه خریدم',
   GiftSource.earlier: 'از قبل بوده',
+  GiftSource.received: 'گرفته‌ام',
 };
 
 const _newSources = [GiftSource.picked, GiftSource.investment];
@@ -185,6 +186,7 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
         GiftSource.earlier => 'آیا از حذف این هدیه مطمئن هستید؟',
         GiftSource.picked =>
           'هدیه حذف می‌شود و خریدش در تراکنش‌ها می‌ماند.',
+        GiftSource.received => 'هدیه حذف می‌شود.',
       },
     );
     if (!confirmed) return;

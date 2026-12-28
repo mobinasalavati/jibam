@@ -1061,6 +1061,33 @@ class $GiftsTable extends Gifts with TableInfo<$GiftsTable, Gift> {
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _occasionMeta = const VerificationMeta(
+    'occasion',
+  );
+  @override
+  late final GeneratedColumn<String> occasion = GeneratedColumn<String>(
+    'occasion',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _toInvestmentsMeta = const VerificationMeta(
+    'toInvestments',
+  );
+  @override
+  late final GeneratedColumn<bool> toInvestments = GeneratedColumn<bool>(
+    'to_investments',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("to_investments" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1074,6 +1101,8 @@ class $GiftsTable extends Gifts with TableInfo<$GiftsTable, Gift> {
     coinSoot,
     name,
     quantity,
+    occasion,
+    toInvestments,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1136,6 +1165,21 @@ class $GiftsTable extends Gifts with TableInfo<$GiftsTable, Gift> {
         quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
       );
     }
+    if (data.containsKey('occasion')) {
+      context.handle(
+        _occasionMeta,
+        occasion.isAcceptableOrUnknown(data['occasion']!, _occasionMeta),
+      );
+    }
+    if (data.containsKey('to_investments')) {
+      context.handle(
+        _toInvestmentsMeta,
+        toInvestments.isAcceptableOrUnknown(
+          data['to_investments']!,
+          _toInvestmentsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1195,6 +1239,14 @@ class $GiftsTable extends Gifts with TableInfo<$GiftsTable, Gift> {
         DriftSqlType.double,
         data['${effectivePrefix}quantity'],
       ),
+      occasion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occasion'],
+      )!,
+      toInvestments: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}to_investments'],
+      )!,
     );
   }
 
@@ -1225,12 +1277,16 @@ class Gift extends DataClass implements Insertable<Gift> {
   final DateTime? date;
   final int? amount;
 
-  /// What left the investments, for [GiftSource.investment].
+  /// What left the investments, or the coin or gold received.
   final InvestmentKind? kind;
   final CoinType? coinType;
   final int? coinSoot;
   final String name;
   final double? quantity;
+  final String occasion;
+
+  /// A received coin or gold that counts among the investments.
+  final bool toInvestments;
   const Gift({
     required this.id,
     required this.person,
@@ -1243,6 +1299,8 @@ class Gift extends DataClass implements Insertable<Gift> {
     this.coinSoot,
     required this.name,
     this.quantity,
+    required this.occasion,
+    required this.toInvestments,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1274,6 +1332,8 @@ class Gift extends DataClass implements Insertable<Gift> {
     if (!nullToAbsent || quantity != null) {
       map['quantity'] = Variable<double>(quantity);
     }
+    map['occasion'] = Variable<String>(occasion);
+    map['to_investments'] = Variable<bool>(toInvestments);
     return map;
   }
 
@@ -1298,6 +1358,8 @@ class Gift extends DataClass implements Insertable<Gift> {
       quantity: quantity == null && nullToAbsent
           ? const Value.absent()
           : Value(quantity),
+      occasion: Value(occasion),
+      toInvestments: Value(toInvestments),
     );
   }
 
@@ -1324,6 +1386,8 @@ class Gift extends DataClass implements Insertable<Gift> {
       coinSoot: serializer.fromJson<int?>(json['coinSoot']),
       name: serializer.fromJson<String>(json['name']),
       quantity: serializer.fromJson<double?>(json['quantity']),
+      occasion: serializer.fromJson<String>(json['occasion']),
+      toInvestments: serializer.fromJson<bool>(json['toInvestments']),
     );
   }
   @override
@@ -1345,6 +1409,8 @@ class Gift extends DataClass implements Insertable<Gift> {
       'coinSoot': serializer.toJson<int?>(coinSoot),
       'name': serializer.toJson<String>(name),
       'quantity': serializer.toJson<double?>(quantity),
+      'occasion': serializer.toJson<String>(occasion),
+      'toInvestments': serializer.toJson<bool>(toInvestments),
     };
   }
 
@@ -1360,6 +1426,8 @@ class Gift extends DataClass implements Insertable<Gift> {
     Value<int?> coinSoot = const Value.absent(),
     String? name,
     Value<double?> quantity = const Value.absent(),
+    String? occasion,
+    bool? toInvestments,
   }) => Gift(
     id: id ?? this.id,
     person: person ?? this.person,
@@ -1372,6 +1440,8 @@ class Gift extends DataClass implements Insertable<Gift> {
     coinSoot: coinSoot.present ? coinSoot.value : this.coinSoot,
     name: name ?? this.name,
     quantity: quantity.present ? quantity.value : this.quantity,
+    occasion: occasion ?? this.occasion,
+    toInvestments: toInvestments ?? this.toInvestments,
   );
   Gift copyWithCompanion(GiftsCompanion data) {
     return Gift(
@@ -1386,6 +1456,10 @@ class Gift extends DataClass implements Insertable<Gift> {
       coinSoot: data.coinSoot.present ? data.coinSoot.value : this.coinSoot,
       name: data.name.present ? data.name.value : this.name,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      occasion: data.occasion.present ? data.occasion.value : this.occasion,
+      toInvestments: data.toInvestments.present
+          ? data.toInvestments.value
+          : this.toInvestments,
     );
   }
 
@@ -1402,7 +1476,9 @@ class Gift extends DataClass implements Insertable<Gift> {
           ..write('coinType: $coinType, ')
           ..write('coinSoot: $coinSoot, ')
           ..write('name: $name, ')
-          ..write('quantity: $quantity')
+          ..write('quantity: $quantity, ')
+          ..write('occasion: $occasion, ')
+          ..write('toInvestments: $toInvestments')
           ..write(')'))
         .toString();
   }
@@ -1420,6 +1496,8 @@ class Gift extends DataClass implements Insertable<Gift> {
     coinSoot,
     name,
     quantity,
+    occasion,
+    toInvestments,
   );
   @override
   bool operator ==(Object other) =>
@@ -1435,7 +1513,9 @@ class Gift extends DataClass implements Insertable<Gift> {
           other.coinType == this.coinType &&
           other.coinSoot == this.coinSoot &&
           other.name == this.name &&
-          other.quantity == this.quantity);
+          other.quantity == this.quantity &&
+          other.occasion == this.occasion &&
+          other.toInvestments == this.toInvestments);
 }
 
 class GiftsCompanion extends UpdateCompanion<Gift> {
@@ -1450,6 +1530,8 @@ class GiftsCompanion extends UpdateCompanion<Gift> {
   final Value<int?> coinSoot;
   final Value<String> name;
   final Value<double?> quantity;
+  final Value<String> occasion;
+  final Value<bool> toInvestments;
   const GiftsCompanion({
     this.id = const Value.absent(),
     this.person = const Value.absent(),
@@ -1462,6 +1544,8 @@ class GiftsCompanion extends UpdateCompanion<Gift> {
     this.coinSoot = const Value.absent(),
     this.name = const Value.absent(),
     this.quantity = const Value.absent(),
+    this.occasion = const Value.absent(),
+    this.toInvestments = const Value.absent(),
   });
   GiftsCompanion.insert({
     this.id = const Value.absent(),
@@ -1475,6 +1559,8 @@ class GiftsCompanion extends UpdateCompanion<Gift> {
     this.coinSoot = const Value.absent(),
     this.name = const Value.absent(),
     this.quantity = const Value.absent(),
+    this.occasion = const Value.absent(),
+    this.toInvestments = const Value.absent(),
   }) : person = Value(person),
        title = Value(title),
        source = Value(source);
@@ -1490,6 +1576,8 @@ class GiftsCompanion extends UpdateCompanion<Gift> {
     Expression<int>? coinSoot,
     Expression<String>? name,
     Expression<double>? quantity,
+    Expression<String>? occasion,
+    Expression<bool>? toInvestments,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1503,6 +1591,8 @@ class GiftsCompanion extends UpdateCompanion<Gift> {
       if (coinSoot != null) 'coin_soot': coinSoot,
       if (name != null) 'name': name,
       if (quantity != null) 'quantity': quantity,
+      if (occasion != null) 'occasion': occasion,
+      if (toInvestments != null) 'to_investments': toInvestments,
     });
   }
 
@@ -1518,6 +1608,8 @@ class GiftsCompanion extends UpdateCompanion<Gift> {
     Value<int?>? coinSoot,
     Value<String>? name,
     Value<double?>? quantity,
+    Value<String>? occasion,
+    Value<bool>? toInvestments,
   }) {
     return GiftsCompanion(
       id: id ?? this.id,
@@ -1531,6 +1623,8 @@ class GiftsCompanion extends UpdateCompanion<Gift> {
       coinSoot: coinSoot ?? this.coinSoot,
       name: name ?? this.name,
       quantity: quantity ?? this.quantity,
+      occasion: occasion ?? this.occasion,
+      toInvestments: toInvestments ?? this.toInvestments,
     );
   }
 
@@ -1576,6 +1670,12 @@ class GiftsCompanion extends UpdateCompanion<Gift> {
     if (quantity.present) {
       map['quantity'] = Variable<double>(quantity.value);
     }
+    if (occasion.present) {
+      map['occasion'] = Variable<String>(occasion.value);
+    }
+    if (toInvestments.present) {
+      map['to_investments'] = Variable<bool>(toInvestments.value);
+    }
     return map;
   }
 
@@ -1592,7 +1692,9 @@ class GiftsCompanion extends UpdateCompanion<Gift> {
           ..write('coinType: $coinType, ')
           ..write('coinSoot: $coinSoot, ')
           ..write('name: $name, ')
-          ..write('quantity: $quantity')
+          ..write('quantity: $quantity, ')
+          ..write('occasion: $occasion, ')
+          ..write('toInvestments: $toInvestments')
           ..write(')'))
         .toString();
   }
@@ -3100,7 +3202,8 @@ class TransactionEntry extends DataClass
   /// My share of an outing. It changes only through the outing.
   final int? outingId;
 
-  /// The gift whose expense this is; it changes only through the gift.
+  /// The gift this expense is. A bought gift's expense changes only through
+  /// the gift; a [GiftSource.picked] one stays the user's own.
   final int? giftId;
 
   /// The loan or installment purchase this expense pays off.
@@ -9520,6 +9623,8 @@ typedef $$GiftsTableCreateCompanionBuilder = GiftsCompanion Function({
   Value<int?> coinSoot,
   Value<String> name,
   Value<double?> quantity,
+  Value<String> occasion,
+  Value<bool> toInvestments,
 });
 typedef $$GiftsTableUpdateCompanionBuilder = GiftsCompanion Function({
   Value<int> id,
@@ -9533,6 +9638,8 @@ typedef $$GiftsTableUpdateCompanionBuilder = GiftsCompanion Function({
   Value<int?> coinSoot,
   Value<String> name,
   Value<double?> quantity,
+  Value<String> occasion,
+  Value<bool> toInvestments,
 });
 
 final class $$GiftsTableReferences
@@ -9627,6 +9734,16 @@ class $$GiftsTableFilterComposer extends Composer<_$AppDatabase, $GiftsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get occasion => $composableBuilder(
+    column: $table.occasion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get toInvestments => $composableBuilder(
+    column: $table.toInvestments,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> transactionEntriesRefs(
     Expression<bool> Function($$TransactionEntriesTableFilterComposer f) f,
   ) {
@@ -9716,6 +9833,16 @@ class $$GiftsTableOrderingComposer
     column: $table.quantity,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get occasion => $composableBuilder(
+    column: $table.occasion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get toInvestments => $composableBuilder(
+    column: $table.toInvestments,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$GiftsTableAnnotationComposer
@@ -9759,6 +9886,14 @@ class $$GiftsTableAnnotationComposer
 
   GeneratedColumn<double> get quantity =>
       $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<String> get occasion =>
+      $composableBuilder(column: $table.occasion, builder: (column) => column);
+
+  GeneratedColumn<bool> get toInvestments => $composableBuilder(
+    column: $table.toInvestments,
+    builder: (column) => column,
+  );
 
   Expression<T> transactionEntriesRefs<T extends Object>(
     Expression<T> Function($$TransactionEntriesTableAnnotationComposer a) f,
@@ -9826,6 +9961,8 @@ class $$GiftsTableTableManager
                 Value<int?> coinSoot = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<double?> quantity = const Value.absent(),
+                Value<String> occasion = const Value.absent(),
+                Value<bool> toInvestments = const Value.absent(),
               }) => GiftsCompanion(
                 id: id,
                 person: person,
@@ -9838,6 +9975,8 @@ class $$GiftsTableTableManager
                 coinSoot: coinSoot,
                 name: name,
                 quantity: quantity,
+                occasion: occasion,
+                toInvestments: toInvestments,
               ),
           createCompanionCallback:
               ({
@@ -9852,6 +9991,8 @@ class $$GiftsTableTableManager
                 Value<int?> coinSoot = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<double?> quantity = const Value.absent(),
+                Value<String> occasion = const Value.absent(),
+                Value<bool> toInvestments = const Value.absent(),
               }) => GiftsCompanion.insert(
                 id: id,
                 person: person,
@@ -9864,6 +10005,8 @@ class $$GiftsTableTableManager
                 coinSoot: coinSoot,
                 name: name,
                 quantity: quantity,
+                occasion: occasion,
+                toInvestments: toInvestments,
               ),
           withReferenceMapper: (p0) => p0
               .map(

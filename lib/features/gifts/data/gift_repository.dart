@@ -4,6 +4,7 @@ import '../../../core/database/database.dart';
 import '../../../core/utils/fold_name.dart';
 import '../../accounts/data/account_repository.dart';
 import '../../investments/domain/holdings.dart';
+import '../domain/received_kind.dart';
 
 /// Saves gifts. A bought one keeps its expense in step; a picked one is an
 /// expense already recorded; one taken from the investments leaves them. A change that would leave more gone than held on
@@ -76,6 +77,7 @@ class GiftRepository {
                 (gift.quantity ?? 0) <= 0,
           GiftSource.earlier => false,
           GiftSource.picked => amount == null || gift.date == null,
+          GiftSource.received => !receivedIsComplete(gift),
         };
     if (bad) throw ArgumentError.value(gift, 'gift');
   }

@@ -132,6 +132,8 @@ BackupData sampleBackup() => BackupData(
       title: 'عطر',
       source: GiftSource.earlier,
       name: '',
+      occasion: '',
+      toInvestments: false,
     ),
   ],
   investmentTopUps: [

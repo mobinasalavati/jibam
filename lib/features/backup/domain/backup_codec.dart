@@ -4,14 +4,16 @@ import '../../../core/database/database.dart';
 import '../../../core/utils/fold_name.dart';
 import '../../claims/domain/claim_math.dart';
 import '../../debts/domain/debt_math.dart';
+import '../../gifts/domain/received_kind.dart';
 import '../../outings/domain/outing_math.dart';
 
 /// Version 2 added budgets and goals, version 3 investments and their sales,
 /// version 4 debts and their payments, version 5 claims and their payments,
 /// version 6 outings, version 7 the goal that counts the investments and money
 /// added to purchases, version 8 gifts, version 9 the descriptions of
-/// investments and sales. Older files are still read.
-const backupVersion = 9;
+/// investments and sales, version 10 received gifts and the occasion. Older
+/// files are still read.
+const backupVersion = 10;
 
 class BackupData {
   const BackupData({
@@ -172,6 +174,8 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'coinSoot': g.coinSoot,
           'name': g.name,
           'quantity': g.quantity,
+          'occasion': g.occasion,
+          'toInvestments': g.toInvestments,
         },
     ],
     'investmentTopUps': [
@@ -438,7 +442,7 @@ BackupData decodeBackup(String source) {
 
   final gifts = <Gift>[
     if (version >= 8)
-      for (final row in _rows(json, 'gifts')) _gift(row),
+      for (final row in _rows(json, 'gifts')) _gift(row, version),
   ];
   _uniqueIds(gifts.map((g) => g.id));
   final giftIds = {for (final g in gifts) g.id};
@@ -447,6 +451,7 @@ BackupData decodeBackup(String source) {
   )) {
     throw const BackupFormatException('bad gift link');
   }
+  _checkReceivedMoney(gifts, transactions);
 
   final topUps = <InvestmentTopUp>[
     if (version >= 7)
@@ -592,24 +597,53 @@ BackupData decodeBackup(String source) {
   );
 }
 
-Gift _gift(Map<String, dynamic> row) {
+/// Received cash is exactly one income; no other received gift is money.
+void _checkReceivedMoney(
+  List<Gift> gifts,
+  List<TransactionEntry> transactions,
+) {
+  for (final gift in gifts) {
+    if (gift.source != GiftSource.received) continue;
+    final own = [
+      for (final t in transactions)
+        if (t.giftId == gift.id) t,
+    ];
+    final ok = receivedKind(gift) == ReceivedKind.cash
+        ? own.length == 1 && own.single.type == TransactionType.income
+        : own.isEmpty;
+    if (!ok) throw const BackupFormatException('bad income of a gift');
+  }
+}
+
+Gift _gift(Map<String, dynamic> row, int version) {
+  final kind = row['kind'] == null
+      ? null
+      : _enum(InvestmentKind.values, row, 'kind');
+  final source = _enum(GiftSource.values, row, 'source');
+  // A received coin or gold is held like a purchase, so it is read like one.
+  final held = source == GiftSource.received && kind != null;
   final gift = Gift(
     id: _read<int>(row, 'id'),
     person: _read<String>(row, 'person'),
     title: _read<String>(row, 'title'),
-    source: _enum(GiftSource.values, row, 'source'),
+    source: source,
     date: row['date'] == null ? null : _date(row, 'date'),
     amount: _read<int?>(row, 'amount'),
-    kind: row['kind'] == null
-        ? null
-        : _enum(InvestmentKind.values, row, 'kind'),
+    kind: kind,
     coinType: row['coinType'] == null
         ? null
         : _enum(CoinType.values, row, 'coinType'),
-    coinSoot: _read<int?>(row, 'coinSoot'),
+    coinSoot: held ? _coinSoot(row) : _read<int?>(row, 'coinSoot'),
     name: _read<String>(row, 'name'),
-    quantity: _read<num?>(row, 'quantity')?.toDouble(),
+    quantity: held
+        ? _quantity(row, kind)
+        : _read<num?>(row, 'quantity')?.toDouble(),
+    occasion: version >= 10 ? _read<String>(row, 'occasion') : '',
+    toInvestments: version >= 10 ? _read<bool>(row, 'toInvestments') : false,
   );
+  if (source == GiftSource.received && !receivedIsComplete(gift)) {
+    throw const BackupFormatException('bad received gift');
+  }
   // Holdings are worked out from these, so they must all be there.
   if (gift.source == GiftSource.investment &&
       (gift.date == null || gift.kind == null || (gift.quantity ?? 0) <= 0)) {
