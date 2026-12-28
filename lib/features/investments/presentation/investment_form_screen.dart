@@ -14,6 +14,7 @@ import '../../debts/presentation/providers/debts_provider.dart';
 import '../../debts/presentation/schedule_fields.dart';
 import '../data/investment_repository.dart';
 import '../domain/quantity.dart';
+import 'coin_fields.dart';
 import 'description_field.dart';
 import 'investment_tile.dart';
 import 'labels.dart';
@@ -189,36 +190,11 @@ class _InvestmentFormScreenState extends ConsumerState<InvestmentFormScreen> {
     if (kind == InvestmentKind.coin) {
       return [
         gap,
-        DropdownButtonFormField<CoinType>(
-          initialValue: _coinType,
-          isExpanded: true,
-          borderRadius: BorderRadius.circular(16),
-          decoration: const InputDecoration(labelText: 'نوع سکه'),
-          items: [
-            for (final type in CoinType.values)
-              DropdownMenuItem(value: type, child: Text(coinName(type))),
-          ],
-          onChanged: (value) => setState(() => _coinType = value),
-          validator: (value) =>
-              value == null ? 'نوع سکه را انتخاب کنید' : null,
+        CoinFields(
+          type: _coinType,
+          onType: (value) => setState(() => _coinType = value),
+          soot: _coinSoot,
         ),
-        if (_coinType == CoinType.parsian) ...[
-          gap,
-          TextFormField(
-            controller: _coinSoot,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'وزن سکه (سوت)'),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'وزن سکه را بنویسید';
-              }
-              final soot = parseQuantity(value);
-              return soot == null || wholeQuantity(soot) == null
-                  ? 'عدد کامل بنویسید'
-                  : null;
-            },
-          ),
-        ],
         gap,
         QuantityField(
           kind: kind,
