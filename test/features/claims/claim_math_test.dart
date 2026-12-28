@@ -26,30 +26,6 @@ ClaimPayment payment(int id, int claimId, int amount, {int day = 2}) =>
     );
 
 void main() {
-  test('a bill is split equally, the remainder on my share', () {
-    final split = splitBill(100, [null, null]);
-    expect(split.friends, [33, 33]);
-    expect(split.mine, 34);
-  });
-
-  test('a typed share stays and the rest is split', () {
-    final split = splitBill(100, [50, null]);
-    expect(split.friends, [50, 25]);
-    expect(split.mine, 25);
-  });
-
-  test('typed shares above the total leave my share negative', () {
-    final split = splitBill(100, [120, null]);
-    expect(split.friends, [120, 0]);
-    expect(split.mine, -20);
-  });
-
-  test('a bill with no friends is all mine', () {
-    final split = splitBill(100, []);
-    expect(split.friends, isEmpty);
-    expect(split.mine, 100);
-  });
-
   test('payments go to their claim, oldest first', () {
     final states = claimStates(
       claims: [claim(1, 'علی', 300), claim(2, 'رضا', 50)],

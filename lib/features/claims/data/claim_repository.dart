@@ -1,17 +1,16 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/database.dart';
-import '../../accounts/data/account_repository.dart';
 import '../../outings/data/outing_sync.dart';
 
-enum ClaimRefusal { overpaid, badAmount, noName, overShared, outing }
+enum ClaimRefusal { overpaid, badAmount, noName, outing }
 
 class ClaimError extends StateError {
   ClaimError(this.reason) : super(reason.name);
   final ClaimRefusal reason;
 }
 
-/// Saves claims, shared bills and settlements. A refused change throws a
+/// Saves claims and settlements. A refused change throws a
 /// [ClaimError] and writes nothing.
 class ClaimRepository {
   ClaimRepository(this._db);
@@ -47,45 +46,6 @@ class ClaimRepository {
     }
   });
 
-  /// A bill I paid: my share is an expense, each friend's share a claim.
-  Future<void> addBill({
-    required int total,
-    required String note,
-    required int categoryId,
-    required DateTime date,
-    required List<({String person, int share})> friends,
-  }) => _change(() async {
-    if (total <= 0 || friends.any((f) => f.share < 0)) {
-      throw ClaimError(ClaimRefusal.badAmount);
-    }
-    final mine = total - friends.fold<int>(0, (sum, f) => sum + f.share);
-    if (mine < 0) throw ClaimError(ClaimRefusal.overShared);
-    if (mine > 0) await _addExpense(mine, date, note, categoryId);
-    for (final friend in friends) {
-      if (friend.share == 0) continue;
-      await _addClaim(
-        friend.person,
-        ClaimDirection.theyOwe,
-        friend.share,
-        date,
-        note,
-      );
-    }
-  });
-
-  /// A bill a friend paid: my share is an expense and a debt to them.
-  Future<void> addFriendBill({
-    required String person,
-    required int myShare,
-    required String note,
-    required int categoryId,
-    required DateTime date,
-  }) => _change(() async {
-    if (myShare <= 0) throw ClaimError(ClaimRefusal.badAmount);
-    await _addExpense(myShare, date, note, categoryId);
-    await _addClaim(person, ClaimDirection.iOwe, myShare, date, note);
-  });
-
   Future<void> settle(
     int claimId, {
     required int amount,
@@ -116,7 +76,7 @@ class ClaimRepository {
     await _syncOutingOf(payment.claimId);
   });
 
-  /// The expense a bill made stays: it is an ordinary transaction.
+  /// An expense an old shared bill made stays: it is an ordinary transaction.
   Future<void> deleteClaim(int id) => _change(() async {
     await _refuseOutingClaim(id);
     await (_db.delete(
@@ -172,40 +132,4 @@ class ClaimRepository {
       if (paid > claim.amount) throw ClaimError(ClaimRefusal.overpaid);
     }
   }
-
-  Future<void> _addClaim(
-    String person,
-    ClaimDirection direction,
-    int amount,
-    DateTime date,
-    String note,
-  ) => _db
-      .into(_db.claims)
-      .insert(
-        ClaimsCompanion.insert(
-          person: person.trim(),
-          direction: direction,
-          amount: amount,
-          date: date,
-          note: Value(note.trim()),
-        ),
-      );
-
-  Future<void> _addExpense(
-    int amount,
-    DateTime date,
-    String note,
-    int categoryId,
-  ) async => _db
-      .into(_db.transactionEntries)
-      .insert(
-        TransactionEntriesCompanion.insert(
-          amount: amount,
-          date: date,
-          accountId: await AccountRepository(_db).mainAccountId(),
-          categoryId: Value(categoryId),
-          note: Value(note.trim()),
-          type: TransactionType.expense,
-        ),
-      );
 }

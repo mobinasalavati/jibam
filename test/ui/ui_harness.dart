@@ -9,6 +9,7 @@ import 'package:financial_management/features/claims/presentation/providers/clai
 import 'package:financial_management/features/debts/presentation/providers/debts_provider.dart';
 import 'package:financial_management/features/home/presentation/providers/hide_amounts_provider.dart';
 import 'package:financial_management/features/investments/presentation/providers/investments_provider.dart';
+import 'package:financial_management/features/outings/presentation/providers/outings_provider.dart';
 import 'package:financial_management/features/recurring/presentation/providers/recurring_provider.dart';
 import 'package:financial_management/features/security/presentation/providers/security_provider.dart';
 import 'package:financial_management/features/shell/notices.dart';
@@ -84,8 +85,13 @@ Future<void> pumpScreen(
   List<InvestmentSale> sales = const [],
   List<Debt> debts = const [],
   List<InvestmentPayment> investmentPayments = const [],
-  List<Claim> claims = const [],
-  List<ClaimPayment> claimPayments = const [],
+  // Claims and outings come from [db] when it is given without fixed rows.
+  List<Claim>? claims,
+  List<ClaimPayment>? claimPayments,
+  List<Outing>? outings,
+  List<OutingPerson>? outingPeople,
+  List<OutingCost>? outingCosts,
+  List<OutingShare>? outingShares,
   DateTime? now,
   AppDatabase? db,
   bool hidden = false,
@@ -122,10 +128,28 @@ Future<void> pumpScreen(
         investmentPaymentsProvider.overrideWith(
           (ref) => Stream.value(investmentPayments),
         ),
-        claimsProvider.overrideWith((ref) => Stream.value(claims)),
-        claimPaymentsProvider.overrideWith(
-          (ref) => Stream.value(claimPayments),
-        ),
+        if (db == null || claims != null)
+          claimsProvider.overrideWith((ref) => Stream.value(claims ?? const [])),
+        if (db == null || claimPayments != null)
+          claimPaymentsProvider.overrideWith(
+            (ref) => Stream.value(claimPayments ?? const []),
+          ),
+        if (db == null || outings != null)
+          outingsProvider.overrideWith(
+            (ref) => Stream.value(outings ?? const []),
+          ),
+        if (db == null || outingPeople != null)
+          outingPeopleProvider.overrideWith(
+            (ref) => Stream.value(outingPeople ?? const []),
+          ),
+        if (db == null || outingCosts != null)
+          outingCostsProvider.overrideWith(
+            (ref) => Stream.value(outingCosts ?? const []),
+          ),
+        if (db == null || outingShares != null)
+          outingSharesProvider.overrideWith(
+            (ref) => Stream.value(outingShares ?? const []),
+          ),
         budgetsProvider.overrideWith((ref) => Stream.value(budgets)),
         goalsProvider.overrideWith((ref) => Stream.value(goals)),
         if (hidden) hideAmountsProvider.overrideWith(_Hidden.new),

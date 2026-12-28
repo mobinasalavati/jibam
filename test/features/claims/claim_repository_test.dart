@@ -8,12 +8,10 @@ final date = DateTime(2026, 5, 1);
 void main() {
   late AppDatabase db;
   late ClaimRepository repo;
-  late int category;
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
     repo = ClaimRepository(db);
-    category = (await db.select(db.categories).get()).first.id;
   });
   tearDown(() => db.close());
 
@@ -31,17 +29,6 @@ void main() {
         date: date,
       );
 
-  Future<void> bill(int total, List<int> shares) => repo.addBill(
-    total: total,
-    note: 'شام',
-    categoryId: category,
-    date: date,
-    friends: [
-      for (final (i, share) in shares.indexed)
-        (person: 'دوست ${i + 1}', share: share),
-    ],
-  );
-
   Matcher refuses(ClaimRefusal reason) =>
       throwsA(isA<ClaimError>().having((e) => e.reason, 'reason', reason));
 
@@ -49,55 +36,6 @@ void main() {
     await lend(300, person: ' علی ');
     expect((await claims()).single.person, 'علی');
     expect(await entries(), isEmpty);
-  });
-
-  test('a bill keeps only my share as expense', () async {
-    await bill(900, [300, 300]);
-    final entry = (await entries()).single;
-    expect(entry.amount, 300);
-    expect(entry.type, TransactionType.expense);
-    expect(entry.categoryId, category);
-    expect(entry.note, 'شام');
-    final rows = await claims();
-    expect(rows.map((c) => c.amount), [300, 300]);
-    expect(rows.map((c) => c.direction), [
-      ClaimDirection.theyOwe,
-      ClaimDirection.theyOwe,
-    ]);
-    expect(rows.first.note, 'شام');
-  });
-
-  test('a bill that is all for others writes no expense', () async {
-    await bill(100, [100]);
-    expect(await entries(), isEmpty);
-    expect(await claims(), hasLength(1));
-  });
-
-  test('a friend share of zero makes no claim', () async {
-    await bill(100, [0, 40]);
-    expect((await claims()).single.amount, 40);
-    expect((await entries()).single.amount, 60);
-  });
-
-  test('shares above the total are refused and nothing is written', () async {
-    await expectLater(bill(100, [70, 70]), refuses(ClaimRefusal.overShared));
-    expect(await claims(), isEmpty);
-    expect(await entries(), isEmpty);
-  });
-
-  test('a friend who paid makes an expense and a debt of mine', () async {
-    await repo.addFriendBill(
-      person: 'رضا',
-      myShare: 120,
-      note: 'ناهار',
-      categoryId: category,
-      date: date,
-    );
-    expect((await entries()).single.amount, 120);
-    final claim = (await claims()).single;
-    expect(claim.direction, ClaimDirection.iOwe);
-    expect(claim.amount, 120);
-    expect(claim.person, 'رضا');
   });
 
   test('settling in parts, not beyond what is left', () async {
@@ -133,34 +71,7 @@ void main() {
         refuses(ClaimRefusal.badAmount),
       );
     }
-    await expectLater(
-      repo.addFriendBill(
-        person: 'رضا',
-        myShare: 0,
-        note: '',
-        categoryId: category,
-        date: date,
-      ),
-      refuses(ClaimRefusal.badAmount),
-    );
-    await expectLater(
-      repo.addFriendBill(
-        person: ' ',
-        myShare: 10,
-        note: '',
-        categoryId: category,
-        date: date,
-      ),
-      refuses(ClaimRefusal.noName),
-    );
     expect(await payments(), isEmpty);
-    expect(await entries(), isEmpty);
-  });
-
-  test('a negative share or a zero total writes nothing', () async {
-    await expectLater(bill(100, [-50]), refuses(ClaimRefusal.badAmount));
-    await expectLater(bill(0, []), refuses(ClaimRefusal.badAmount));
-    expect(await claims(), isEmpty);
     expect(await entries(), isEmpty);
   });
 
@@ -168,21 +79,17 @@ void main() {
     await lend(300);
     final claim = (await claims()).single;
     await repo.settle(claim.id, amount: 200, date: date);
-    await expectLater(
-      lend(150, old: claim),
-      refuses(ClaimRefusal.overpaid),
-    );
+    await expectLater(lend(150, old: claim), refuses(ClaimRefusal.overpaid));
     await lend(200, old: claim);
     expect((await claims()).single.amount, 200);
   });
 
-  test('deleting a claim removes its payments and keeps the expense', () async {
-    await bill(900, [600]);
+  test('deleting a claim removes its payments', () async {
+    await lend(300);
     final id = (await claims()).single.id;
     await repo.settle(id, amount: 100, date: date);
     await repo.deleteClaim(id);
     expect(await claims(), isEmpty);
     expect(await payments(), isEmpty);
-    expect((await entries()).single.amount, 300);
   });
 }

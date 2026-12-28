@@ -14,8 +14,11 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../../investments/presentation/labels.dart';
+import '../../outings/presentation/outing_form_screen.dart';
+import '../../outings/presentation/outing_screen.dart';
+import '../../outings/presentation/outing_view.dart';
+import '../../outings/presentation/providers/outings_provider.dart';
 import '../domain/claim_math.dart';
-import 'bill_form_screen.dart';
 import 'claim_detail_screen.dart';
 import 'claim_form_screen.dart';
 import 'providers/claims_provider.dart';
@@ -31,6 +34,7 @@ class ClaimsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final states = ref.watch(claimStatesProvider);
+    final outings = ref.watch(outingViewsProvider);
     return HiddenAmounts(
       hidden: ref.watch(hideAmountsProvider),
       child: AppScaffold(
@@ -49,7 +53,7 @@ class ClaimsScreen extends ConsumerWidget {
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
                 ),
-                onPressed: () => _open(context, const BillFormScreen()),
+                onPressed: () => _open(context, const OutingFormScreen()),
                 child: const Text('دنگی'),
               ),
             ),
@@ -58,18 +62,22 @@ class ClaimsScreen extends ConsumerWidget {
         body: states.when(
           loading: () => const LoadingView(),
           error: (error, _) => ErrorView(error),
-          data: (all) => all.isEmpty
-              ? const EmptyState(
-                  'پولی که قرض داده‌ای یا گرفته‌ای، یا دنگِ دوستانت را اینجا ثبت کن.',
-                  icon: Icons.handshake_outlined,
-                )
-              : _list(all),
+          data: (all) => outings.when(
+            loading: () => const LoadingView(),
+            error: (error, _) => ErrorView(error),
+            data: (views) => all.isEmpty && views.isEmpty
+                ? const EmptyState(
+                    'پولی که قرض داده‌ای یا گرفته‌ای، یا دنگِ دوستانت را اینجا ثبت کن.',
+                    icon: Icons.handshake_outlined,
+                  )
+                : _list(all, views),
+          ),
         ),
       ),
     );
   }
 
-  Widget _list(List<ClaimState> all) {
+  Widget _list(List<ClaimState> all, List<OutingView> outings) {
     final open = [
       for (final s in all)
         if (s.remaining > 0) s,
@@ -94,6 +102,13 @@ class ClaimsScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (outings.isNotEmpty) ...[
+          const SectionTitle('دورهمی‌ها'),
+          for (final view in outings) ...[
+            _OutingCard(view),
+            const SizedBox(height: 10),
+          ],
+        ],
         for (final group in byPerson(open)) ...[
           SectionTitle(group.person),
           for (final state in group.states) ...[
@@ -122,6 +137,30 @@ class ClaimsScreen extends ConsumerWidget {
       AmountText(amount, fontSize: 22),
     ],
   );
+}
+
+class _OutingCard extends StatelessWidget {
+  const _OutingCard(this.view);
+  final OutingView view;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        title: Text(
+          view.outing.title,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          '${formatJalaliDate(view.outing.date)} · '
+          '${maskable(context, formatToman(view.total))}',
+          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+        ),
+        onTap: () => _open(context, OutingScreen(view.outing.id)),
+      ),
+    );
+  }
 }
 
 class _ClaimCard extends StatelessWidget {

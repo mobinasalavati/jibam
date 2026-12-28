@@ -60,16 +60,3 @@ List<({String person, List<ClaimState> states})> byPerson(
   }
   return groups.values.toList();
 }
-
-/// A typed share stays; the others split what is left of [total] with me, and
-/// the remainder is mine. [mine] is negative when the typed shares are too big.
-({List<int> friends, int mine}) splitBill(int total, List<int?> typed) {
-  final fixed = typed.fold(0, (sum, share) => sum + (share ?? 0));
-  final open = typed.where((share) => share == null).length;
-  final each = total > fixed ? (total - fixed) ~/ (open + 1) : 0;
-  final friends = [for (final share in typed) share ?? each];
-  return (
-    friends: friends,
-    mine: total - friends.fold(0, (sum, share) => sum + share),
-  );
-}
