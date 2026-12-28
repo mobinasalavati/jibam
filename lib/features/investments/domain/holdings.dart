@@ -193,6 +193,26 @@ List<Investment> withTopUps(
   ];
 }
 
+/// The purchases, with each received coin or gold that counts among them as
+/// one, bought for the value written for it or for nothing. Only for working
+/// out holdings: a gift's id has nothing to do with a purchase's.
+List<Investment> withReceived(List<Investment> purchases, List<Gift> gifts) => [
+  ...purchases,
+  for (final g in gifts)
+    if (g.source == GiftSource.received && g.toInvestments)
+      Investment(
+        id: g.id,
+        amount: g.amount ?? 0,
+        date: g.date!,
+        kind: g.kind!,
+        coinType: g.coinType,
+        coinSoot: g.coinSoot,
+        name: '',
+        quantity: g.quantity,
+        note: '',
+      ),
+];
+
 /// What is held now, or at the start of the day [before].
 Portfolio portfolioAsOf(
   List<Investment> purchases,
@@ -201,7 +221,7 @@ Portfolio portfolioAsOf(
   List<Gift> gifts = const [],
   DateTime? before,
 }) {
-  purchases = withTopUps(purchases, topUps);
+  purchases = withReceived(withTopUps(purchases, topUps), gifts);
   sales = withGifts(sales, gifts);
   if (before != null) {
     purchases = [
@@ -262,6 +282,6 @@ bool holdingsStayNonNegative(
   List<InvestmentTopUp> topUps = const [],
   List<Gift> gifts = const [],
 }) => _events(
-  withTopUps(purchases, topUps),
+  withReceived(withTopUps(purchases, topUps), gifts),
   withGifts(sales, gifts),
 ).values.every((e) => !_replay(e).wentNegative);

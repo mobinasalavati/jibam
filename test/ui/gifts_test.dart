@@ -4,6 +4,7 @@ import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/gifts/presentation/gift_form_screen.dart';
 import 'package:financial_management/features/gifts/presentation/gifts_screen.dart';
 import 'package:financial_management/features/investments/presentation/investment_form_screen.dart';
+import 'package:financial_management/features/investments/presentation/investments_screen.dart';
 import 'package:financial_management/features/accounts/data/account_repository.dart';
 import 'package:financial_management/features/gifts/data/gift_repository.dart';
 import 'package:financial_management/features/transactions/data/transaction_repository.dart';
@@ -223,5 +224,64 @@ void main() {
       1,
       InvestmentKind.coin,
     ));
+  });
+
+  testWidgets('a received coin is listed among the investments', (
+    tester,
+  ) async {
+    final coin = Gift(
+      id: 1,
+      person: 'مریم',
+      title: 'ربع سکه',
+      source: GiftSource.received,
+      date: DateTime(2026, 11, 1),
+      amount: 700,
+      kind: InvestmentKind.coin,
+      coinType: CoinType.quarter,
+      name: '',
+      quantity: 1,
+      occasion: '',
+      toInvestments: true,
+    );
+    await pumpScreen(
+      tester,
+      const InvestmentsScreen(),
+      // Another kind, sold out, so that the chips appear.
+      investments: [
+        Investment(
+          id: 1,
+          amount: 1000,
+          date: DateTime(2026, 9, 1),
+          kind: InvestmentKind.currency,
+          name: 'دلار',
+          quantity: 1,
+          note: '',
+        ),
+      ],
+      sales: [
+        InvestmentSale(
+          id: 1,
+          amount: 1200,
+          date: DateTime(2026, 10, 1),
+          kind: InvestmentKind.currency,
+          name: 'دلار',
+          quantity: 1,
+          note: '',
+        ),
+      ],
+      gifts: [coin],
+      size: const Size(360, 1600),
+    );
+    expect(find.text('هدیه از مریم'), findsOneWidget);
+    final all = find.text('700').evaluate().length;
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'سکه'));
+    await tester.pumpAndSettle();
+    expect(find.text('جمع سکه'), findsOneWidget);
+    expect(find.text('700').evaluate().length, all);
+
+    await tester.tap(find.text('هدیه از مریم'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GiftFormScreen), findsOneWidget);
   });
 }

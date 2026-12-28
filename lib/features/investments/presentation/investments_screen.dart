@@ -42,7 +42,9 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
     final topUps = ref.watch(investmentTopUpsProvider).value ?? const [];
     final allGifts = [
       for (final g in ref.watch(giftsProvider).value ?? const <Gift>[])
-        if (g.source == GiftSource.investment) g,
+        if (g.source == GiftSource.investment ||
+            (g.source == GiftSource.received && g.toInvestments))
+          g,
     ];
 
     final present = {
@@ -95,7 +97,10 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
           g.date!,
           ListTile(
             leading: const Icon(Icons.card_giftcard),
-            title: Text('هدیه به ${g.person}'),
+            title: Text(
+              '${g.source == GiftSource.received ? 'هدیه از' : 'هدیه به'} '
+              '${g.person}',
+            ),
             subtitle: Text('${g.title} · ${formatJalaliDate(g.date!)}'),
             onTap: () => open(GiftFormScreen(gift: g)),
           ),
