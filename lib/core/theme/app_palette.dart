@@ -472,6 +472,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     AppPaletteId.ice => ice,
   };
 
+  /// [background] as the web page's theme color writes it.
+  String get cssBackground =>
+      '#${(background.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'
+          .toUpperCase();
+
   // The palettes are fixed: nothing builds a changed copy or a blend.
   @override
   AppPalette copyWith() => this;

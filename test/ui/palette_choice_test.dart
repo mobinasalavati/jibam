@@ -314,4 +314,8 @@ void main() {
     ];
     expect(fixed, isEmpty);
   });
+
+  test('the status bar color is the background', () {
+    expect(AppPalette.green.cssBackground, '#FAFBF8');
+  });
 }

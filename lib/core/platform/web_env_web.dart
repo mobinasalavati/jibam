@@ -13,3 +13,15 @@ bool get isIosBrowserNotInstalled {
       .matches;
   return isIos && !standalone;
 }
+
+/// Colors the status bar where the phone supports it. The page's own tag is
+/// written, not the one Flutter's engine manages.
+void setThemeColor(String css) {
+  try {
+    web.document
+        .querySelector('meta[name="theme-color"]:not(#flutterweb-theme)')
+        ?.setAttribute('content', css);
+  } catch (_) {
+    // Only how the bar looks.
+  }
+}

@@ -28,6 +28,11 @@ class _FinanceAppState extends ConsumerState<FinanceApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    ref.listenManual(
+      paletteProvider,
+      (_, id) => setThemeColor(AppPalette.of(id).cssBackground),
+      fireImmediately: true,
+    );
   }
 
   @override
