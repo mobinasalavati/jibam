@@ -4,11 +4,15 @@ import 'package:financial_management/core/widgets/gradient_button.dart';
 import 'package:financial_management/core/widgets/icon_box.dart';
 import 'package:financial_management/core/widgets/summary_cards.dart';
 import 'package:financial_management/core/widgets/wallet_art.dart';
+import 'package:financial_management/features/home/presentation/home_screen.dart';
+import 'package:financial_management/features/reports/presentation/report_charts.dart';
 import 'package:financial_management/features/shell/app_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'ui_harness.dart';
 
 class _FailingStore extends PaletteStore {
   const _FailingStore() : super(const FlutterSecureStorage());
@@ -276,5 +280,18 @@ void main() {
       AppPalette.green.buttonGradient,
     );
     expect(green.shouldRepaint(blue), isTrue);
+  });
+
+  testWidgets('home and report follow the palette', (tester) async {
+    await pumpScreen(tester, const HomeScreen(), palette: AppPalette.purple);
+
+    final gradients = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .map((d) => d.gradient);
+    expect(gradients, contains(AppPalette.purple.heroGradient));
+    expect(chartColor(0, AppPalette.purple), const Color(0xFF6D466B));
+    expect(chartColor(8, AppPalette.purple), const Color(0xFF6D466B));
   });
 }

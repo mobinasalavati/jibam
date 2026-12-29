@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/calendar/jalali_month.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../domain/report_period.dart';
 
 /// Opens a window to jump to a period of [period]'s length. Returns a day
@@ -104,7 +104,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
       Padding(
         padding: const EdgeInsets.all(2),
         child: Material(
-          color: selected ? AppColors.primary : Colors.transparent,
+          color: selected ? context.palette.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -120,7 +120,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
                     maxLines: 1,
                     style: TextStyle(
                       fontSize: 13,
-                      color: selected ? Colors.white : AppColors.text,
+                      color: selected ? Colors.white : context.palette.text,
                     ),
                   ),
                 ),
@@ -222,7 +222,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
           Center(
             child: Text(
               name,
-              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+              style: TextStyle(fontSize: 11, color: context.palette.textMuted),
             ),
           ),
       ]),

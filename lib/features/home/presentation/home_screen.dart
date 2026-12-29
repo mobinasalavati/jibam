@@ -6,7 +6,7 @@ import '../../debts/domain/debt_math.dart';
 import '../../debts/presentation/providers/debts_provider.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/time/now_provider.dart';
@@ -122,12 +122,12 @@ class HomeScreen extends ConsumerWidget {
                 onAction: onShowAllTransactions,
               ),
               if (dashboard.recentTransactions.isEmpty)
-                const AppCard(
+                AppCard(
                   padding: EdgeInsets.all(24),
                   child: Text(
                     'تراکنشی ثبت نشده است',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textMuted),
+                    style: TextStyle(color: context.palette.textMuted),
                   ),
                 )
               else
@@ -157,23 +157,24 @@ class _MonthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const soft = Color(0xFFE0EDFF);
+    final palette = context.palette;
+    final soft = palette.heroSoft;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: AppColors.heroGradient,
+        gradient: palette.heroGradient,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0x68FFFFFF)),
-        boxShadow: const [
+        border: Border.all(color: palette.heroBorder),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x40286BD1),
+            color: palette.heroShadow,
             blurRadius: 18,
             offset: Offset(0, 8),
           ),
         ],
       ),
       child: CustomPaint(
-        painter: const _RingsPainter(),
+        painter: _RingsPainter(palette.ringStroke),
         child: Stack(
           children: [
             const PositionedDirectional(end: 12, top: 10, child: WalletArt()),
@@ -182,23 +183,23 @@ class _MonthCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  Text(
                     'خرج این ماه',
                     style: TextStyle(color: soft, fontSize: 13),
                   ),
                   const SizedBox(height: 36),
-                  AmountText(report.expense, color: Colors.white, fontSize: 30),
+                  AmountText(report.expense, color: palette.heroText, fontSize: 30),
                   const SizedBox(height: 10),
-                  const Divider(color: Color(0x40FFFFFF)),
+                  Divider(color: palette.heroDivider),
                   const SizedBox(height: 10),
                   Text(
                     _comparison(context),
-                    style: const TextStyle(color: soft, fontSize: 12),
+                    style: TextStyle(color: soft, fontSize: 12),
                   ),
                   if (report.income > 0)
                     Text(
                       'درآمد این ماه: ${_amount(context, report.income)}',
-                      style: const TextStyle(color: soft, fontSize: 12),
+                      style: TextStyle(color: soft, fontSize: 12),
                     ),
                 ],
               ),
@@ -256,7 +257,7 @@ class _Reminders extends ConsumerWidget {
     ).push(MaterialPageRoute(builder: (_) => const PaymentsScreen()));
     Widget bell(int left) => Icon(
       Icons.notifications_active_outlined,
-      color: left < 0 ? AppColors.expense : AppColors.primary,
+      color: left < 0 ? context.palette.expense : context.palette.primary,
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -377,27 +378,28 @@ class _SpendCard extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          style: TextStyle(color: context.palette.textMuted, fontSize: 12),
         ),
-        AmountText(amount, color: AppColors.expense, fontSize: 17),
+        AmountText(amount, color: context.palette.expense, fontSize: 17),
       ],
     ),
   );
 }
 
 class _RingsPainter extends CustomPainter {
-  const _RingsPainter();
+  const _RingsPainter(this.color);
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final ring = Paint()
       ..style = PaintingStyle.stroke
-      ..color = const Color(0x33FFFFFF);
+      ..color = color;
     final center = Offset(size.width * 0.04, size.height * 0.1);
     canvas.drawCircle(center, 90, ring);
     canvas.drawCircle(center, 116, ring);
   }
 
   @override
-  bool shouldRepaint(_RingsPainter oldDelegate) => false;
+  bool shouldRepaint(_RingsPainter oldDelegate) => oldDelegate.color != color;
 }

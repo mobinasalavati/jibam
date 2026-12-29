@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
@@ -205,9 +205,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             if (report.period.kind != PeriodKind.day)
               Text(
                 'میانگین روزانه: ${formatToman(report.dailyAverage)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textMuted,
+                  color: context.palette.textMuted,
                 ),
               ),
           ],
@@ -241,7 +241,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           child: Text(
             '$word در این دوره ثبت نشده است',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textMuted),
+            style: TextStyle(color: context.palette.textMuted),
           ),
         )
       else ...[
@@ -304,7 +304,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Text(
               label,
-              style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+              style: TextStyle(fontSize: 13, color: context.palette.textMuted),
             ),
           ),
           AppListCard(
@@ -397,9 +397,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               ),
             const SizedBox(height: 8),
             if (title == null)
-              const Text(
+              Text(
                 'برای دیدن عدد، روی نمودار بزنید',
-                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                style: TextStyle(fontSize: 11, color: context.palette.textMuted),
               )
             else ...[
               Text(title, style: const TextStyle(fontSize: 13)),
@@ -433,7 +433,7 @@ class _CategoryList extends StatelessWidget {
                     width: 10,
                     height: 10,
                     decoration: BoxDecoration(
-                      color: chartColor(i),
+                      color: chartColor(i, context.palette),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -451,9 +451,9 @@ class _CategoryList extends StatelessWidget {
                         ),
                         Text(
                           _detail(category, report.previousTotal),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textMuted,
+                            color: context.palette.textMuted,
                           ),
                         ),
                       ],
@@ -529,9 +529,9 @@ class _PeriodSelector extends StatelessWidget {
                       period.gregorian,
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textMuted,
+                        color: context.palette.textMuted,
                       ),
                     ),
                   ],

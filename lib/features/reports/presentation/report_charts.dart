@@ -4,10 +4,11 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/currency_format.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/amount_text.dart';
 
-Color chartColor(int index) => AppColors.chart[index % AppColors.chart.length];
+Color chartColor(int index, AppPalette palette) =>
+    palette.chart[index % palette.chart.length];
 
 /// A short axis number: 2.5م for two and a half million.
 String compactNumber(double stored) {
@@ -58,7 +59,7 @@ class DonutChart extends StatelessWidget {
                 for (var i = 0; i < amounts.length; i++)
                   PieChartSectionData(
                     value: amounts[i].toDouble(),
-                    color: chartColor(i),
+                    color: chartColor(i, context.palette),
                     radius: selected == i ? 38 : 28,
                     showTitle: false,
                   ),
@@ -73,9 +74,9 @@ class DonutChart extends StatelessWidget {
                 children: [
                   Text(
                     totalLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                   ),
                   AmountText(
@@ -86,7 +87,7 @@ class DonutChart extends StatelessWidget {
                   ),
                   Text(
                     currencyUnit.label,
-                    style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: 10, color: context.palette.textMuted),
                   ),
                 ],
               ),
@@ -132,7 +133,7 @@ class TrendChart extends StatelessWidget {
         meta: meta,
         child: Text(
           labels[source(x)],
-          style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 10, color: context.palette.textMuted),
         ),
       );
     }
@@ -151,9 +152,9 @@ class TrendChart extends StatelessWidget {
                   child: Text(
                     compactNumber(value),
                     textDirection: TextDirection.ltr,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      color: AppColors.textMuted,
+                      color: context.palette.textMuted,
                     ),
                   ),
                 ),
@@ -197,7 +198,7 @@ class TrendChart extends StatelessWidget {
                 ),
                 lineBarsData: [
                   LineChartBarData(
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                     barWidth: 2.5,
                     spots: [
                       for (var x = 0; x < count; x++)
@@ -206,13 +207,13 @@ class TrendChart extends StatelessWidget {
                     dotData: FlDotData(
                       getDotPainter: (spot, _, _, _) => FlDotCirclePainter(
                         radius: source(spot.x.round()) == selected ? 6 : 2.5,
-                        color: AppColors.primary,
+                        color: context.palette.primary,
                         strokeWidth: 0,
                       ),
                     ),
                     belowBarData: BarAreaData(
                       show: true,
-                      color: AppColors.primary.withValues(alpha: 0.1),
+                      color: context.palette.primary.withValues(alpha: 0.1),
                     ),
                   ),
                 ],
@@ -252,15 +253,15 @@ class TrendChart extends StatelessWidget {
                               toY: values[source(x)].toDouble(),
                               width: width,
                               color: source(x) == selected
-                                  ? const Color(0xFF1C4F99)
-                                  : const Color(0xFF579CF2),
+                                  ? context.palette.barSelected
+                                  : context.palette.bar,
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(5),
                               ),
                               backDrawRodData: BackgroundBarChartRodData(
                                 show: true,
                                 toY: top,
-                                color: AppColors.divider,
+                                color: context.palette.divider,
                               ),
                             ),
                           ],
