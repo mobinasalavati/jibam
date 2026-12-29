@@ -119,6 +119,11 @@ class TransactionRepository {
     if (row.type != TransactionType.expense) {
       row = row.copyWith(goalId: const Value(null));
     }
+    // The forms build rows without the entry time; the stored one stays.
+    final stored = await (_db.select(
+      _db.transactionEntries,
+    )..where((t) => t.id.equals(row.id))).getSingleOrNull();
+    row = row.copyWith(enteredAt: Value(stored?.enteredAt));
     await _checked(
       row.debtId,
       () => _db.update(_db.transactionEntries).replace(row),

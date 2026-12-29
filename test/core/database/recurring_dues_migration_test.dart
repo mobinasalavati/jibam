@@ -54,7 +54,7 @@ void main() {
     expect((rule.amount, rule.startIsDue), (900, false));
     final entry = (await db.select(db.transactionEntries).get()).single;
     expect(entry.dueId, null);
-    expect(db.schemaVersion, 16);
+    expect(db.schemaVersion, 17);
 
     final due = await db
         .into(db.recurringDues)

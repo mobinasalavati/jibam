@@ -1,9 +1,32 @@
 import '../../../core/database/database.dart';
 import '../../reports/domain/period_report.dart';
 
-/// The transactions and the investment money of [investments], newest first.
-/// Rows of one moment keep the order given, transactions first. [from] is
-/// included and [before] is not.
+DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Newest day first, and within a day the last entered first. The time of
+/// [date] is not compared: one picked from the calendar is at midnight. Rows
+/// from before the entry time was kept count as the first entered.
+int _newer(
+  DateTime date,
+  DateTime? entered,
+  DateTime otherDate,
+  DateTime? otherEntered,
+) {
+  final byDay = _day(otherDate).compareTo(_day(date));
+  if (byDay != 0) return byDay;
+  final never = DateTime(0);
+  return (otherEntered ?? never).compareTo(entered ?? never);
+}
+
+List<TransactionEntry> newestEntries(Iterable<TransactionEntry> entries) =>
+    [...entries]..sort((a, b) {
+      final order = _newer(a.date, a.enteredAt, b.date, b.enteredAt);
+      return order != 0 ? order : b.id.compareTo(a.id);
+    });
+
+/// The transactions and the investment money of [investments] in the order of
+/// [newestEntries]; where that does not tell, transactions come first. [from]
+/// is included and [before] is not.
 List<ReportEntry> moneyLog(
   List<TransactionEntry> entries,
   List<ReportEntry> investments, {
@@ -12,7 +35,7 @@ List<ReportEntry> moneyLog(
 }) {
   final rows = [
     for (final row in [
-      for (final e in entries) TransactionReportEntry(e),
+      for (final e in newestEntries(entries)) TransactionReportEntry(e),
       ...investments,
     ])
       if ((from == null || !row.date.isBefore(from)) &&
@@ -22,8 +45,13 @@ List<ReportEntry> moneyLog(
   // List.sort is not stable.
   final order = [for (var i = 0; i < rows.length; i++) (i, rows[i])]
     ..sort((a, b) {
-      final byDate = b.$2.date.compareTo(a.$2.date);
-      return byDate != 0 ? byDate : a.$1 - b.$1;
+      final order = _newer(
+        a.$2.date,
+        a.$2.enteredAt,
+        b.$2.date,
+        b.$2.enteredAt,
+      );
+      return order != 0 ? order : a.$1 - b.$1;
     });
   return [for (final (_, row) in order) row];
 }

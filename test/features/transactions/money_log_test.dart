@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/reports/domain/period_report.dart';
 import 'package:financial_management/features/transactions/domain/money_log.dart';
@@ -43,14 +44,41 @@ void main() {
     expect(rows.map((r) => r.date), [day(5), day(3), day(1)]);
   });
 
-  test('equal dates keep the order given', () {
+  test('within a day the last entered is first, whatever its time', () {
+    TransactionEntry at(int id, DateTime date) =>
+        entry(id, id, TransactionType.expense, 3).copyWith(date: date);
     final rows = moneyLog(
       [
-        for (var i = 1; i <= 40; i++) entry(i, i, TransactionType.expense, 3),
+        at(1, DateTime(2026, 12, 3, 18)),
+        at(3, day(3)), // picked from the calendar: midnight
+        at(2, DateTime(2026, 12, 3, 20)),
+        at(4, day(2)),
       ],
       investmentEntriesOf([purchase(1, 99, 3)], const [], const [], const []),
     );
-    expect(rows.map((r) => r.amount), [for (var i = 1; i <= 40; i++) i, 99]);
+    expect(rows.map((r) => r.amount), [3, 2, 1, 99, 4]);
+  });
+
+  test('within a day, rows of both kinds follow the order of entry', () {
+    DateTime at(int hour) => DateTime(2026, 12, 20, hour);
+    final rows = moneyLog(
+      [
+        entry(1, 1, TransactionType.expense, 3).copyWith(
+          enteredAt: Value(at(9)),
+        ),
+        entry(2, 2, TransactionType.expense, 3).copyWith(
+          enteredAt: Value(at(11)),
+        ),
+        entry(3, 3, TransactionType.expense, 3),
+      ],
+      investmentEntriesOf(
+        [purchase(1, 99, 3).copyWith(enteredAt: Value(at(10)))],
+        const [],
+        const [],
+        const [],
+      ),
+    );
+    expect(rows.map((r) => r.amount), [2, 99, 1, 3]);
   });
 
   test('keeps what the dates allow', () {

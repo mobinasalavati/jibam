@@ -5,6 +5,7 @@ import '../../../../core/time/now_provider.dart';
 import '../../../categories/presentation/providers/categories_provider.dart';
 import '../../../reports/domain/period_report.dart';
 import '../../../reports/domain/report_period.dart';
+import '../../../transactions/domain/money_log.dart';
 import '../../../transactions/presentation/providers/transactions_provider.dart';
 
 class HomeDashboard {
@@ -36,13 +37,11 @@ final homeDashboardProvider = Provider<AsyncValue<HomeDashboard>>((ref) {
       categories: categories,
     );
 
-    final newestFirst = [...transactions]
-      ..sort((a, b) => b.date.compareTo(a.date));
     return HomeDashboard(
       month: expensesOf(PeriodKind.month),
       today: expensesOf(PeriodKind.day).expense,
       week: expensesOf(PeriodKind.week).expense,
-      recentTransactions: newestFirst.take(5).toList(),
+      recentTransactions: newestEntries(transactions).take(5).toList(),
     );
   });
 });

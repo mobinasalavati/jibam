@@ -7,6 +7,9 @@ import 'report_period.dart';
 /// One row of a report: a transaction, or an investment bought or sold.
 sealed class ReportEntry {
   DateTime get date;
+
+  /// When it was typed in, if that is known.
+  DateTime? get enteredAt;
   int get amount;
   TransactionType get type;
 
@@ -20,6 +23,8 @@ class TransactionReportEntry extends ReportEntry {
   final TransactionEntry entry;
   @override
   DateTime get date => entry.date;
+  @override
+  DateTime? get enteredAt => entry.enteredAt;
   @override
   int get amount => entry.amount;
   @override
@@ -38,6 +43,8 @@ class PurchaseReportEntry extends ReportEntry {
   @override
   DateTime get date => purchase.date;
   @override
+  DateTime? get enteredAt => purchase.enteredAt;
+  @override
   int get amount => counted ?? purchase.amount;
   @override
   TransactionType get type => TransactionType.expense;
@@ -55,6 +62,8 @@ class InstallmentReportEntry extends ReportEntry {
   @override
   DateTime get date => payment.date;
   @override
+  DateTime? get enteredAt => payment.enteredAt;
+  @override
   int get amount => payment.amount;
   @override
   TransactionType get type => TransactionType.expense;
@@ -69,6 +78,8 @@ class TopUpReportEntry extends ReportEntry {
   final Investment purchase;
   @override
   DateTime get date => topUp.date;
+  @override
+  DateTime? get enteredAt => topUp.enteredAt;
   @override
   int get amount => topUp.amount;
   @override
@@ -116,6 +127,8 @@ class SaleReportEntry extends ReportEntry {
   final InvestmentSale sale;
   @override
   DateTime get date => sale.date;
+  @override
+  DateTime? get enteredAt => sale.enteredAt;
   @override
   int get amount => sale.amount;
   @override

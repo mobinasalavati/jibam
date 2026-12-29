@@ -77,6 +77,11 @@ class TransactionEntries extends Table {
   /// The recurring cost this expense pays. One expense at most for each,
   /// held by the index `one_payment_per_due`.
   IntColumn get dueId => integer().nullable().references(RecurringDues, #id)();
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  DateTimeColumn get enteredAt =>
+      dateTime().nullable().clientDefault(DateTime.now)();
 }
 
 /// Recurring transfers are not supported: `type` must be `income` or
@@ -187,6 +192,11 @@ class Investments extends Table {
 
   /// Anything else to remember, such as the price of gold that day.
   TextColumn get description => text().nullable()();
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  DateTimeColumn get enteredAt =>
+      dateTime().nullable().clientDefault(DateTime.now)();
 }
 
 /// More money paid later for a purchase, such as a bracelet that was resized.
@@ -199,6 +209,11 @@ class InvestmentTopUps extends Table {
 
   /// Added to the purchase's quantity, in the same unit.
   RealColumn get quantity => real().nullable()();
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  DateTimeColumn get enteredAt =>
+      dateTime().nullable().clientDefault(DateTime.now)();
 }
 
 /// Where a gift came from. Persisted by index: append only.
@@ -240,6 +255,11 @@ class InvestmentSales extends Table {
   RealColumn get quantity => real()();
   TextColumn get note => text().withDefault(const Constant(''))();
   TextColumn get description => text().nullable()();
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  DateTimeColumn get enteredAt =>
+      dateTime().nullable().clientDefault(DateTime.now)();
 }
 
 /// A service that sells on credit up to a limit, such as SnapPay. What is left
@@ -287,6 +307,11 @@ class InvestmentPayments extends Table {
   DateTimeColumn get date => dateTime()();
   TextColumn get note => text().withDefault(const Constant(''))();
   BoolColumn get beforeSchedule => boolean().nullable()();
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  DateTimeColumn get enteredAt =>
+      dateTime().nullable().clientDefault(DateTime.now)();
 }
 
 /// Money owed to or by a person. It is never a transaction, and what remains
@@ -385,7 +410,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -501,6 +526,22 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(creditServices);
         await _addMissingColumn(m, debts, debts.serviceId);
         await _addMissingColumn(m, debts, debts.cashPart);
+      }
+      // Before the gold move too. Tables made just above have it already.
+      if (from < 17) {
+        await _addMissingColumn(
+          m,
+          transactionEntries,
+          transactionEntries.enteredAt,
+        );
+        await _addMissingColumn(m, investments, investments.enteredAt);
+        await _addMissingColumn(m, investmentTopUps, investmentTopUps.enteredAt);
+        await _addMissingColumn(m, investmentSales, investmentSales.enteredAt);
+        await _addMissingColumn(
+          m,
+          investmentPayments,
+          investmentPayments.enteredAt,
+        );
       }
       if (from < 4) await moveGoldToInvestments(this);
       // After everything that copies amounts.

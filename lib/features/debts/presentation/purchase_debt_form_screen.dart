@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/database/database.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/latin_digits.dart';
@@ -10,6 +13,8 @@ import '../data/debt_check.dart';
 import '../domain/debt_math.dart';
 import '../domain/installment_plan.dart';
 import '../../investments/presentation/quantity_field.dart';
+import 'credit_purchase_form_screen.dart';
+import 'credit_service_form_screen.dart';
 import 'debt_messages.dart';
 import 'installment_rows.dart';
 import 'providers/debts_provider.dart';
@@ -42,6 +47,9 @@ class _PurchaseDebtFormScreenState
   /// The amount differs from month to month. Decided when the purchase is new:
   /// payments already made could not be told apart afterwards.
   bool _varies = false;
+
+  /// A new purchase through a credit service; the service is chosen next.
+  bool _byService = false;
   final _rows = <InstallmentRow>[];
 
   @override
@@ -130,15 +138,70 @@ class _PurchaseDebtFormScreenState
     }
   }
 
+  Widget _kind() => SegmentedButton<bool>(
+    segments: const [
+      ButtonSegment(value: false, label: Text('معمولی')),
+      ButtonSegment(value: true, label: Text('سرویس جدید')),
+    ],
+    selected: {_byService},
+    showSelectedIcon: false,
+    onSelectionChanged: (value) => setState(() => _byService = value.single),
+  );
+
+  /// The services to buy through. The purchase's own form takes this page's
+  /// place, so that saving it goes back to the debts.
+  Widget _services() {
+    final services =
+        ref.watch(creditServicesProvider).value ?? const <CreditService>[];
+    void open(Widget screen) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => screen));
+    return AppScaffold(
+      appBar: AppBar(
+        title: const Text('خرید قسطی'),
+        actions: const [HelpButton(HelpTopic.purchaseForm)],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          _kind(),
+          for (final service in services) ...[
+            const SizedBox(height: 10),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                title: Text(service.name),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (_) => CreditPurchaseFormScreen(service.id),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          TextButton.icon(
+            icon: const Icon(Icons.add_card_outlined),
+            label: const Text('تعریف سرویس تازه'),
+            onPressed: () => open(const CreditServiceFormScreen()),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 16);
+    if (_byService) return _services();
     return FormPage(
       help: HelpTopic.purchaseForm,
       title: widget.existing == null ? 'خرید قسطی' : 'ویرایش خرید قسطی',
       formKey: _formKey,
       onSave: _save,
       children: [
+        if (widget.existing == null) ...[_kind(), gap],
         TextFormField(
           inputFormatters: latinDigits,
           controller: _name,

@@ -184,7 +184,14 @@ class DebtRepository {
   }
 
   Future<void> updateInvestmentPayment(InvestmentPayment row) =>
-      _change(() => _db.update(_db.investmentPayments).replace(row));
+      _change(() async {
+        final old = await (_db.select(
+          _db.investmentPayments,
+        )..where((p) => p.id.equals(row.id))).getSingleOrNull();
+        await _db
+            .update(_db.investmentPayments)
+            .replace(row.copyWith(enteredAt: Value(old?.enteredAt)));
+      });
 
   Future<void> deleteInvestmentPayment(int id) => _change(
     () => (_db.delete(

@@ -87,14 +87,26 @@ class BackupRepository {
         batch.insertAll(_db.outingShares, data.outingShares);
         batch.insertAll(_db.recurringTransactions, data.recurring);
         batch.insertAll(_db.recurringDues, data.recurringDues);
-        batch.insertAll(_db.investments, data.investments);
-        batch.insertAll(_db.investmentTopUps, data.investmentTopUps);
+        // Rows with an entry time go in as companions, so that one without it
+        // is not stamped with the time of the restore.
+        batch.insertAll(_db.investments, [
+          for (final r in data.investments) r.toCompanion(false),
+        ]);
+        batch.insertAll(_db.investmentTopUps, [
+          for (final r in data.investmentTopUps) r.toCompanion(false),
+        ]);
         batch.insertAll(_db.creditServices, data.creditServices);
         batch.insertAll(_db.debts, data.debts);
-        batch.insertAll(_db.investmentPayments, data.investmentPayments);
-        batch.insertAll(_db.transactionEntries, data.transactions);
+        batch.insertAll(_db.investmentPayments, [
+          for (final r in data.investmentPayments) r.toCompanion(false),
+        ]);
+        batch.insertAll(_db.transactionEntries, [
+          for (final r in data.transactions) r.toCompanion(false),
+        ]);
         batch.insertAll(_db.budgets, data.budgets);
-        batch.insertAll(_db.investmentSales, data.sales);
+        batch.insertAll(_db.investmentSales, [
+          for (final r in data.sales) r.toCompanion(false),
+        ]);
         batch.insertAll(_db.claims, data.claims);
         batch.insertAll(_db.claimPayments, data.claimPayments);
       });

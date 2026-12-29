@@ -42,11 +42,18 @@ class InvestmentRepository {
           ]))
           .watch();
 
-  Future<void> saveTopUp(InvestmentTopUpsCompanion row) => _change(
-    () => row.id.present
-        ? _db.update(_db.investmentTopUps).replace(row)
-        : _db.into(_db.investmentTopUps).insert(row),
-  );
+  Future<void> saveTopUp(InvestmentTopUpsCompanion row) => _change(() async {
+    if (!row.id.present) {
+      await _db.into(_db.investmentTopUps).insert(row);
+      return;
+    }
+    final old = await (_db.select(
+      _db.investmentTopUps,
+    )..where((t) => t.id.equals(row.id.value))).getSingleOrNull();
+    await _db
+        .update(_db.investmentTopUps)
+        .replace(row.copyWith(enteredAt: Value(old?.enteredAt)));
+  });
 
   Future<void> deleteTopUp(int id) => _change(
     () => (_db.delete(_db.investmentTopUps)..where((t) => t.id.equals(id))).go(),
@@ -66,7 +73,12 @@ class InvestmentRepository {
     var id = row.id.present ? row.id.value : 0;
     if (row.id.present) {
       await _keepItem(row);
-      await _db.update(_db.investments).replace(row);
+      final before = await (_db.select(
+        _db.investments,
+      )..where((i) => i.id.equals(id))).getSingleOrNull();
+      await _db
+          .update(_db.investments)
+          .replace(row.copyWith(enteredAt: Value(before?.enteredAt)));
     } else {
       id = await _db.into(_db.investments).insert(row);
     }
@@ -98,11 +110,18 @@ class InvestmentRepository {
     }
   });
 
-  Future<void> saveSale(InvestmentSalesCompanion row) => _change(
-    () => row.id.present
-        ? _db.update(_db.investmentSales).replace(row)
-        : _db.into(_db.investmentSales).insert(row),
-  );
+  Future<void> saveSale(InvestmentSalesCompanion row) => _change(() async {
+    if (!row.id.present) {
+      await _db.into(_db.investmentSales).insert(row);
+      return;
+    }
+    final old = await (_db.select(
+      _db.investmentSales,
+    )..where((s) => s.id.equals(row.id.value))).getSingleOrNull();
+    await _db
+        .update(_db.investmentSales)
+        .replace(row.copyWith(enteredAt: Value(old?.enteredAt)));
+  });
 
   /// Its installments go with it.
   Future<void> deletePurchase(int id) => _change(() async {

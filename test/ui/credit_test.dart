@@ -8,6 +8,7 @@ import 'package:financial_management/features/debts/data/debt_repository.dart';
 import 'package:financial_management/features/debts/presentation/credit_purchase_form_screen.dart';
 import 'package:financial_management/features/debts/presentation/credit_service_screen.dart';
 import 'package:financial_management/features/debts/presentation/debts_screen.dart';
+import 'package:financial_management/features/debts/presentation/purchase_debt_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,16 +86,37 @@ void main() {
   Future<List<TransactionEntry>> entries() =>
       db.select(db.transactionEntries).get();
 
-  testWidgets('a new service shows on the debts page at once', (tester) async {
+  testWidgets('a service is made and chosen inside the purchase form', (
+    tester,
+  ) async {
     await pump(tester, const DebtsScreen());
+    expect(find.text('سرویس جدید'), findsNothing);
+
+    await tap(tester, find.text('خرید قسطی'));
     await tap(tester, find.text('سرویس جدید'));
+    await tap(tester, find.text('تعریف سرویس تازه'));
     await tap(tester, find.text('ترب‌پی'));
     await tester.enterText(find.byType(TextFormField).last, '5000000');
     await tap(tester, find.text('ذخیره'));
+    await tap(tester, find.text('ترب‌پی'));
 
-    expect(find.text('ترب‌پی'), findsOneWidget);
-    expect(find.text('باقی‌مانده 5,000,000'), findsOneWidget);
-    expect(find.text('سرویس جدید'), findsOneWidget);
+    expect(find.text('خرید از ترب‌پی'), findsOneWidget);
+  });
+
+  testWidgets('the ordinary form is shown first, and the services on request', (
+    tester,
+  ) async {
+    await service();
+    await pump(tester, const PurchaseDebtFormScreen());
+    expect(find.text('قیمت کامل'), findsOneWidget);
+
+    await tap(tester, find.text('سرویس جدید'));
+    expect(find.text('قیمت کامل'), findsNothing);
+    expect(find.text('ذخیره'), findsNothing);
+    expect(find.text('اسنپ‌پی'), findsOneWidget);
+
+    await tap(tester, find.text('معمولی'));
+    expect(find.text('قیمت کامل'), findsOneWidget);
   });
 
   testWidgets('its purchases count in the totals but are no cards', (

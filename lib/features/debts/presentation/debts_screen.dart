@@ -18,7 +18,6 @@ import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../../investments/presentation/labels.dart';
 import '../domain/debt_math.dart';
 import '../domain/installment_plan.dart';
-import 'credit_service_form_screen.dart';
 import 'credit_service_screen.dart';
 import 'debt_card.dart';
 import 'debt_messages.dart';
@@ -108,14 +107,6 @@ class DebtsScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           _ServiceCard(service, creditSummary(service, all)),
         ],
-        const SizedBox(height: 6),
-        TextButton.icon(
-          icon: const Icon(Icons.add_card_outlined),
-          label: const Text('سرویس جدید'),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const CreditServiceFormScreen()),
-          ),
-        ),
         for (final state in open) ...[
           const SizedBox(height: 10),
           DebtCard(state),

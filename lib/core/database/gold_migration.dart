@@ -60,6 +60,7 @@ Future<void> moveGoldToInvestments(AppDatabase db) => db.transaction(() async {
               kind: guess.kind,
               coinType: Value(guess.coinType),
               note: Value(entry.note),
+              enteredAt: Value(entry.enteredAt),
             ),
           );
       await (db.delete(

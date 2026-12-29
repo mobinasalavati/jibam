@@ -1808,6 +1808,18 @@ class $InvestmentsTable extends Investments
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _enteredAtMeta = const VerificationMeta(
+    'enteredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> enteredAt = GeneratedColumn<DateTime>(
+    'entered_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1820,6 +1832,7 @@ class $InvestmentsTable extends Investments
     quantity,
     note,
     description,
+    enteredAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1885,6 +1898,12 @@ class $InvestmentsTable extends Investments
         ),
       );
     }
+    if (data.containsKey('entered_at')) {
+      context.handle(
+        _enteredAtMeta,
+        enteredAt.isAcceptableOrUnknown(data['entered_at']!, _enteredAtMeta),
+      );
+    }
     return context;
   }
 
@@ -1938,6 +1957,10 @@ class $InvestmentsTable extends Investments
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       ),
+      enteredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}entered_at'],
+      ),
     );
   }
 
@@ -1971,6 +1994,10 @@ class Investment extends DataClass implements Insertable<Investment> {
 
   /// Anything else to remember, such as the price of gold that day.
   final String? description;
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  final DateTime? enteredAt;
   const Investment({
     required this.id,
     required this.amount,
@@ -1982,6 +2009,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     this.quantity,
     required this.note,
     this.description,
+    this.enteredAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2008,6 +2036,9 @@ class Investment extends DataClass implements Insertable<Investment> {
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
     }
+    if (!nullToAbsent || enteredAt != null) {
+      map['entered_at'] = Variable<DateTime>(enteredAt);
+    }
     return map;
   }
 
@@ -2031,6 +2062,9 @@ class Investment extends DataClass implements Insertable<Investment> {
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
+      enteredAt: enteredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(enteredAt),
     );
   }
 
@@ -2054,6 +2088,7 @@ class Investment extends DataClass implements Insertable<Investment> {
       quantity: serializer.fromJson<double?>(json['quantity']),
       note: serializer.fromJson<String>(json['note']),
       description: serializer.fromJson<String?>(json['description']),
+      enteredAt: serializer.fromJson<DateTime?>(json['enteredAt']),
     );
   }
   @override
@@ -2074,6 +2109,7 @@ class Investment extends DataClass implements Insertable<Investment> {
       'quantity': serializer.toJson<double?>(quantity),
       'note': serializer.toJson<String>(note),
       'description': serializer.toJson<String?>(description),
+      'enteredAt': serializer.toJson<DateTime?>(enteredAt),
     };
   }
 
@@ -2088,6 +2124,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     Value<double?> quantity = const Value.absent(),
     String? note,
     Value<String?> description = const Value.absent(),
+    Value<DateTime?> enteredAt = const Value.absent(),
   }) => Investment(
     id: id ?? this.id,
     amount: amount ?? this.amount,
@@ -2099,6 +2136,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     quantity: quantity.present ? quantity.value : this.quantity,
     note: note ?? this.note,
     description: description.present ? description.value : this.description,
+    enteredAt: enteredAt.present ? enteredAt.value : this.enteredAt,
   );
   Investment copyWithCompanion(InvestmentsCompanion data) {
     return Investment(
@@ -2114,6 +2152,7 @@ class Investment extends DataClass implements Insertable<Investment> {
       description: data.description.present
           ? data.description.value
           : this.description,
+      enteredAt: data.enteredAt.present ? data.enteredAt.value : this.enteredAt,
     );
   }
 
@@ -2129,7 +2168,8 @@ class Investment extends DataClass implements Insertable<Investment> {
           ..write('name: $name, ')
           ..write('quantity: $quantity, ')
           ..write('note: $note, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
@@ -2146,6 +2186,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     quantity,
     note,
     description,
+    enteredAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -2160,7 +2201,8 @@ class Investment extends DataClass implements Insertable<Investment> {
           other.name == this.name &&
           other.quantity == this.quantity &&
           other.note == this.note &&
-          other.description == this.description);
+          other.description == this.description &&
+          other.enteredAt == this.enteredAt);
 }
 
 class InvestmentsCompanion extends UpdateCompanion<Investment> {
@@ -2174,6 +2216,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
   final Value<double?> quantity;
   final Value<String> note;
   final Value<String?> description;
+  final Value<DateTime?> enteredAt;
   const InvestmentsCompanion({
     this.id = const Value.absent(),
     this.amount = const Value.absent(),
@@ -2185,6 +2228,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     this.quantity = const Value.absent(),
     this.note = const Value.absent(),
     this.description = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   });
   InvestmentsCompanion.insert({
     this.id = const Value.absent(),
@@ -2197,6 +2241,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     this.quantity = const Value.absent(),
     this.note = const Value.absent(),
     this.description = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   }) : amount = Value(amount),
        date = Value(date),
        kind = Value(kind);
@@ -2211,6 +2256,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Expression<double>? quantity,
     Expression<String>? note,
     Expression<String>? description,
+    Expression<DateTime>? enteredAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2223,6 +2269,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       if (quantity != null) 'quantity': quantity,
       if (note != null) 'note': note,
       if (description != null) 'description': description,
+      if (enteredAt != null) 'entered_at': enteredAt,
     });
   }
 
@@ -2237,6 +2284,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Value<double?>? quantity,
     Value<String>? note,
     Value<String?>? description,
+    Value<DateTime?>? enteredAt,
   }) {
     return InvestmentsCompanion(
       id: id ?? this.id,
@@ -2249,6 +2297,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       quantity: quantity ?? this.quantity,
       note: note ?? this.note,
       description: description ?? this.description,
+      enteredAt: enteredAt ?? this.enteredAt,
     );
   }
 
@@ -2289,6 +2338,9 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     if (description.present) {
       map['description'] = Variable<String>(description.value);
     }
+    if (enteredAt.present) {
+      map['entered_at'] = Variable<DateTime>(enteredAt.value);
+    }
     return map;
   }
 
@@ -2304,7 +2356,8 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
           ..write('name: $name, ')
           ..write('quantity: $quantity, ')
           ..write('note: $note, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
@@ -4970,6 +5023,18 @@ class $TransactionEntriesTable extends TransactionEntries
       'REFERENCES recurring_dues (id)',
     ),
   );
+  static const VerificationMeta _enteredAtMeta = const VerificationMeta(
+    'enteredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> enteredAt = GeneratedColumn<DateTime>(
+    'entered_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4986,6 +5051,7 @@ class $TransactionEntriesTable extends TransactionEntries
     beforeSchedule,
     goalId,
     dueId,
+    enteredAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5086,6 +5152,12 @@ class $TransactionEntriesTable extends TransactionEntries
         dueId.isAcceptableOrUnknown(data['due_id']!, _dueIdMeta),
       );
     }
+    if (data.containsKey('entered_at')) {
+      context.handle(
+        _enteredAtMeta,
+        enteredAt.isAcceptableOrUnknown(data['entered_at']!, _enteredAtMeta),
+      );
+    }
     return context;
   }
 
@@ -5153,6 +5225,10 @@ class $TransactionEntriesTable extends TransactionEntries
         DriftSqlType.int,
         data['${effectivePrefix}due_id'],
       ),
+      enteredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}entered_at'],
+      ),
     );
   }
 
@@ -5195,6 +5271,10 @@ class TransactionEntry extends DataClass
   /// The recurring cost this expense pays. One expense at most for each,
   /// held by the index `one_payment_per_due`.
   final int? dueId;
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  final DateTime? enteredAt;
   const TransactionEntry({
     required this.id,
     required this.amount,
@@ -5210,6 +5290,7 @@ class TransactionEntry extends DataClass
     this.beforeSchedule,
     this.goalId,
     this.dueId,
+    this.enteredAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5248,6 +5329,9 @@ class TransactionEntry extends DataClass
     if (!nullToAbsent || dueId != null) {
       map['due_id'] = Variable<int>(dueId);
     }
+    if (!nullToAbsent || enteredAt != null) {
+      map['entered_at'] = Variable<DateTime>(enteredAt);
+    }
     return map;
   }
 
@@ -5283,6 +5367,9 @@ class TransactionEntry extends DataClass
       dueId: dueId == null && nullToAbsent
           ? const Value.absent()
           : Value(dueId),
+      enteredAt: enteredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(enteredAt),
     );
   }
 
@@ -5308,6 +5395,7 @@ class TransactionEntry extends DataClass
       beforeSchedule: serializer.fromJson<bool?>(json['beforeSchedule']),
       goalId: serializer.fromJson<int?>(json['goalId']),
       dueId: serializer.fromJson<int?>(json['dueId']),
+      enteredAt: serializer.fromJson<DateTime?>(json['enteredAt']),
     );
   }
   @override
@@ -5330,6 +5418,7 @@ class TransactionEntry extends DataClass
       'beforeSchedule': serializer.toJson<bool?>(beforeSchedule),
       'goalId': serializer.toJson<int?>(goalId),
       'dueId': serializer.toJson<int?>(dueId),
+      'enteredAt': serializer.toJson<DateTime?>(enteredAt),
     };
   }
 
@@ -5348,6 +5437,7 @@ class TransactionEntry extends DataClass
     Value<bool?> beforeSchedule = const Value.absent(),
     Value<int?> goalId = const Value.absent(),
     Value<int?> dueId = const Value.absent(),
+    Value<DateTime?> enteredAt = const Value.absent(),
   }) => TransactionEntry(
     id: id ?? this.id,
     amount: amount ?? this.amount,
@@ -5365,6 +5455,7 @@ class TransactionEntry extends DataClass
         : this.beforeSchedule,
     goalId: goalId.present ? goalId.value : this.goalId,
     dueId: dueId.present ? dueId.value : this.dueId,
+    enteredAt: enteredAt.present ? enteredAt.value : this.enteredAt,
   );
   TransactionEntry copyWithCompanion(TransactionEntriesCompanion data) {
     return TransactionEntry(
@@ -5388,6 +5479,7 @@ class TransactionEntry extends DataClass
           : this.beforeSchedule,
       goalId: data.goalId.present ? data.goalId.value : this.goalId,
       dueId: data.dueId.present ? data.dueId.value : this.dueId,
+      enteredAt: data.enteredAt.present ? data.enteredAt.value : this.enteredAt,
     );
   }
 
@@ -5407,7 +5499,8 @@ class TransactionEntry extends DataClass
           ..write('debtId: $debtId, ')
           ..write('beforeSchedule: $beforeSchedule, ')
           ..write('goalId: $goalId, ')
-          ..write('dueId: $dueId')
+          ..write('dueId: $dueId, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
@@ -5428,6 +5521,7 @@ class TransactionEntry extends DataClass
     beforeSchedule,
     goalId,
     dueId,
+    enteredAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -5446,7 +5540,8 @@ class TransactionEntry extends DataClass
           other.debtId == this.debtId &&
           other.beforeSchedule == this.beforeSchedule &&
           other.goalId == this.goalId &&
-          other.dueId == this.dueId);
+          other.dueId == this.dueId &&
+          other.enteredAt == this.enteredAt);
 }
 
 class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
@@ -5464,6 +5559,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
   final Value<bool?> beforeSchedule;
   final Value<int?> goalId;
   final Value<int?> dueId;
+  final Value<DateTime?> enteredAt;
   const TransactionEntriesCompanion({
     this.id = const Value.absent(),
     this.amount = const Value.absent(),
@@ -5479,6 +5575,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     this.beforeSchedule = const Value.absent(),
     this.goalId = const Value.absent(),
     this.dueId = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   });
   TransactionEntriesCompanion.insert({
     this.id = const Value.absent(),
@@ -5495,6 +5592,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     this.beforeSchedule = const Value.absent(),
     this.goalId = const Value.absent(),
     this.dueId = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   }) : amount = Value(amount),
        date = Value(date),
        accountId = Value(accountId),
@@ -5514,6 +5612,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     Expression<bool>? beforeSchedule,
     Expression<int>? goalId,
     Expression<int>? dueId,
+    Expression<DateTime>? enteredAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5530,6 +5629,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
       if (beforeSchedule != null) 'before_schedule': beforeSchedule,
       if (goalId != null) 'goal_id': goalId,
       if (dueId != null) 'due_id': dueId,
+      if (enteredAt != null) 'entered_at': enteredAt,
     });
   }
 
@@ -5548,6 +5648,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     Value<bool?>? beforeSchedule,
     Value<int?>? goalId,
     Value<int?>? dueId,
+    Value<DateTime?>? enteredAt,
   }) {
     return TransactionEntriesCompanion(
       id: id ?? this.id,
@@ -5564,6 +5665,7 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
       beforeSchedule: beforeSchedule ?? this.beforeSchedule,
       goalId: goalId ?? this.goalId,
       dueId: dueId ?? this.dueId,
+      enteredAt: enteredAt ?? this.enteredAt,
     );
   }
 
@@ -5614,6 +5716,9 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
     if (dueId.present) {
       map['due_id'] = Variable<int>(dueId.value);
     }
+    if (enteredAt.present) {
+      map['entered_at'] = Variable<DateTime>(enteredAt.value);
+    }
     return map;
   }
 
@@ -5633,7 +5738,8 @@ class TransactionEntriesCompanion extends UpdateCompanion<TransactionEntry> {
           ..write('debtId: $debtId, ')
           ..write('beforeSchedule: $beforeSchedule, ')
           ..write('goalId: $goalId, ')
-          ..write('dueId: $dueId')
+          ..write('dueId: $dueId, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
@@ -6461,6 +6567,18 @@ class $InvestmentSalesTable extends InvestmentSales
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _enteredAtMeta = const VerificationMeta(
+    'enteredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> enteredAt = GeneratedColumn<DateTime>(
+    'entered_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6473,6 +6591,7 @@ class $InvestmentSalesTable extends InvestmentSales
     quantity,
     note,
     description,
+    enteredAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6540,6 +6659,12 @@ class $InvestmentSalesTable extends InvestmentSales
         ),
       );
     }
+    if (data.containsKey('entered_at')) {
+      context.handle(
+        _enteredAtMeta,
+        enteredAt.isAcceptableOrUnknown(data['entered_at']!, _enteredAtMeta),
+      );
+    }
     return context;
   }
 
@@ -6593,6 +6718,10 @@ class $InvestmentSalesTable extends InvestmentSales
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       ),
+      enteredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}entered_at'],
+      ),
     );
   }
 
@@ -6620,6 +6749,10 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
   final double quantity;
   final String note;
   final String? description;
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  final DateTime? enteredAt;
   const InvestmentSale({
     required this.id,
     required this.amount,
@@ -6631,6 +6764,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     required this.quantity,
     required this.note,
     this.description,
+    this.enteredAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6657,6 +6791,9 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
     }
+    if (!nullToAbsent || enteredAt != null) {
+      map['entered_at'] = Variable<DateTime>(enteredAt);
+    }
     return map;
   }
 
@@ -6678,6 +6815,9 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
+      enteredAt: enteredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(enteredAt),
     );
   }
 
@@ -6701,6 +6841,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
       quantity: serializer.fromJson<double>(json['quantity']),
       note: serializer.fromJson<String>(json['note']),
       description: serializer.fromJson<String?>(json['description']),
+      enteredAt: serializer.fromJson<DateTime?>(json['enteredAt']),
     );
   }
   @override
@@ -6721,6 +6862,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
       'quantity': serializer.toJson<double>(quantity),
       'note': serializer.toJson<String>(note),
       'description': serializer.toJson<String?>(description),
+      'enteredAt': serializer.toJson<DateTime?>(enteredAt),
     };
   }
 
@@ -6735,6 +6877,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     double? quantity,
     String? note,
     Value<String?> description = const Value.absent(),
+    Value<DateTime?> enteredAt = const Value.absent(),
   }) => InvestmentSale(
     id: id ?? this.id,
     amount: amount ?? this.amount,
@@ -6746,6 +6889,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     quantity: quantity ?? this.quantity,
     note: note ?? this.note,
     description: description.present ? description.value : this.description,
+    enteredAt: enteredAt.present ? enteredAt.value : this.enteredAt,
   );
   InvestmentSale copyWithCompanion(InvestmentSalesCompanion data) {
     return InvestmentSale(
@@ -6761,6 +6905,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
       description: data.description.present
           ? data.description.value
           : this.description,
+      enteredAt: data.enteredAt.present ? data.enteredAt.value : this.enteredAt,
     );
   }
 
@@ -6776,7 +6921,8 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
           ..write('name: $name, ')
           ..write('quantity: $quantity, ')
           ..write('note: $note, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
@@ -6793,6 +6939,7 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
     quantity,
     note,
     description,
+    enteredAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -6807,7 +6954,8 @@ class InvestmentSale extends DataClass implements Insertable<InvestmentSale> {
           other.name == this.name &&
           other.quantity == this.quantity &&
           other.note == this.note &&
-          other.description == this.description);
+          other.description == this.description &&
+          other.enteredAt == this.enteredAt);
 }
 
 class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
@@ -6821,6 +6969,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
   final Value<double> quantity;
   final Value<String> note;
   final Value<String?> description;
+  final Value<DateTime?> enteredAt;
   const InvestmentSalesCompanion({
     this.id = const Value.absent(),
     this.amount = const Value.absent(),
@@ -6832,6 +6981,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     this.quantity = const Value.absent(),
     this.note = const Value.absent(),
     this.description = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   });
   InvestmentSalesCompanion.insert({
     this.id = const Value.absent(),
@@ -6844,6 +6994,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     required double quantity,
     this.note = const Value.absent(),
     this.description = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   }) : amount = Value(amount),
        date = Value(date),
        kind = Value(kind),
@@ -6859,6 +7010,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     Expression<double>? quantity,
     Expression<String>? note,
     Expression<String>? description,
+    Expression<DateTime>? enteredAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -6871,6 +7023,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
       if (quantity != null) 'quantity': quantity,
       if (note != null) 'note': note,
       if (description != null) 'description': description,
+      if (enteredAt != null) 'entered_at': enteredAt,
     });
   }
 
@@ -6885,6 +7038,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     Value<double>? quantity,
     Value<String>? note,
     Value<String?>? description,
+    Value<DateTime?>? enteredAt,
   }) {
     return InvestmentSalesCompanion(
       id: id ?? this.id,
@@ -6897,6 +7051,7 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
       quantity: quantity ?? this.quantity,
       note: note ?? this.note,
       description: description ?? this.description,
+      enteredAt: enteredAt ?? this.enteredAt,
     );
   }
 
@@ -6937,6 +7092,9 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
     if (description.present) {
       map['description'] = Variable<String>(description.value);
     }
+    if (enteredAt.present) {
+      map['entered_at'] = Variable<DateTime>(enteredAt.value);
+    }
     return map;
   }
 
@@ -6952,7 +7110,8 @@ class InvestmentSalesCompanion extends UpdateCompanion<InvestmentSale> {
           ..write('name: $name, ')
           ..write('quantity: $quantity, ')
           ..write('note: $note, ')
-          ..write('description: $description')
+          ..write('description: $description, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
@@ -7020,6 +7179,18 @@ class $InvestmentTopUpsTable extends InvestmentTopUps
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _enteredAtMeta = const VerificationMeta(
+    'enteredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> enteredAt = GeneratedColumn<DateTime>(
+    'entered_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7027,6 +7198,7 @@ class $InvestmentTopUpsTable extends InvestmentTopUps
     amount,
     date,
     quantity,
+    enteredAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7076,6 +7248,12 @@ class $InvestmentTopUpsTable extends InvestmentTopUps
         quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
       );
     }
+    if (data.containsKey('entered_at')) {
+      context.handle(
+        _enteredAtMeta,
+        enteredAt.isAcceptableOrUnknown(data['entered_at']!, _enteredAtMeta),
+      );
+    }
     return context;
   }
 
@@ -7105,6 +7283,10 @@ class $InvestmentTopUpsTable extends InvestmentTopUps
         DriftSqlType.double,
         data['${effectivePrefix}quantity'],
       ),
+      enteredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}entered_at'],
+      ),
     );
   }
 
@@ -7122,12 +7304,17 @@ class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
 
   /// Added to the purchase's quantity, in the same unit.
   final double? quantity;
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  final DateTime? enteredAt;
   const InvestmentTopUp({
     required this.id,
     required this.investmentId,
     required this.amount,
     required this.date,
     this.quantity,
+    this.enteredAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7138,6 +7325,9 @@ class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
     map['date'] = Variable<DateTime>(date);
     if (!nullToAbsent || quantity != null) {
       map['quantity'] = Variable<double>(quantity);
+    }
+    if (!nullToAbsent || enteredAt != null) {
+      map['entered_at'] = Variable<DateTime>(enteredAt);
     }
     return map;
   }
@@ -7151,6 +7341,9 @@ class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
       quantity: quantity == null && nullToAbsent
           ? const Value.absent()
           : Value(quantity),
+      enteredAt: enteredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(enteredAt),
     );
   }
 
@@ -7165,6 +7358,7 @@ class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
       amount: serializer.fromJson<int>(json['amount']),
       date: serializer.fromJson<DateTime>(json['date']),
       quantity: serializer.fromJson<double?>(json['quantity']),
+      enteredAt: serializer.fromJson<DateTime?>(json['enteredAt']),
     );
   }
   @override
@@ -7176,6 +7370,7 @@ class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
       'amount': serializer.toJson<int>(amount),
       'date': serializer.toJson<DateTime>(date),
       'quantity': serializer.toJson<double?>(quantity),
+      'enteredAt': serializer.toJson<DateTime?>(enteredAt),
     };
   }
 
@@ -7185,12 +7380,14 @@ class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
     int? amount,
     DateTime? date,
     Value<double?> quantity = const Value.absent(),
+    Value<DateTime?> enteredAt = const Value.absent(),
   }) => InvestmentTopUp(
     id: id ?? this.id,
     investmentId: investmentId ?? this.investmentId,
     amount: amount ?? this.amount,
     date: date ?? this.date,
     quantity: quantity.present ? quantity.value : this.quantity,
+    enteredAt: enteredAt.present ? enteredAt.value : this.enteredAt,
   );
   InvestmentTopUp copyWithCompanion(InvestmentTopUpsCompanion data) {
     return InvestmentTopUp(
@@ -7201,6 +7398,7 @@ class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
       amount: data.amount.present ? data.amount.value : this.amount,
       date: data.date.present ? data.date.value : this.date,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      enteredAt: data.enteredAt.present ? data.enteredAt.value : this.enteredAt,
     );
   }
 
@@ -7211,13 +7409,15 @@ class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
           ..write('investmentId: $investmentId, ')
           ..write('amount: $amount, ')
           ..write('date: $date, ')
-          ..write('quantity: $quantity')
+          ..write('quantity: $quantity, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, investmentId, amount, date, quantity);
+  int get hashCode =>
+      Object.hash(id, investmentId, amount, date, quantity, enteredAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -7226,7 +7426,8 @@ class InvestmentTopUp extends DataClass implements Insertable<InvestmentTopUp> {
           other.investmentId == this.investmentId &&
           other.amount == this.amount &&
           other.date == this.date &&
-          other.quantity == this.quantity);
+          other.quantity == this.quantity &&
+          other.enteredAt == this.enteredAt);
 }
 
 class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
@@ -7235,12 +7436,14 @@ class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
   final Value<int> amount;
   final Value<DateTime> date;
   final Value<double?> quantity;
+  final Value<DateTime?> enteredAt;
   const InvestmentTopUpsCompanion({
     this.id = const Value.absent(),
     this.investmentId = const Value.absent(),
     this.amount = const Value.absent(),
     this.date = const Value.absent(),
     this.quantity = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   });
   InvestmentTopUpsCompanion.insert({
     this.id = const Value.absent(),
@@ -7248,6 +7451,7 @@ class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
     required int amount,
     required DateTime date,
     this.quantity = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   }) : investmentId = Value(investmentId),
        amount = Value(amount),
        date = Value(date);
@@ -7257,6 +7461,7 @@ class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
     Expression<int>? amount,
     Expression<DateTime>? date,
     Expression<double>? quantity,
+    Expression<DateTime>? enteredAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -7264,6 +7469,7 @@ class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
       if (amount != null) 'amount': amount,
       if (date != null) 'date': date,
       if (quantity != null) 'quantity': quantity,
+      if (enteredAt != null) 'entered_at': enteredAt,
     });
   }
 
@@ -7273,6 +7479,7 @@ class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
     Value<int>? amount,
     Value<DateTime>? date,
     Value<double?>? quantity,
+    Value<DateTime?>? enteredAt,
   }) {
     return InvestmentTopUpsCompanion(
       id: id ?? this.id,
@@ -7280,6 +7487,7 @@ class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
       amount: amount ?? this.amount,
       date: date ?? this.date,
       quantity: quantity ?? this.quantity,
+      enteredAt: enteredAt ?? this.enteredAt,
     );
   }
 
@@ -7301,6 +7509,9 @@ class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
     if (quantity.present) {
       map['quantity'] = Variable<double>(quantity.value);
     }
+    if (enteredAt.present) {
+      map['entered_at'] = Variable<DateTime>(enteredAt.value);
+    }
     return map;
   }
 
@@ -7311,7 +7522,8 @@ class InvestmentTopUpsCompanion extends UpdateCompanion<InvestmentTopUp> {
           ..write('investmentId: $investmentId, ')
           ..write('amount: $amount, ')
           ..write('date: $date, ')
-          ..write('quantity: $quantity')
+          ..write('quantity: $quantity, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
@@ -7542,6 +7754,18 @@ class $InvestmentPaymentsTable extends InvestmentPayments
       'CHECK ("before_schedule" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _enteredAtMeta = const VerificationMeta(
+    'enteredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> enteredAt = GeneratedColumn<DateTime>(
+    'entered_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7550,6 +7774,7 @@ class $InvestmentPaymentsTable extends InvestmentPayments
     date,
     note,
     beforeSchedule,
+    enteredAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7605,6 +7830,12 @@ class $InvestmentPaymentsTable extends InvestmentPayments
         ),
       );
     }
+    if (data.containsKey('entered_at')) {
+      context.handle(
+        _enteredAtMeta,
+        enteredAt.isAcceptableOrUnknown(data['entered_at']!, _enteredAtMeta),
+      );
+    }
     return context;
   }
 
@@ -7638,6 +7869,10 @@ class $InvestmentPaymentsTable extends InvestmentPayments
         DriftSqlType.bool,
         data['${effectivePrefix}before_schedule'],
       ),
+      enteredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}entered_at'],
+      ),
     );
   }
 
@@ -7655,6 +7890,10 @@ class InvestmentPayment extends DataClass
   final DateTime date;
   final String note;
   final bool? beforeSchedule;
+
+  /// When it was typed in, which orders the rows of one day. Null for rows
+  /// from before version 17.
+  final DateTime? enteredAt;
   const InvestmentPayment({
     required this.id,
     required this.debtId,
@@ -7662,6 +7901,7 @@ class InvestmentPayment extends DataClass
     required this.date,
     required this.note,
     this.beforeSchedule,
+    this.enteredAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7673,6 +7913,9 @@ class InvestmentPayment extends DataClass
     map['note'] = Variable<String>(note);
     if (!nullToAbsent || beforeSchedule != null) {
       map['before_schedule'] = Variable<bool>(beforeSchedule);
+    }
+    if (!nullToAbsent || enteredAt != null) {
+      map['entered_at'] = Variable<DateTime>(enteredAt);
     }
     return map;
   }
@@ -7687,6 +7930,9 @@ class InvestmentPayment extends DataClass
       beforeSchedule: beforeSchedule == null && nullToAbsent
           ? const Value.absent()
           : Value(beforeSchedule),
+      enteredAt: enteredAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(enteredAt),
     );
   }
 
@@ -7702,6 +7948,7 @@ class InvestmentPayment extends DataClass
       date: serializer.fromJson<DateTime>(json['date']),
       note: serializer.fromJson<String>(json['note']),
       beforeSchedule: serializer.fromJson<bool?>(json['beforeSchedule']),
+      enteredAt: serializer.fromJson<DateTime?>(json['enteredAt']),
     );
   }
   @override
@@ -7714,6 +7961,7 @@ class InvestmentPayment extends DataClass
       'date': serializer.toJson<DateTime>(date),
       'note': serializer.toJson<String>(note),
       'beforeSchedule': serializer.toJson<bool?>(beforeSchedule),
+      'enteredAt': serializer.toJson<DateTime?>(enteredAt),
     };
   }
 
@@ -7724,6 +7972,7 @@ class InvestmentPayment extends DataClass
     DateTime? date,
     String? note,
     Value<bool?> beforeSchedule = const Value.absent(),
+    Value<DateTime?> enteredAt = const Value.absent(),
   }) => InvestmentPayment(
     id: id ?? this.id,
     debtId: debtId ?? this.debtId,
@@ -7733,6 +7982,7 @@ class InvestmentPayment extends DataClass
     beforeSchedule: beforeSchedule.present
         ? beforeSchedule.value
         : this.beforeSchedule,
+    enteredAt: enteredAt.present ? enteredAt.value : this.enteredAt,
   );
   InvestmentPayment copyWithCompanion(InvestmentPaymentsCompanion data) {
     return InvestmentPayment(
@@ -7744,6 +7994,7 @@ class InvestmentPayment extends DataClass
       beforeSchedule: data.beforeSchedule.present
           ? data.beforeSchedule.value
           : this.beforeSchedule,
+      enteredAt: data.enteredAt.present ? data.enteredAt.value : this.enteredAt,
     );
   }
 
@@ -7755,14 +8006,15 @@ class InvestmentPayment extends DataClass
           ..write('amount: $amount, ')
           ..write('date: $date, ')
           ..write('note: $note, ')
-          ..write('beforeSchedule: $beforeSchedule')
+          ..write('beforeSchedule: $beforeSchedule, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, debtId, amount, date, note, beforeSchedule);
+      Object.hash(id, debtId, amount, date, note, beforeSchedule, enteredAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -7772,7 +8024,8 @@ class InvestmentPayment extends DataClass
           other.amount == this.amount &&
           other.date == this.date &&
           other.note == this.note &&
-          other.beforeSchedule == this.beforeSchedule);
+          other.beforeSchedule == this.beforeSchedule &&
+          other.enteredAt == this.enteredAt);
 }
 
 class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
@@ -7782,6 +8035,7 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
   final Value<DateTime> date;
   final Value<String> note;
   final Value<bool?> beforeSchedule;
+  final Value<DateTime?> enteredAt;
   const InvestmentPaymentsCompanion({
     this.id = const Value.absent(),
     this.debtId = const Value.absent(),
@@ -7789,6 +8043,7 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
     this.date = const Value.absent(),
     this.note = const Value.absent(),
     this.beforeSchedule = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   });
   InvestmentPaymentsCompanion.insert({
     this.id = const Value.absent(),
@@ -7797,6 +8052,7 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
     required DateTime date,
     this.note = const Value.absent(),
     this.beforeSchedule = const Value.absent(),
+    this.enteredAt = const Value.absent(),
   }) : debtId = Value(debtId),
        amount = Value(amount),
        date = Value(date);
@@ -7807,6 +8063,7 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
     Expression<DateTime>? date,
     Expression<String>? note,
     Expression<bool>? beforeSchedule,
+    Expression<DateTime>? enteredAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -7815,6 +8072,7 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
       if (date != null) 'date': date,
       if (note != null) 'note': note,
       if (beforeSchedule != null) 'before_schedule': beforeSchedule,
+      if (enteredAt != null) 'entered_at': enteredAt,
     });
   }
 
@@ -7825,6 +8083,7 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
     Value<DateTime>? date,
     Value<String>? note,
     Value<bool?>? beforeSchedule,
+    Value<DateTime?>? enteredAt,
   }) {
     return InvestmentPaymentsCompanion(
       id: id ?? this.id,
@@ -7833,6 +8092,7 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
       date: date ?? this.date,
       note: note ?? this.note,
       beforeSchedule: beforeSchedule ?? this.beforeSchedule,
+      enteredAt: enteredAt ?? this.enteredAt,
     );
   }
 
@@ -7857,6 +8117,9 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
     if (beforeSchedule.present) {
       map['before_schedule'] = Variable<bool>(beforeSchedule.value);
     }
+    if (enteredAt.present) {
+      map['entered_at'] = Variable<DateTime>(enteredAt.value);
+    }
     return map;
   }
 
@@ -7868,7 +8131,8 @@ class InvestmentPaymentsCompanion extends UpdateCompanion<InvestmentPayment> {
           ..write('amount: $amount, ')
           ..write('date: $date, ')
           ..write('note: $note, ')
-          ..write('beforeSchedule: $beforeSchedule')
+          ..write('beforeSchedule: $beforeSchedule, ')
+          ..write('enteredAt: $enteredAt')
           ..write(')'))
         .toString();
   }
@@ -11567,6 +11831,7 @@ typedef $$InvestmentsTableCreateCompanionBuilder =
       Value<double?> quantity,
       Value<String> note,
       Value<String?> description,
+      Value<DateTime?> enteredAt,
     });
 typedef $$InvestmentsTableUpdateCompanionBuilder =
     InvestmentsCompanion Function({
@@ -11580,6 +11845,7 @@ typedef $$InvestmentsTableUpdateCompanionBuilder =
       Value<double?> quantity,
       Value<String> note,
       Value<String?> description,
+      Value<DateTime?> enteredAt,
     });
 
 final class $$InvestmentsTableReferences
@@ -11684,6 +11950,11 @@ class $$InvestmentsTableFilterComposer
 
   ColumnFilters<String> get description => $composableBuilder(
     column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11796,6 +12067,11 @@ class $$InvestmentsTableOrderingComposer
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$InvestmentsTableAnnotationComposer
@@ -11838,6 +12114,9 @@ class $$InvestmentsTableAnnotationComposer
     column: $table.description,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get enteredAt =>
+      $composableBuilder(column: $table.enteredAt, builder: (column) => column);
 
   Expression<T> debtsRefs<T extends Object>(
     Expression<T> Function($$DebtsTableAnnotationComposer a) f,
@@ -11928,6 +12207,7 @@ class $$InvestmentsTableTableManager
                 Value<double?> quantity = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 Value<String?> description = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => InvestmentsCompanion(
                 id: id,
                 amount: amount,
@@ -11939,6 +12219,7 @@ class $$InvestmentsTableTableManager
                 quantity: quantity,
                 note: note,
                 description: description,
+                enteredAt: enteredAt,
               ),
           createCompanionCallback:
               ({
@@ -11952,6 +12233,7 @@ class $$InvestmentsTableTableManager
                 Value<double?> quantity = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 Value<String?> description = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => InvestmentsCompanion.insert(
                 id: id,
                 amount: amount,
@@ -11963,6 +12245,7 @@ class $$InvestmentsTableTableManager
                 quantity: quantity,
                 note: note,
                 description: description,
+                enteredAt: enteredAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -14471,6 +14754,7 @@ typedef $$TransactionEntriesTableCreateCompanionBuilder =
       Value<bool?> beforeSchedule,
       Value<int?> goalId,
       Value<int?> dueId,
+      Value<DateTime?> enteredAt,
     });
 typedef $$TransactionEntriesTableUpdateCompanionBuilder =
     TransactionEntriesCompanion Function({
@@ -14488,6 +14772,7 @@ typedef $$TransactionEntriesTableUpdateCompanionBuilder =
       Value<bool?> beforeSchedule,
       Value<int?> goalId,
       Value<int?> dueId,
+      Value<DateTime?> enteredAt,
     });
 
 final class $$TransactionEntriesTableReferences
@@ -14677,6 +14962,11 @@ class $$TransactionEntriesTableFilterComposer
 
   ColumnFilters<bool> get beforeSchedule => $composableBuilder(
     column: $table.beforeSchedule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14904,6 +15194,11 @@ class $$TransactionEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$AccountsTableOrderingComposer get accountId {
     final $$AccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -15117,6 +15412,9 @@ class $$TransactionEntriesTableAnnotationComposer
     column: $table.beforeSchedule,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get enteredAt =>
+      $composableBuilder(column: $table.enteredAt, builder: (column) => column);
 
   $$AccountsTableAnnotationComposer get accountId {
     final $$AccountsTableAnnotationComposer composer = $composerBuilder(
@@ -15359,6 +15657,7 @@ class $$TransactionEntriesTableTableManager
                 Value<bool?> beforeSchedule = const Value.absent(),
                 Value<int?> goalId = const Value.absent(),
                 Value<int?> dueId = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => TransactionEntriesCompanion(
                 id: id,
                 amount: amount,
@@ -15374,6 +15673,7 @@ class $$TransactionEntriesTableTableManager
                 beforeSchedule: beforeSchedule,
                 goalId: goalId,
                 dueId: dueId,
+                enteredAt: enteredAt,
               ),
           createCompanionCallback:
               ({
@@ -15391,6 +15691,7 @@ class $$TransactionEntriesTableTableManager
                 Value<bool?> beforeSchedule = const Value.absent(),
                 Value<int?> goalId = const Value.absent(),
                 Value<int?> dueId = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => TransactionEntriesCompanion.insert(
                 id: id,
                 amount: amount,
@@ -15406,6 +15707,7 @@ class $$TransactionEntriesTableTableManager
                 beforeSchedule: beforeSchedule,
                 goalId: goalId,
                 dueId: dueId,
+                enteredAt: enteredAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -16159,6 +16461,7 @@ typedef $$InvestmentSalesTableCreateCompanionBuilder =
       required double quantity,
       Value<String> note,
       Value<String?> description,
+      Value<DateTime?> enteredAt,
     });
 typedef $$InvestmentSalesTableUpdateCompanionBuilder =
     InvestmentSalesCompanion Function({
@@ -16172,6 +16475,7 @@ typedef $$InvestmentSalesTableUpdateCompanionBuilder =
       Value<double> quantity,
       Value<String> note,
       Value<String?> description,
+      Value<DateTime?> enteredAt,
     });
 
 class $$InvestmentSalesTableFilterComposer
@@ -16234,6 +16538,11 @@ class $$InvestmentSalesTableFilterComposer
     column: $table.description,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$InvestmentSalesTableOrderingComposer
@@ -16294,6 +16603,11 @@ class $$InvestmentSalesTableOrderingComposer
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$InvestmentSalesTableAnnotationComposer
@@ -16336,6 +16650,9 @@ class $$InvestmentSalesTableAnnotationComposer
     column: $table.description,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get enteredAt =>
+      $composableBuilder(column: $table.enteredAt, builder: (column) => column);
 }
 
 class $$InvestmentSalesTableTableManager
@@ -16385,6 +16702,7 @@ class $$InvestmentSalesTableTableManager
                 Value<double> quantity = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 Value<String?> description = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => InvestmentSalesCompanion(
                 id: id,
                 amount: amount,
@@ -16396,6 +16714,7 @@ class $$InvestmentSalesTableTableManager
                 quantity: quantity,
                 note: note,
                 description: description,
+                enteredAt: enteredAt,
               ),
           createCompanionCallback:
               ({
@@ -16409,6 +16728,7 @@ class $$InvestmentSalesTableTableManager
                 required double quantity,
                 Value<String> note = const Value.absent(),
                 Value<String?> description = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => InvestmentSalesCompanion.insert(
                 id: id,
                 amount: amount,
@@ -16420,6 +16740,7 @@ class $$InvestmentSalesTableTableManager
                 quantity: quantity,
                 note: note,
                 description: description,
+                enteredAt: enteredAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -16462,6 +16783,7 @@ typedef $$InvestmentTopUpsTableCreateCompanionBuilder =
       required int amount,
       required DateTime date,
       Value<double?> quantity,
+      Value<DateTime?> enteredAt,
     });
 typedef $$InvestmentTopUpsTableUpdateCompanionBuilder =
     InvestmentTopUpsCompanion Function({
@@ -16470,6 +16792,7 @@ typedef $$InvestmentTopUpsTableUpdateCompanionBuilder =
       Value<int> amount,
       Value<DateTime> date,
       Value<double?> quantity,
+      Value<DateTime?> enteredAt,
     });
 
 final class $$InvestmentTopUpsTableReferences
@@ -16529,6 +16852,11 @@ class $$InvestmentTopUpsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$InvestmentsTableFilterComposer get investmentId {
     final $$InvestmentsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -16582,6 +16910,11 @@ class $$InvestmentTopUpsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$InvestmentsTableOrderingComposer get investmentId {
     final $$InvestmentsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -16626,6 +16959,9 @@ class $$InvestmentTopUpsTableAnnotationComposer
 
   GeneratedColumn<double> get quantity =>
       $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get enteredAt =>
+      $composableBuilder(column: $table.enteredAt, builder: (column) => column);
 
   $$InvestmentsTableAnnotationComposer get investmentId {
     final $$InvestmentsTableAnnotationComposer composer = $composerBuilder(
@@ -16686,12 +17022,14 @@ class $$InvestmentTopUpsTableTableManager
                 Value<int> amount = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<double?> quantity = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => InvestmentTopUpsCompanion(
                 id: id,
                 investmentId: investmentId,
                 amount: amount,
                 date: date,
                 quantity: quantity,
+                enteredAt: enteredAt,
               ),
           createCompanionCallback:
               ({
@@ -16700,12 +17038,14 @@ class $$InvestmentTopUpsTableTableManager
                 required int amount,
                 required DateTime date,
                 Value<double?> quantity = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => InvestmentTopUpsCompanion.insert(
                 id: id,
                 investmentId: investmentId,
                 amount: amount,
                 date: date,
                 quantity: quantity,
+                enteredAt: enteredAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -16897,6 +17237,7 @@ typedef $$InvestmentPaymentsTableCreateCompanionBuilder =
       required DateTime date,
       Value<String> note,
       Value<bool?> beforeSchedule,
+      Value<DateTime?> enteredAt,
     });
 typedef $$InvestmentPaymentsTableUpdateCompanionBuilder =
     InvestmentPaymentsCompanion Function({
@@ -16906,6 +17247,7 @@ typedef $$InvestmentPaymentsTableUpdateCompanionBuilder =
       Value<DateTime> date,
       Value<String> note,
       Value<bool?> beforeSchedule,
+      Value<DateTime?> enteredAt,
     });
 
 final class $$InvestmentPaymentsTableReferences
@@ -16973,6 +17315,11 @@ class $$InvestmentPaymentsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$DebtsTableFilterComposer get debtId {
     final $$DebtsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -17031,6 +17378,11 @@ class $$InvestmentPaymentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get enteredAt => $composableBuilder(
+    column: $table.enteredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$DebtsTableOrderingComposer get debtId {
     final $$DebtsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -17080,6 +17432,9 @@ class $$InvestmentPaymentsTableAnnotationComposer
     column: $table.beforeSchedule,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get enteredAt =>
+      $composableBuilder(column: $table.enteredAt, builder: (column) => column);
 
   $$DebtsTableAnnotationComposer get debtId {
     final $$DebtsTableAnnotationComposer composer = $composerBuilder(
@@ -17144,6 +17499,7 @@ class $$InvestmentPaymentsTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<String> note = const Value.absent(),
                 Value<bool?> beforeSchedule = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => InvestmentPaymentsCompanion(
                 id: id,
                 debtId: debtId,
@@ -17151,6 +17507,7 @@ class $$InvestmentPaymentsTableTableManager
                 date: date,
                 note: note,
                 beforeSchedule: beforeSchedule,
+                enteredAt: enteredAt,
               ),
           createCompanionCallback:
               ({
@@ -17160,6 +17517,7 @@ class $$InvestmentPaymentsTableTableManager
                 required DateTime date,
                 Value<String> note = const Value.absent(),
                 Value<bool?> beforeSchedule = const Value.absent(),
+                Value<DateTime?> enteredAt = const Value.absent(),
               }) => InvestmentPaymentsCompanion.insert(
                 id: id,
                 debtId: debtId,
@@ -17167,6 +17525,7 @@ class $$InvestmentPaymentsTableTableManager
                 date: date,
                 note: note,
                 beforeSchedule: beforeSchedule,
+                enteredAt: enteredAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -17,9 +17,10 @@ import '../../recurring/domain/recurring_schedule.dart';
 /// investments and sales, version 10 received gifts and the occasion, version 11
 /// amounts in hundredths, version 12 installments that differ each month,
 /// version 13 the recurring costs that have come due, version 14 the prices,
-/// the monthly saving and the bought goals. Older files are still
-/// read.
-const backupVersion = 15;
+/// the monthly saving and the bought goals, version 15 credit services, version
+/// 16 when each transaction and investment row was entered. Older files are
+/// still read.
+const backupVersion = 16;
 
 class BackupData {
   const BackupData({
@@ -87,6 +88,7 @@ class BackupFormatException implements Exception {
 
 /// Dates are epoch seconds, which is exactly what Drift stores.
 int _seconds(DateTime date) => date.millisecondsSinceEpoch ~/ 1000;
+int? _secondsOrNull(DateTime? date) => date == null ? null : _seconds(date);
 
 String encodeBackup(BackupData data, {required DateTime createdAt}) {
   return jsonEncode({
@@ -128,6 +130,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'giftId': t.giftId,
           'dueId': t.dueId,
           'goalId': t.goalId,
+          'enteredAt': _secondsOrNull(t.enteredAt),
         },
     ],
     'recurring': [
@@ -194,6 +197,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'quantity': i.quantity,
           'note': i.note,
           'description': i.description,
+          'enteredAt': _secondsOrNull(i.enteredAt),
         },
     ],
     'gifts': [
@@ -222,6 +226,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'amount': t.amount,
           'date': _seconds(t.date),
           'quantity': t.quantity,
+          'enteredAt': _secondsOrNull(t.enteredAt),
         },
     ],
     'sales': [
@@ -237,6 +242,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'quantity': s.quantity,
           'note': s.note,
           'description': s.description,
+          'enteredAt': _secondsOrNull(s.enteredAt),
         },
     ],
     'creditServices': [
@@ -269,6 +275,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'date': _seconds(p.date),
           'note': p.note,
           'beforeSchedule': p.beforeSchedule,
+          'enteredAt': _secondsOrNull(p.enteredAt),
         },
     ],
     'claims': [
@@ -398,6 +405,7 @@ BackupData decodeBackup(String source) {
       giftId: version >= 8 ? _read<int?>(row, 'giftId') : null,
       dueId: version >= 13 ? _read<int?>(row, 'dueId') : null,
       goalId: version >= 14 ? _read<int?>(row, 'goalId') : null,
+      enteredAt: _enteredAt(row, version),
     );
     checkReferences(entry.accountId, entry.categoryId, entry.amount);
     final destination = entry.toAccountId;
@@ -537,6 +545,7 @@ BackupData decodeBackup(String source) {
           amount: _read<int>(row, 'amount'),
           date: _date(row, 'date'),
           quantity: _read<num?>(row, 'quantity')?.toDouble(),
+          enteredAt: _enteredAt(row, version),
         ),
   ];
   _uniqueIds(topUps.map((t) => t.id));
@@ -580,6 +589,7 @@ BackupData decodeBackup(String source) {
           date: _date(row, 'date'),
           note: _read<String>(row, 'note'),
           beforeSchedule: _read<bool?>(row, 'beforeSchedule'),
+          enteredAt: _enteredAt(row, version),
         ),
   ];
   _checkDebtRows(debts, payments, investments, transactions);
@@ -808,6 +818,7 @@ Investment _investment(Map<String, dynamic> row, int version) {
     quantity: row['quantity'] == null ? null : _quantity(row, kind),
     note: _read<String>(row, 'note'),
     description: version >= 9 ? _read<String?>(row, 'description') : null,
+    enteredAt: _enteredAt(row, version),
   );
 }
 
@@ -824,6 +835,7 @@ InvestmentSale _sale(Map<String, dynamic> row, int version) {
     quantity: _quantity(row, kind),
     note: _read<String>(row, 'note'),
     description: version >= 9 ? _read<String?>(row, 'description') : null,
+    enteredAt: _enteredAt(row, version),
   );
 }
 
@@ -1117,6 +1129,11 @@ DateTime _date(Map<String, dynamic> row, String key) {
   }
   return DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
 }
+
+DateTime? _enteredAt(Map<String, dynamic> row, int version) =>
+    version >= 16 && row['enteredAt'] != null
+    ? _date(row, 'enteredAt')
+    : null;
 
 Set<int> _uniqueIds(Iterable<int> ids) {
   final seen = <int>{};
