@@ -14,21 +14,19 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/summary_cards.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
-import '../../debts/presentation/debt_detail_screen.dart';
 import '../../gifts/domain/gift_filter.dart';
 import '../../gifts/presentation/gift_date.dart';
 import '../../gifts/presentation/gift_form_screen.dart';
 import '../../gifts/presentation/providers/gifts_provider.dart';
-import '../../investments/presentation/investment_tile.dart';
 import '../../investments/presentation/labels.dart';
 import '../../telegram/data/telegram_client.dart';
 import '../../telegram/presentation/providers/telegram_provider.dart';
 import '../../telegram/presentation/telegram_screen.dart';
-import '../../transactions/presentation/entry_tile.dart';
 import '../domain/period_report.dart';
 import '../domain/report_period.dart';
 import 'period_picker.dart';
 import 'providers/reports_provider.dart';
+import 'report_entry_row.dart';
 import 'report_charts.dart';
 import '../../../core/widgets/help_button.dart';
 
@@ -151,28 +149,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     Widget entries(List<ReportEntry> list) => AppListCard(
       children: [
         for (final row in list)
-          switch (row) {
-            TransactionReportEntry(:final entry) => EntryTile(
-              entry: entry,
-              categories: categories,
-              dayLabel: formatJalaliDate(entry.date),
-            ),
-            PurchaseReportEntry(:final purchase, :final counted) =>
-              InvestmentTile.purchase(purchase, counted: counted),
-            InstallmentReportEntry(:final payment, :final purchase) =>
-              InvestmentTile.installment(
-                payment,
-                purchase,
-                onPayment: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => DebtDetailScreen(payment.debtId),
-                  ),
-                ),
-              ),
-            SaleReportEntry(:final sale) => InvestmentTile.sale(sale),
-            TopUpReportEntry(:final topUp, :final purchase) =>
-              InvestmentTile.topUp(topUp, purchase),
-          },
+          ReportEntryRow(
+            row,
+            categories: categories,
+            entryDay: formatJalaliDate(row.date),
+          ),
       ],
     );
 

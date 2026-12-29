@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/currency_format.dart';
+import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../core/time/now_provider.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/digit_normalizer.dart';
 import '../../../core/widgets/app_card.dart';
@@ -16,8 +18,12 @@ import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../import/domain/entry_import.dart' show foldName;
+import '../../investments/domain/investment_labels.dart';
+import '../../reports/domain/period_report.dart';
+import '../../reports/presentation/report_entry_row.dart';
+import '../domain/money_log.dart';
+import 'providers/money_rows_provider.dart';
 import '../data/transaction_repository.dart';
-import 'entry_tile.dart';
 import 'providers/transactions_provider.dart';
 import 'transaction_form_screen.dart';
 import '../../../core/widgets/help_button.dart';
@@ -33,26 +39,57 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   /// Null while the search field is closed.
   String? _query;
 
-  /// Matches the category, the note or the amount.
-  bool _matches(TransactionEntry entry, Map<int, Category> categories) {
+  bool _found(Iterable<String> texts) {
     final query = foldName(normalizeDigits(_query ?? '')).replaceAll(',', '');
     if (query.isEmpty) return true;
-    return [
-      categories[entry.categoryId]?.name ?? '',
-      entry.note,
-      formatNumber(entry.amount).replaceAll(',', ''),
-    ].any((text) => foldName(normalizeDigits(text)).contains(query));
+    return texts.any((t) => foldName(normalizeDigits(t)).contains(query));
   }
 
-  /// [entries] arrive newest first, so each day is one consecutive run.
-  List<List<TransactionEntry>> _groupByDay(List<TransactionEntry> entries) {
-    final groups = <List<TransactionEntry>>[];
-    for (final entry in entries) {
+  /// A transaction by its category, note or amount; investment money by what
+  /// its row says and what it is.
+  bool _matches(ReportEntry row, Map<int, Category> categories) {
+    final amount = formatNumber(row.amount).replaceAll(',', '');
+    if (row case TransactionReportEntry(:final entry)) {
+      return _found([
+        categories[entry.categoryId]?.name ?? '',
+        entry.note,
+        amount,
+      ]);
+    }
+    final (word, purchase) = switch (row) {
+      PurchaseReportEntry(:final purchase) => ('خرید', purchase),
+      InstallmentReportEntry(:final purchase) => ('قسط', purchase),
+      TopUpReportEntry(:final purchase) => ('پول اضافه', purchase),
+      _ => ('فروش', null),
+    };
+    final sale = row is SaleReportEntry ? row.sale : null;
+    final kind = purchase?.kind ?? sale!.kind;
+    final label = itemLabel(
+      kind,
+      purchase?.coinType ?? sale?.coinType,
+      purchase?.coinSoot ?? sale?.coinSoot,
+      purchase?.name ?? sale!.name,
+    );
+    return _found([
+      'سرمایه',
+      '$word $label',
+      kindName(kind),
+      purchase?.note ?? sale!.note,
+      purchase?.description ?? sale?.description ?? '',
+      if (row case InstallmentReportEntry(:final payment)) payment.note,
+      amount,
+    ]);
+  }
+
+  /// [rows] arrive newest first, so each day is one consecutive run.
+  List<List<ReportEntry>> _groupByDay(List<ReportEntry> rows) {
+    final groups = <List<ReportEntry>>[];
+    for (final row in rows) {
       if (groups.isNotEmpty &&
-          DateUtils.isSameDay(groups.last.first.date, entry.date)) {
-        groups.last.add(entry);
+          DateUtils.isSameDay(groups.last.first.date, row.date)) {
+        groups.last.add(row);
       } else {
-        groups.add([entry]);
+        groups.add([row]);
       }
     }
     return groups;
@@ -60,7 +97,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final transactionsAsync = ref.watch(filteredTransactionsProvider);
+    final rowsAsync = ref.watch(moneyRowsProvider);
+    final now = ref.watch(nowProvider);
     final categoriesAsync = ref.watch(allCategoriesProvider);
     final filter = ref.watch(transactionFilterProvider);
 
@@ -101,7 +139,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       inputFormatters: latinDigits,
                       autofocus: true,
                       decoration: const InputDecoration(
-                        labelText: 'جستجو در دسته، یادداشت یا مبلغ',
+                        labelText: 'جستجو',
                       ),
                       onChanged: (value) => setState(() => _query = value),
                     ),
@@ -111,24 +149,57 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             ),
           ),
           Expanded(
-            child: transactionsAsync.when(
-              data: (all) {
-                final transactions = [
-                  for (final entry in all)
-                    if (_matches(entry, categories)) entry,
+            child: rowsAsync.when(
+              data: (data) {
+                // Investment money has no category or account to filter by.
+                final investments =
+                    filter.categoryId == null && filter.accountId == null
+                    ? data.investments
+                    : const <ReportEntry>[];
+                final all = moneyLog(
+                  data.entries,
+                  investments,
+                  from: filter.from,
+                  before: filter.before,
+                );
+                final rows = [
+                  for (final row in all)
+                    if (_matches(row, categories)) row,
                 ];
-                if (transactions.isEmpty) {
+                if (rows.isEmpty) {
                   return EmptyState(
                     all.isEmpty ? 'تراکنشی ثبت نشده است' : 'چیزی پیدا نشد',
                     icon: Icons.receipt_long_outlined,
                   );
                 }
-                final groups = _groupByDay(transactions);
+                final searching = (_query ?? '').isNotEmpty;
+                final month =
+                    !searching && filter.from == null && filter.before == null
+                    ? JalaliMonth.of(now)
+                    : null;
+                final totals = moneyTotals(
+                  month == null
+                      ? rows
+                      : moneyLog(
+                          data.entries,
+                          investments,
+                          from: month.start,
+                          before: month.endExclusive,
+                        ),
+                );
+                final groups = _groupByDay(rows);
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  itemCount: groups.length,
+                  itemCount: groups.length + 1,
                   itemBuilder: (context, index) {
-                    final group = groups[index];
+                    if (index == 0) {
+                      return _Totals(
+                        totals,
+                        title: month == null ? 'جمع این فهرست' : 'این ماه',
+                        searching: searching,
+                      );
+                    }
+                    final group = groups[index - 1];
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -144,8 +215,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                         ),
                         AppListCard(
                           children: [
-                            for (final entry in group)
-                              EntryTile(entry: entry, categories: categories),
+                            for (final row in group)
+                              ReportEntryRow(
+                                row,
+                                categories: categories,
+                                // The day is the group's heading.
+                                investmentDay: '',
+                                mark: true,
+                              ),
                           ],
                         ),
                       ],
@@ -158,6 +235,58 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Where the money went: the rows' sums and what is left of the income.
+class _Totals extends StatelessWidget {
+  const _Totals(this.totals, {required this.title, required this.searching});
+  final MoneyTotals totals;
+  final String title;
+
+  /// A search shows only part, where a difference would mean nothing.
+  final bool searching;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:income, :expense, :invested, :sold, :left) = totals;
+    final sums = [
+      for (final (label, value, always) in [
+        ('درآمد', income, true),
+        ('خرج', expense, true),
+        ('سرمایه', invested, true),
+        ('فروش سرمایه', sold, false),
+      ])
+        if (value > 0 || (always && !searching))
+          '$label: ${formatNumber(value)}',
+      if (!searching)
+        left < 0
+            ? 'بیشتر از درآمد: ${formatNumber(-left)}'
+            : 'از درآمد ماند: ${formatNumber(left)}',
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: TextStyle(fontSize: 12, color: context.palette.textMuted),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                for (final sum in sums)
+                  Text(sum, style: const TextStyle(fontSize: 13)),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

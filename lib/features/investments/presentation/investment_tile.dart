@@ -16,6 +16,7 @@ class InvestmentTile extends StatelessWidget {
     super.key,
     this.dayLabel,
     this.counted,
+    this.mark = false,
   }) : sale = null,
        payment = null,
        topUp = null,
@@ -24,6 +25,7 @@ class InvestmentTile extends StatelessWidget {
     InvestmentSale this.sale, {
     super.key,
     this.dayLabel,
+    this.mark = false,
   }) : purchase = null,
        counted = null,
        payment = null,
@@ -36,6 +38,7 @@ class InvestmentTile extends StatelessWidget {
     Investment this.purchase, {
     super.key,
     this.dayLabel,
+    this.mark = false,
   }) : sale = null,
        counted = null,
        payment = null,
@@ -48,6 +51,7 @@ class InvestmentTile extends StatelessWidget {
     super.key,
     this.dayLabel,
     this.onPayment,
+    this.mark = false,
   }) : sale = null,
        topUp = null,
        counted = null;
@@ -64,6 +68,18 @@ class InvestmentTile extends StatelessWidget {
 
   /// Shown instead of the Jalali date.
   final String? dayLabel;
+
+  /// Says «سرمایه», for lists that hold other rows too.
+  final bool mark;
+
+  List<String> _details(List<String> lines) => [
+    if (!mark)
+      ...lines
+    else ...[
+      lines.first.isEmpty ? 'سرمایه' : 'سرمایه · ${lines.first}',
+      ...lines.skip(1),
+    ],
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -84,10 +100,10 @@ class InvestmentTile extends StatelessWidget {
         iconKey: isNamed(kind) ? 'salary' : 'gold',
         title: 'قسط $label',
         titleLines: 2,
-        details: [
+        details: _details([
           paid.note == label ? '' : paid.note,
           dayLabel ?? formatJalaliDate(paid.date),
-        ],
+        ]),
         onTap: onPayment,
       );
     }
@@ -99,13 +115,13 @@ class InvestmentTile extends StatelessWidget {
         amount: added.amount,
         iconKey: isNamed(kind) ? 'salary' : 'gold',
         title: 'پول اضافه',
-        details: [
+        details: _details([
           [
             p!.note.isNotEmpty ? p.note : label,
             if (weight != null) maskable(context, quantityText(kind, weight)),
           ].join(' · '),
           dayLabel ?? formatJalaliDate(added.date),
-        ],
+        ]),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => TopUpFormScreen(purchase: p, topUp: added),
@@ -126,13 +142,13 @@ class InvestmentTile extends StatelessWidget {
       title: note.isNotEmpty ? note : '$word $label',
       titleLines: 2,
       // Without a note the title already says what it is.
-      details: [
+      details: _details([
         note.isNotEmpty
             ? '$word: ${[label, ?amountOf].join(' · ')}'
             : amountOf ?? '',
         dayLabel ?? formatJalaliDate(p?.date ?? s!.date),
         p?.description ?? s?.description ?? '',
-      ],
+      ]),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => p != null

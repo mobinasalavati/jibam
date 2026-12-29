@@ -89,6 +89,8 @@ Future<void> pumpScreen(
   List<Debt> debts = const [],
   List<CreditService>? creditServices,
   List<InvestmentPayment> investmentPayments = const [],
+  // In place of [investmentPayments].
+  Stream<List<InvestmentPayment>>? investmentPaymentsStream,
   List<InvestmentTopUp>? topUps,
   List<Gift>? gifts,
   // Read from [db] when it is given without them.
@@ -154,7 +156,7 @@ Future<void> pumpScreen(
             (ref) => Stream.value(creditServices ?? const []),
           ),
         investmentPaymentsProvider.overrideWith(
-          (ref) => Stream.value(investmentPayments),
+          (ref) => investmentPaymentsStream ?? Stream.value(investmentPayments),
         ),
         if (db == null || claims != null)
           claimsProvider.overrideWith((ref) => Stream.value(claims ?? const [])),
