@@ -1,5 +1,9 @@
 import 'package:financial_management/core/theme/app_palette.dart';
 import 'package:financial_management/core/theme/app_theme.dart';
+import 'package:financial_management/core/widgets/gradient_button.dart';
+import 'package:financial_management/core/widgets/icon_box.dart';
+import 'package:financial_management/core/widgets/summary_cards.dart';
+import 'package:financial_management/core/widgets/wallet_art.dart';
 import 'package:financial_management/features/shell/app_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -217,5 +221,60 @@ void main() {
     await tester.ensureVisible(find.text('آبی روشن'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shared widgets follow the palette', (tester) async {
+    Future<CustomPainter> show(AppPalette p) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme('Vazirmatn', p),
+          home: Scaffold(
+            body: Column(
+              children: [
+                const IconBox(Icons.add),
+                GradientButton(label: 'x', onPressed: () {}),
+                const WalletArt(),
+                const SummaryCards(
+                  incomeLabel: 'a',
+                  expenseLabel: 'b',
+                  income: 1,
+                  expense: 1,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester
+          .widget<CustomPaint>(
+            find.descendant(
+              of: find.byType(WalletArt),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .painter!;
+    }
+
+    BoxDecoration first(Finder of, Type type) => tester
+        .widgetList(find.descendant(of: of, matching: find.byType(type)))
+        .map(
+          (w) => w is Container ? w.decoration : (w as DecoratedBox).decoration,
+        )
+        .whereType<BoxDecoration>()
+        .first;
+
+    final blue = await show(AppPalette.blue);
+    final green = await show(AppPalette.green);
+
+    expect(
+      first(find.byType(IconBox).first, Container).color,
+      AppPalette.green.soft,
+    );
+    expect(
+      first(find.byType(GradientButton), DecoratedBox).gradient,
+      AppPalette.green.buttonGradient,
+    );
+    expect(green.shouldRepaint(blue), isTrue);
   });
 }

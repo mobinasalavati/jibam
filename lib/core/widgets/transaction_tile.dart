@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../database/database.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../utils/category_icons.dart';
 import '../utils/transaction_display.dart';
 import 'amount_text.dart';
@@ -69,9 +69,9 @@ class TransactionTile extends StatelessWidget {
                         line,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textMuted,
+                          color: context.palette.textMuted,
                         ),
                       ),
                 ],
@@ -83,7 +83,7 @@ class TransactionTile extends StatelessWidget {
               child: AmountText(
                 amount,
                 sign: transactionAmountSign(type),
-                color: transactionAmountColor(type),
+                color: transactionAmountColor(type, context.palette),
                 fontSize: 13,
                 alignment: AlignmentDirectional.centerEnd,
               ),

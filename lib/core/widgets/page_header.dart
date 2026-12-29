@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 
 /// The title block of a tab screen.
 class PageHeader extends StatelessWidget {
@@ -42,8 +42,8 @@ class PageHeader extends StatelessWidget {
               children: [
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
+                  style: TextStyle(
+                    color: context.palette.textMuted,
                     fontSize: 12,
                   ),
                 ),
@@ -85,16 +85,16 @@ class HeaderButton extends StatelessWidget {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Colors.white, Color(0xFFD3E7FF)],
+          colors: [Colors.white, context.palette.headerEnd],
         ),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFC6DDFA)),
-        boxShadow: const [
+        border: Border.all(color: context.palette.headerBorder),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1B5386C4),
+            color: context.palette.headerShadow,
             blurRadius: 7,
             offset: Offset(0, 3),
           ),
@@ -104,7 +104,7 @@ class HeaderButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         tooltip: tooltip,
         onPressed: onPressed,
-        icon: Icon(icon, color: AppColors.primary, size: 23),
+        icon: Icon(icon, color: context.palette.primary, size: 23),
       ),
     );
   }
@@ -129,10 +129,10 @@ class SectionTitle extends StatelessWidget {
             height: 17,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF73B3FF), Color(0xFF2669CF)],
+                colors: [context.palette.markerTop, context.palette.markerBottom],
               ),
             ),
           ),

@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../database/database.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 
-Color transactionAmountColor(TransactionType type) {
+Color transactionAmountColor(TransactionType type, AppPalette palette) {
   switch (type) {
     case TransactionType.income:
-      return AppColors.income;
+      return palette.income;
     case TransactionType.expense:
-      return AppColors.expense;
+      return palette.expense;
     case TransactionType.transfer:
-      return AppColors.textMuted;
+      return palette.textMuted;
   }
 }
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/currency_format.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import 'amount_text.dart';
 import 'app_card.dart';
 import 'app_scaffold.dart';
@@ -30,9 +30,9 @@ class SummaryCards extends StatelessWidget {
           child: _MetricCard(
             label: incomeLabel,
             amount: income,
-            color: AppColors.income,
+            color: context.palette.income,
             icon: const IconBox.income(Icons.north_east, size: 32),
-            tint: const Color(0xFFEAF4FF),
+            tint: context.palette.incomeCardTint,
           ),
         ),
         const SizedBox(width: 10),
@@ -40,9 +40,9 @@ class SummaryCards extends StatelessWidget {
           child: _MetricCard(
             label: expenseLabel,
             amount: expense,
-            color: AppColors.expense,
+            color: context.palette.expense,
             icon: const IconBox.expense(Icons.south_east, size: 32),
-            tint: const Color(0xFFEDF0FF),
+            tint: context.palette.expenseCardTint,
           ),
         ),
       ],
@@ -83,21 +83,21 @@ class _MetricCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               icon,
-              const CustomPaint(
+              CustomPaint(
                 size: Size.square(12),
-                painter: _SparklePainter(),
+                painter: _SparklePainter(context.palette.cardStar),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             label,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: TextStyle(color: context.palette.textMuted, fontSize: 12),
           ),
           AmountText(amount, color: color, fontSize: 17, showUnit: false),
           Text(
             currencyUnit.label,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+            style: TextStyle(color: context.palette.textMuted, fontSize: 11),
           ),
         ],
       ),
@@ -106,14 +106,16 @@ class _MetricCard extends StatelessWidget {
 }
 
 class _SparklePainter extends CustomPainter {
-  const _SparklePainter();
+  const _SparklePainter(this.color);
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawPath(
     sparklePath(size.center(Offset.zero), size.width / 2),
-    Paint()..color = const Color(0xFFA6C9F3),
+    Paint()..color = color,
   );
 
   @override
-  bool shouldRepaint(_SparklePainter oldDelegate) => false;
+  bool shouldRepaint(_SparklePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

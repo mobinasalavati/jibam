@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 
 /// The primary call to action.
 class GradientButton extends StatelessWidget {
@@ -24,11 +24,11 @@ class GradientButton extends StatelessWidget {
     final borderRadius = BorderRadius.circular(16);
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: AppColors.buttonGradient,
+        gradient: context.palette.buttonGradient,
         borderRadius: borderRadius,
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x40296ACB),
+            color: context.palette.fabShadow,
             blurRadius: 12,
             offset: Offset(0, 5),
           ),
@@ -48,14 +48,14 @@ class GradientButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, color: Colors.white, size: 20),
+                  Icon(icon, color: context.palette.fabText, size: 20),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
                   child: Text(
                     label,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: context.palette.fabText,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),

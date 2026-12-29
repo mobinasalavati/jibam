@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import 'page_header.dart';
 
 /// What each page is for and where its things go, in the user's words.
@@ -200,7 +200,7 @@ class HelpButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     tooltip: _tooltip,
-    color: AppColors.primary,
+    color: context.palette.primary,
     icon: const Icon(Icons.help_outline),
     onPressed: () => _show(context, topic),
   );

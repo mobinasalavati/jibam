@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 import '../utils/date_format.dart';
 import 'app_card.dart';
 import 'app_scaffold.dart';
@@ -40,7 +40,7 @@ class FormPage extends StatelessWidget {
           if (onDelete != null)
             IconButton(
               tooltip: 'حذف',
-              color: AppColors.expense,
+              color: context.palette.expense,
               onPressed: onDelete,
               icon: const Icon(Icons.delete_outline),
             ),
@@ -94,9 +94,9 @@ class DateField extends StatelessWidget {
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
-          suffixIcon: const Icon(
+          suffixIcon: Icon(
             Icons.calendar_today_outlined,
-            color: AppColors.primary,
+            color: context.palette.primary,
           ),
         ),
         child: Text(formatDate(date)),
@@ -123,7 +123,7 @@ Future<bool> confirmDelete(
           child: const Text('انصراف'),
         ),
         TextButton(
-          style: TextButton.styleFrom(foregroundColor: AppColors.expense),
+          style: TextButton.styleFrom(foregroundColor: context.palette.expense),
           onPressed: () => Navigator.of(context).pop(true),
           child: const Text('حذف'),
         ),

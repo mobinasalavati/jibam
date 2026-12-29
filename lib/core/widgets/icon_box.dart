@@ -1,32 +1,30 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 
 /// An icon on a soft rounded square.
 class IconBox extends StatelessWidget {
-  const IconBox(
-    this.icon, {
-    super.key,
-    this.color = AppColors.primary,
-    this.background = AppColors.softBlue,
-    this.size = 40,
-  });
+  const IconBox(this.icon, {super.key, this.size = 40})
+    : _kind = _Kind.neutral;
 
   const IconBox.income(this.icon, {super.key, this.size = 40})
-    : color = AppColors.income,
-      background = AppColors.incomeSoft;
+    : _kind = _Kind.income;
 
   const IconBox.expense(this.icon, {super.key, this.size = 40})
-    : color = AppColors.expense,
-      background = AppColors.expenseSoft;
+    : _kind = _Kind.expense;
 
   final IconData icon;
-  final Color color;
-  final Color background;
   final double size;
+  final _Kind _kind;
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final (color, background) = switch (_kind) {
+      _Kind.neutral => (palette.primary, palette.soft),
+      _Kind.income => (palette.income, palette.incomeSoft),
+      _Kind.expense => (palette.expense, palette.expenseSoft),
+    };
     return Container(
       width: size,
       height: size,
@@ -38,3 +36,5 @@ class IconBox extends StatelessWidget {
     );
   }
 }
+
+enum _Kind { neutral, income, expense }

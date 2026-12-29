@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 
 /// A white rounded card with a soft blue shadow.
 class AppCard extends StatelessWidget {
@@ -27,10 +27,10 @@ class AppCard extends StatelessWidget {
         color: gradient == null ? Colors.white : null,
         gradient: gradient,
         borderRadius: borderRadius,
-        border: Border.all(color: AppColors.outline),
-        boxShadow: const [
+        border: Border.all(color: context.palette.outline),
+        boxShadow: [
           BoxShadow(
-            color: AppColors.shadow,
+            color: context.palette.shadow,
             blurRadius: 14,
             offset: Offset(0, 5),
           ),

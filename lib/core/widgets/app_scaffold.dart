@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_palette.dart';
 
 /// A [Scaffold] over the ice-blue gradient with its soft glows and sparkles.
 /// Each screen paints its own background so route transitions stay opaque.
@@ -24,9 +24,9 @@ class AppScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final action = bottomAction;
     return DecoratedBox(
-      decoration: const BoxDecoration(color: AppColors.background),
+      decoration: BoxDecoration(color: context.palette.background),
       child: CustomPaint(
-        painter: const _BackgroundPainter(),
+        painter: _BackgroundPainter(context.palette),
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: appBar,
@@ -52,7 +52,8 @@ class AppScaffold extends StatelessWidget {
 }
 
 class _BackgroundPainter extends CustomPainter {
-  const _BackgroundPainter();
+  const _BackgroundPainter(this.palette);
+  final AppPalette palette;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -66,19 +67,20 @@ class _BackgroundPainter extends CustomPainter {
       );
     }
 
-    glow(Offset.zero, size.width * 0.75, const Color(0xFFDCEAFF));
+    glow(Offset.zero, size.width * 0.75, palette.glow1);
     glow(
       Offset(size.width, size.height * 0.4),
       size.width * 0.6,
-      const Color(0x99E2E9FF),
+      palette.glow2,
     );
-    final sparkle = Paint()..color = const Color(0x6670AAF2);
+    final sparkle = Paint()..color = palette.sparkle;
     canvas.drawPath(sparklePath(Offset(size.width * 0.42, 34), 6), sparkle);
     canvas.drawPath(sparklePath(Offset(size.width * 0.3, 62), 3.5), sparkle);
   }
 
   @override
-  bool shouldRepaint(_BackgroundPainter oldDelegate) => false;
+  bool shouldRepaint(_BackgroundPainter oldDelegate) =>
+      oldDelegate.palette != palette;
 }
 
 /// A four-pointed decorative star.
