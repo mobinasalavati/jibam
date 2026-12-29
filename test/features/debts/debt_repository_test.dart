@@ -51,6 +51,28 @@ void main() {
     return onlyDebt();
   }
 
+  test('renaming a purchase renames the payments that carried its name', () async {
+    Future<void> save(String name, [Debt? old]) => debts.savePurchase(
+      old: old,
+      name: name,
+      total: 100,
+      date: day(1, 1),
+      paidBefore: old == null ? 10 : old.paidBefore,
+      recordPaidAsExpense: true,
+    );
+    await save('یخچال');
+    final debt = await onlyDebt();
+    await debts.pay(debt.id, amount: 20, date: day(1, 2));
+    await debts.pay(debt.id, amount: 30, date: day(1, 3), note: 'دستی نوشته');
+
+    await save('یخچال ساید', await onlyDebt());
+
+    expect(
+      [for (final e in await entries()) e.note]..sort(),
+      ['دستی نوشته', 'یخچال ساید', 'یخچال ساید']..sort(),
+    );
+  });
+
   InvestmentsCompanion coin({int amount = 60, int? id}) =>
       InvestmentsCompanion.insert(
         id: id == null ? const Value.absent() : Value(id),
@@ -312,5 +334,81 @@ void main() {
     );
     expect(await db.select(db.debts).get(), isEmpty);
     expect(await db.select(db.investments).get(), isEmpty);
+  });
+
+  Future<Debt> phone() async {
+    await debts.savePurchase(
+      name: 'گوشی',
+      total: 2000,
+      date: day(1, 1),
+      plan: [
+        (date: day(2, 1), amount: 1000),
+        (date: day(3, 1), amount: 1000),
+      ],
+    );
+    return onlyDebt();
+  }
+
+  test('undoing a loan payment brings back what remains', () async {
+    final debt = await loan();
+    final receipt = await debts.pay(debt.id, amount: 20, date: day(1, 2));
+
+    await debts.undoPay(receipt);
+    await debts.undoPay(receipt);
+
+    expect(await entries(), isEmpty);
+    expect((await state()).remaining, 60);
+  });
+
+  test('undoing a payment restores the expected installment', () async {
+    final debt = await phone();
+    final receipt = await debts.pay(debt.id, amount: 100, date: day(1, 2));
+
+    await debts.undoPay(receipt);
+
+    expect((await state()).remaining, 2000);
+    expect((await onlyDebt()).installments, debt.installments);
+    expect((await onlyDebt()).total, 2000);
+  });
+
+  test('a plan edited since the payment is kept', () async {
+    final debt = await phone();
+    final receipt = await debts.pay(debt.id, amount: 100, date: day(1, 2));
+    await debts.savePurchase(
+      old: await onlyDebt(),
+      name: 'گوشی',
+      total: 700,
+      date: day(1, 1),
+      plan: [(date: day(2, 1), amount: 700)],
+    );
+
+    await debts.undoPay(receipt);
+
+    expect((await onlyDebt()).total, 700);
+    expect(await entries(), isEmpty);
+  });
+
+  test('a loan total changed since the payment is kept', () async {
+    final debt = await loan();
+    final receipt = await debts.pay(debt.id, amount: 20, date: day(1, 2));
+    await debts.saveLoan(
+      old: await onlyDebt(),
+      name: 'وام بانک',
+      total: 90,
+      date: day(1, 1),
+    );
+
+    await debts.undoPay(receipt);
+
+    expect((await onlyDebt()).total, 90);
+  });
+
+  test('undoing an investment installment removes its row', () async {
+    final debt = await coinDebt();
+    final receipt = await debts.pay(debt.id, amount: 20, date: day(1, 2));
+
+    await debts.undoPay(receipt);
+
+    expect(await db.select(db.investmentPayments).get(), isEmpty);
   });
 }

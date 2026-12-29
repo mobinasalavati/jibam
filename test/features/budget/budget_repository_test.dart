@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show OrderingTerm, Value;
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/budget/data/budget_repository.dart';
@@ -27,35 +27,6 @@ void main() {
   tearDown(() => db.close());
 
   Future<List<Budget>> rows() => db.select(db.budgets).get();
-
-  test('only one goal counts the investments', () async {
-    final date = DateTime(2027, 1, 1);
-    Future<List<bool>> flags() async => [
-      for (final g in await (db.select(
-        db.goals,
-      )..orderBy([(g) => OrderingTerm.asc(g.id)])).get())
-        g.countsInvestments,
-    ];
-    await goals.add(
-      name: 'خانه',
-      targetAmount: 100,
-      savedAmount: 0,
-      targetDate: date,
-      countsInvestments: true,
-    );
-    await goals.add(
-      name: 'سفر',
-      targetAmount: 100,
-      savedAmount: 0,
-      targetDate: date,
-      countsInvestments: true,
-    );
-    expect(await flags(), [false, true]);
-
-    final first = (await goals.getAll()).firstWhere((g) => g.name == 'خانه');
-    await goals.update(first.copyWith(countsInvestments: true));
-    expect(await flags(), [true, false]);
-  });
 
   test('save upserts one row per category', () async {
     await budgets.save(food, monthlyLimit: 100, isFixed: false);
@@ -96,7 +67,7 @@ void main() {
     expect(() => add(10, -1), throwsArgumentError);
   });
 
-  test('goals are listed by date and can be changed and removed', () async {
+  test('goals are listed as added and can be changed and removed', () async {
     for (final year in [2029, 2027]) {
       await goals.add(
         name: '$year',
@@ -106,7 +77,7 @@ void main() {
       );
     }
     final listed = await goals.watchAll().first;
-    expect([for (final g in listed) g.name], ['2027', '2029']);
+    expect([for (final g in listed) g.name], ['2029', '2027']);
 
     await goals.update(listed.first.copyWith(savedAmount: 5));
     await goals.delete(listed.last.id);

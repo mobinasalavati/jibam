@@ -1,10 +1,10 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
-import 'package:financial_management/features/budget/domain/goal_math.dart';
 import 'package:financial_management/features/gifts/data/gift_repository.dart';
 import 'package:financial_management/features/investments/data/investment_repository.dart';
 import 'package:financial_management/features/investments/domain/holdings.dart';
+import 'package:financial_management/features/investments/domain/valuation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final day = DateTime(2026, 11, 1);
@@ -114,10 +114,12 @@ void main() {
   });
 
   test('the goal that counts the investments includes its value', () {
-    expect(
-      investedMoney(const [], const [], const [], gifts: [received(amount: 7)]),
-      7,
+    final value = valueOf(
+      portfolioAsOf(const [], const [], gifts: [received(amount: 7)]),
+      const {},
+      now: day,
     );
+    expect(goalMoney(value, const []), 7);
   });
 
   group('saved', () {

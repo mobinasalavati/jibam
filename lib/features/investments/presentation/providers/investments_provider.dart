@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/database/database.dart';
 import '../../../../core/database/database_provider.dart';
+import '../../../../core/time/now_provider.dart';
 import '../../../gifts/presentation/providers/gifts_provider.dart';
 import '../../data/investment_repository.dart';
+import '../../data/price_repository.dart';
 import '../../domain/holdings.dart';
+import '../../domain/valuation.dart';
 
 final investmentRepositoryProvider = Provider<InvestmentRepository>(
   (ref) => InvestmentRepository(ref.watch(databaseProvider)),
@@ -21,6 +24,32 @@ final investmentSalesProvider = StreamProvider<List<InvestmentSale>>(
 final investmentTopUpsProvider = StreamProvider<List<InvestmentTopUp>>(
   (ref) => ref.watch(investmentRepositoryProvider).watchTopUps(),
 );
+
+final priceRepositoryProvider = Provider<PriceRepository>(
+  (ref) => PriceRepository(ref.watch(databaseProvider)),
+);
+
+final pricesProvider = StreamProvider<Map<String, ItemPrice>>(
+  (ref) => ref.watch(priceRepositoryProvider).watchAll(),
+);
+
+/// The investments at today's prices.
+final valuationProvider = Provider<AsyncValue<Valuation>>((ref) {
+  final portfolio = ref.watch(portfolioProvider);
+  final prices = ref.watch(pricesProvider);
+  if (portfolio.hasError) {
+    return AsyncError(portfolio.error!, portfolio.stackTrace!);
+  }
+  if (prices.hasError) return AsyncError(prices.error!, prices.stackTrace!);
+  if (!portfolio.hasValue || !prices.hasValue) return const AsyncLoading();
+  return AsyncData(
+    valueOf(
+      portfolio.requireValue,
+      prices.requireValue,
+      now: ref.watch(nowProvider),
+    ),
+  );
+});
 
 /// What is held now; loading until all three lists have arrived.
 final portfolioProvider = Provider<AsyncValue<Portfolio>>((ref) {

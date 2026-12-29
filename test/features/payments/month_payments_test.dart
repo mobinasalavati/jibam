@@ -102,4 +102,123 @@ void main() {
 
     expect(paid.map((p) => (p.name, p.amount)).toSet(), {('x', 1), ('وام', 2)});
   });
+
+  RecurringDue due(int id, int ruleId, DateTime on, {bool skipped = false}) =>
+      RecurringDue(
+        id: id,
+        recurringId: ruleId,
+        day: dayKey(on),
+        amount: 10,
+        skipped: skipped,
+      );
+
+  TransactionEntry expense(
+    int id, {
+    int? dueId,
+    int? debtId,
+    bool? beforeSchedule,
+  }) => TransactionEntry(
+    id: id,
+    amount: 10,
+    date: day(2, id),
+    accountId: 1,
+    note: 'x',
+    type: TransactionType.expense,
+    dueId: dueId,
+    debtId: debtId,
+    beforeSchedule: beforeSchedule,
+  );
+
+  test('a daily cost paid several times is one paid line', () {
+    final dues = [for (var d = 1; d <= 3; d++) due(d, 2, day(2, d))];
+    final line = paidThisMonth(
+      transactions: [for (var d = 1; d <= 3; d++) expense(d, dueId: d)],
+      investmentPayments: const [],
+      states: const [],
+      categoryNames: const {},
+      now: day(2, 8),
+      dues: dues,
+      rules: [daily],
+    ).single;
+
+    expect((line.count, line.amount, line.date), (3, 30, day(2, 3)));
+    expect(line.dues.map((d) => d.id).toSet(), {1, 2, 3});
+    expect(line.canUndo, isTrue);
+  });
+
+  test('what was paid before the schedule cannot be undone here', () {
+    final paid = paidThisMonth(
+      transactions: [expense(1, debtId: 7, beforeSchedule: true)],
+      investmentPayments: [
+        InvestmentPayment(
+          id: 4,
+          debtId: 7,
+          amount: 10,
+          date: day(2, 2),
+          note: '',
+          beforeSchedule: true,
+        ),
+      ],
+      states: [debt()],
+      categoryNames: const {},
+      now: day(2, 8),
+    );
+
+    expect(paid.map((p) => p.canUndo), [false, false]);
+    expect(paid.map((p) => p.varies), [false, false]);
+  });
+
+  test('a payment of differing installments is marked', () {
+    final state = DebtState(
+      debt: const Debt(
+        id: 8,
+        kind: DebtKind.purchase,
+        name: 'گوشی',
+        paidBefore: 0,
+        installments: '[[1,100]]',
+      ),
+      investment: null,
+      name: 'گوشی',
+      total: 100,
+      date: day(1, 1),
+      payments: const [],
+      nextDue: null,
+      nextDueAmount: 0,
+      dueByMonthEnd: 0,
+      overdue: 0,
+      upcoming: const [],
+    );
+    final line = paidThisMonth(
+      transactions: [expense(1, debtId: 8)],
+      investmentPayments: const [],
+      states: [state],
+      categoryNames: const {},
+      now: day(2, 8),
+    ).single;
+
+    expect((line.varies, line.transactionId), (true, 1));
+  });
+
+  test('skipped times are listed by rule, this month only', () {
+    final skipped = skippedIn(
+      JalaliMonth.of(day(2, 8)),
+      dues: [
+        due(1, 2, day(2, 1), skipped: true),
+        due(2, 2, day(2, 2), skipped: true),
+        due(3, 1, day(1, 5), skipped: true),
+        due(4, 1, day(2, 5), skipped: true),
+      ],
+      rules: [monthly, daily],
+      paidDueIds: {4},
+      categoryNames: const {},
+    );
+
+    final line = skipped.single;
+    expect((line.name, line.dues.length, line.amount, line.day), (
+      'x',
+      2,
+      20,
+      day(2, 1),
+    ));
+  });
 }

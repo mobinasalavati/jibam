@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/database.dart';
+import '../../transactions/data/transaction_repository.dart';
 import '../domain/recurring_schedule.dart';
 
 class RecurringRepository {
@@ -151,6 +152,47 @@ class RecurringRepository {
     if (await _isPaid(due.id)) return;
     await (_db.update(_db.recurringDues)..where((d) => d.id.equals(due.id)))
         .write(const RecurringDuesCompanion(skipped: Value(true)));
+  });
+
+  /// Takes back the payments of the costs due on [days].
+  Future<void> unpay(int ruleId, List<DateTime> days, {DateTime? now}) =>
+      _undo(ruleId, days, now, (due) async {
+        final paid = await (_db.select(
+          _db.transactionEntries,
+        )..where((t) => t.dueId.equals(due.id))).get();
+        for (final entry in paid) {
+          await TransactionRepository(_db).delete(entry.id);
+        }
+        return paid.isNotEmpty;
+      });
+
+  /// Brings back the costs due on [days] that were set aside.
+  Future<void> unskip(int ruleId, List<DateTime> days, {DateTime? now}) =>
+      _undo(ruleId, days, now, (due) async {
+        if (!due.skipped) return false;
+        await (_db.update(_db.recurringDues)
+              ..where((d) => d.id.equals(due.id)))
+            .write(const RecurringDuesCompanion(skipped: Value(false)));
+        return true;
+      });
+
+  /// A cost still to come loses its row, so that the rule computes it again.
+  Future<void> _undo(
+    int ruleId,
+    List<DateTime> days,
+    DateTime? now,
+    Future<bool> Function(RecurringDue due) take,
+  ) => _db.transaction(() async {
+    final keys = {for (final day in days) dayKey(day)};
+    final today = dayKey(now ?? DateTime.now());
+    for (final due in await _duesOf(ruleId)) {
+      if (!keys.contains(due.day) || !await take(due)) continue;
+      if (due.day > today) {
+        await (_db.delete(
+          _db.recurringDues,
+        )..where((d) => d.id.equals(due.id))).go();
+      }
+    }
   });
 
   Future<List<UnpaidDue>> getUnpaid({required DateTime until}) async {

@@ -5,11 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/utils/currency_format.dart';
+import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/latin_digits.dart';
-import '../data/debt_check.dart';
+import '../data/debt_repository.dart';
 import '../domain/debt_math.dart';
 import '../../investments/presentation/quantity_field.dart';
 import 'debt_messages.dart';
@@ -56,11 +57,18 @@ class _PaymentFormScreenState extends ConsumerState<PaymentFormScreen> {
     if (picked != null) setState(() => _date = picked);
   }
 
-  Future<void> _write(Future<void> Function() write) async {
+  bool _saving = false;
+
+  /// Closes with the receipt of a new payment, so that it can be taken back.
+  Future<void> _write(Future<PaymentReceipt?> Function() write) async {
+    // A second tap would pay twice and close the page under the form as well.
+    if (_saving) return;
+    _saving = true;
     try {
-      await write();
-      if (mounted) Navigator.of(context).pop();
+      final receipt = await write();
+      if (mounted) Navigator.of(context).pop(receipt);
     } on DebtError catch (error) {
+      _saving = false;
       if (mounted) showDebtError(context, error);
     }
   }
@@ -70,22 +78,20 @@ class _PaymentFormScreenState extends ConsumerState<PaymentFormScreen> {
     final repository = ref.read(debtRepositoryProvider);
     final amount = parseAmount(_amount.text)!;
     final old = widget.payment;
-    await _write(
-      () => old == null
-          ? repository.pay(
-              widget.state.debt.id,
-              amount: amount,
-              date: _date,
-              note: _note.text,
-            )
-          : repository.updateInvestmentPayment(
-              old.copyWith(
-                amount: amount,
-                date: _date,
-                note: _note.text.trim(),
-              ),
-            ),
-    );
+    await _write(() async {
+      if (old == null) {
+        return repository.pay(
+          widget.state.debt.id,
+          amount: amount,
+          date: _date,
+          note: _note.text,
+        );
+      }
+      await repository.updateInvestmentPayment(
+        old.copyWith(amount: amount, date: _date, note: _note.text.trim()),
+      );
+      return null;
+    });
   }
 
   Future<void> _delete() async {
@@ -95,11 +101,12 @@ class _PaymentFormScreenState extends ConsumerState<PaymentFormScreen> {
       message: 'آیا از حذف این پرداخت مطمئن هستید؟',
     );
     if (!confirmed) return;
-    await _write(
-      () => ref
+    await _write(() async {
+      await ref
           .read(debtRepositoryProvider)
-          .deleteInvestmentPayment(widget.payment!.id),
-    );
+          .deleteInvestmentPayment(widget.payment!.id);
+      return null;
+    });
   }
 
   @override
@@ -115,6 +122,14 @@ class _PaymentFormScreenState extends ConsumerState<PaymentFormScreen> {
       onSave: _save,
       onDelete: widget.payment == null ? null : _delete,
       children: [
+        if (widget.payment == null)
+          if (widget.state.nextDue case final due?) ...[
+            Text(
+              'قسطِ ${formatJalaliDate(due)} · '
+              '${formatToman(widget.state.nextDueAmount)}',
+            ),
+            const SizedBox(height: 12),
+          ],
         AmountField(
           controller: _amount,
           label: 'مبلغ',

@@ -190,7 +190,7 @@ void main() {
       expect(data.accounts.single.openingBalance, 700);
 
       final again = decodeBackup(encodeBackup(data, createdAt: DateTime(2026)));
-      expect(again.version, 13);
+      expect(again.version, 14);
       expect(again.accounts.single.openingBalance, 700);
     });
   });

@@ -19,7 +19,11 @@ List<BudgetStatus> budgetStatuses({
   required JalaliMonth month,
 }) {
   final totals = calculateCategoryTotals(
-    transactions: transactions,
+    // What was bought for a goal was saved for, and breaks no limit.
+    transactions: [
+      for (final t in transactions)
+        if (t.goalId == null) t,
+    ],
     month: month,
   );
   return [

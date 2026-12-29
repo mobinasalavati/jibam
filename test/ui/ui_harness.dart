@@ -88,6 +88,9 @@ Future<void> pumpScreen(
   List<InvestmentPayment> investmentPayments = const [],
   List<InvestmentTopUp>? topUps,
   List<Gift>? gifts,
+  // Read from [db] when it is given without them.
+  Map<String, ItemPrice>? prices,
+  int? manualSaving,
   // Claims and outings come from [db] when it is given without fixed rows.
   List<Claim>? claims,
   List<ClaimPayment>? claimPayments,
@@ -134,6 +137,14 @@ Future<void> pumpScreen(
           ),
         if (db == null || gifts != null)
           giftsProvider.overrideWith((ref) => Stream.value(gifts ?? const [])),
+        if (db == null || prices != null)
+          pricesProvider.overrideWith(
+            (ref) => Stream.value(prices ?? const {}),
+          ),
+        if (db == null || manualSaving != null)
+          manualSavingProvider.overrideWith(
+            (ref) => Stream.value(manualSaving),
+          ),
         debtsProvider.overrideWith((ref) => Stream.value(debts)),
         investmentPaymentsProvider.overrideWith(
           (ref) => Stream.value(investmentPayments),

@@ -87,7 +87,7 @@ void main() {
     final data = decodeBackup(encoded((_) {}));
     final sample = outingBackup();
 
-    expect(data.version, 13);
+    expect(data.version, 14);
     expect(data.outings, sample.outings);
     expect(data.outingPeople, sample.outingPeople);
     expect(data.outingCosts, sample.outingCosts);

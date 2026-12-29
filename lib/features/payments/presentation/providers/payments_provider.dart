@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/time/now_provider.dart';
+import '../../../categories/presentation/providers/categories_provider.dart';
 import '../../../debts/presentation/providers/debts_provider.dart';
 import '../../../recurring/domain/recurring_schedule.dart';
 import '../../../recurring/presentation/providers/recurring_provider.dart';
@@ -28,6 +29,23 @@ final unpaidDuesProvider = Provider<AsyncValue<List<UnpaidDue>>>((ref) {
       },
       until: last.endExclusive.subtract(const Duration(days: 1)),
     ),
+  );
+});
+
+/// What was paid this month, empty until its parts are loaded.
+final paidThisMonthProvider = Provider<List<PaidLine>>((ref) {
+  return paidThisMonth(
+    transactions: ref.watch(allTransactionsProvider).value ?? const [],
+    investmentPayments:
+        ref.watch(investmentPaymentsProvider).value ?? const [],
+    states: ref.watch(debtStatesProvider).value ?? const [],
+    categoryNames: {
+      for (final c in ref.watch(allCategoriesProvider).value ?? const [])
+        c.id: c.name,
+    },
+    now: ref.watch(nowProvider),
+    dues: ref.watch(recurringDuesProvider).value ?? const [],
+    rules: ref.watch(recurringTransactionsProvider).value ?? const [],
   );
 });
 

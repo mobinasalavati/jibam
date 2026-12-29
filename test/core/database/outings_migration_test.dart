@@ -71,6 +71,7 @@ Future<void> rebuild(AppDatabase db, String table, String create) async {
               'outing_person_id',
               'gift_id',
               'due_id',
+              'goal_id',
             }.contains(name),
       )
       .join(', ');

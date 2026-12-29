@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/core/database/database_provider.dart';
@@ -46,7 +46,6 @@ Goal _goal({
   int id = 1,
   int target = 900000,
   int saved = 0,
-  DateTime? date,
   bool counts = false,
 }) =>
     Goal(
@@ -54,8 +53,9 @@ Goal _goal({
       name: 'خانه',
       targetAmount: target,
       savedAmount: saved,
-      targetDate: date ?? DateTime(2027, 3, 1),
+      targetDate: DateTime(2027, 3, 1),
       countsInvestments: counts,
+      salePending: false,
     );
 
 void main() {
@@ -94,75 +94,72 @@ void main() {
     expect(find.text('نزدیک سقف'), findsOneWidget);
   });
 
-  testWidgets('a goal shows what to put aside each month', (tester) async {
-    await pump(tester, goals: [_goal()]);
-
-    expect(find.text('هر ماه 300,000 تومان'), findsOneWidget);
-  });
-
-  testWidgets('completed and overdue goals say so', (tester) async {
-    await pump(
+  testWidgets('a goal shows how near it is and about when', (tester) async {
+    await pumpScreen(
       tester,
-      goals: [
-        _goal(saved: 900000),
-        _goal(id: 2, date: DateTime(2026, 1, 1)),
-      ],
+      const BudgetScreen(),
+      goals: [_goal(saved: 90000)],
+      manualSaving: 270000,
+      now: _now,
     );
 
-    expect(find.text('کامل شد'), findsOneWidget);
-    expect(find.text('تاریخ گذشته، تاریخ تازه بدهید'), findsOneWidget);
+    expect(find.text('10%'), findsOneWidget);
+    expect(find.text('90,000 تومان از 900,000 تومان'), findsOneWidget);
+    // Three months from Dey 1405.
+    expect(find.text('حدود اسفند 1405'), findsOneWidget);
+    expect(find.text('ماهی چقدر: 270,000 تومان'), findsOneWidget);
+    expect(find.textContaining('هر تاریخ یعنی'), findsOneWidget);
+    expect(find.textContaining('سرمایه برای این هدف'), findsOneWidget);
+    expect(find.text('پیشنهاد سقف'), findsNothing);
   });
 
-  final explanations =
-      <String, (List<TransactionEntry>, List<Goal>, List<String>)>{
-        'no complete month': (
-          const [],
-          const [],
-          ['برای پیشنهاد، دست‌کم یک ماه کامل داده لازم است.'],
-        ),
-        'no income': (
-          _history(income: 0),
-          const [],
-          ['درآمدی ثبت نشده؛ پیشنهادها فقط میانگین خرج شماست.'],
-        ),
-        'no active goal': (
-          _history(),
-          const [],
-          ['هدف فعالی ندارید؛ پیشنهادها میانگین خرج شماست.'],
-        ),
-        'reachable': (
-          _history(),
-          [_goal(target: 300)],
-          ['با این سقف‌ها به هدف‌ها می‌رسید.'],
-        ),
-        'unreachable': (
-          _history(),
-          [_goal(target: 6000)],
-          [
-            'با کم کردن حداکثر 30٪ هم هدف تا تاریخ خودش نمی‌رسد.',
-            '«خانه» با این وضع در',
-          ],
-        ),
-        'spending above income': (
-          _history(income: 100, expense: 500),
-          [_goal()],
-          [
-            'خرج شما از درآمد بیشتر است.',
-            'با وضع فعلی تاریخی قابل محاسبه نیست.',
-          ],
-        ),
-      };
+  testWidgets('a reached goal and one without a saving say so', (tester) async {
+    await pump(
+      tester,
+      goals: [_goal(saved: 900000), _goal(id: 2, counts: true)],
+    );
 
-  for (final MapEntry(:key, value: (entries, goals, texts))
-      in explanations.entries) {
-    testWidgets('the suggestion explains: $key', (tester) async {
-      await pump(tester, entries: entries, goals: goals);
+    expect(find.text('رسیدی'), findsOneWidget);
+    expect(find.text('پس‌انداز ماهانه را بنویس'), findsOneWidget);
+    // Typed saving with the switch off may be the gold itself.
+    expect(find.textContaining('سرمایه برای این هدف'), findsOneWidget);
+  });
 
-      for (final text in texts) {
-        expect(find.textContaining(text), findsOneWidget);
-      }
-    });
-  }
+  testWidgets('hidden amounts hide the percent and the bar too', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const BudgetScreen(),
+      goals: [_goal(saved: 90000)],
+      budgets: const [
+        Budget(categoryId: 1, monthlyLimit: 1000, isFixed: false),
+      ],
+      manualSaving: 270000,
+      hidden: true,
+      now: _now,
+    );
+
+    expect(find.textContaining('90,000'), findsNothing);
+    expect(find.textContaining('270,000'), findsNothing);
+    expect(find.textContaining('1,000'), findsNothing);
+    expect(find.textContaining('10%'), findsNothing);
+    final bars = tester.widgetList<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(bars.last.value, 0);
+  });
+
+  testWidgets('the goal form asks no date', (tester) async {
+    await pumpScreen(tester, const GoalFormScreen());
+
+    expect(find.textContaining('تاریخ'), findsNothing);
+    expect(find.text('پس‌انداز شده'), findsNothing);
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      isTrue,
+    );
+  });
 
   testWidgets('fits a small phone with large text', (tester) async {
     await pumpScreen(
@@ -194,9 +191,7 @@ void main() {
 
   group('saving', () {
     late AppDatabase db;
-    late int food;
-
-    setUp(() async {
+    setUp(() {
       db = AppDatabase(
         DatabaseConnection(
           NativeDatabase.memory(),
@@ -205,39 +200,6 @@ void main() {
       );
     });
     tearDown(() => db.close());
-
-    Future<void> seed() async {
-      final account = await db
-          .into(db.accounts)
-          .insert(
-            AccountsCompanion.insert(name: 'کیف', type: AccountType.cash),
-          );
-      food = (await db.select(db.categories).get())
-          .firstWhere((c) => c.kind == CategoryKind.expense)
-          .id;
-      for (final e in _history(income: 0)) {
-        await db
-            .into(db.transactionEntries)
-            .insert(
-              TransactionEntriesCompanion.insert(
-                amount: e.amount,
-                date: e.date,
-                accountId: account,
-                categoryId: Value(food),
-                type: e.type,
-              ),
-            );
-      }
-      await db
-          .into(db.budgets)
-          .insert(
-            BudgetsCompanion.insert(
-              categoryId: Value(food),
-              monthlyLimit: const Value(100),
-              isFixed: const Value(true),
-            ),
-          );
-    }
 
     Future<void> pumpReal(WidgetTester tester) async {
       tester.view.physicalSize = const Size(360, 760);
@@ -262,30 +224,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('accepting the suggestion keeps the fixed flag', (
-      tester,
-    ) async {
-      await seed();
-      await pumpReal(tester);
-
-      await tap(tester, find.text('پذیرفتن پیشنهاد'));
-      await tap(tester, find.text('ثبت'));
-
-      final budget = (await db.select(db.budgets).get()).single;
-      expect(budget.monthlyLimit, 500);
-      expect(budget.isFixed, isTrue);
-    });
-
-    testWidgets('cancelling the suggestion saves nothing', (tester) async {
-      await seed();
-      await pumpReal(tester);
-
-      await tap(tester, find.text('پذیرفتن پیشنهاد'));
-      await tap(tester, find.text('انصراف'));
-
-      expect((await db.select(db.budgets).get()).single.monthlyLimit, 100);
-    });
-
     testWidgets('a goal can be added, edited and deleted', (tester) async {
       await pumpReal(tester);
 
@@ -297,9 +235,9 @@ void main() {
       expect((await db.select(db.goals).get()).single.savedAmount, 0);
 
       await tap(tester, find.text('خودرو'));
-      await tester.enterText(find.byType(TextFormField).at(2), '1000');
+      await tester.enterText(find.byType(TextFormField).at(1), '6000');
       await tap(tester, find.text('ذخیره'));
-      expect((await db.select(db.goals).get()).single.savedAmount, 1000);
+      expect((await db.select(db.goals).get()).single.targetAmount, 6000);
 
       await tap(tester, find.text('خودرو'));
       await tap(tester, find.byTooltip('حذف'));

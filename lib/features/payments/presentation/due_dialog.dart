@@ -36,6 +36,9 @@ Future<bool> askToGo(
     ) ==
     true;
 
+/// What a [DueDialog] did; it closes with nothing when it did nothing.
+enum DueOutcome { paid, skipped }
+
 const skipLabel = 'این بار نه / قبلاً ثبت کرده‌ام';
 
 /// Confirms one recurring cost: its amount and day, or that it is not wanted.
@@ -78,7 +81,7 @@ class _DueDialogState extends ConsumerState<DueDialog> {
     if (_paying || !_formKey.currentState!.validate()) return;
     _paying = true;
     final navigator = Navigator.of(context);
-    await ref
+    final paid = await ref
         .read(recurringRepositoryProvider)
         .pay(
           widget.due.rule.id,
@@ -86,7 +89,7 @@ class _DueDialogState extends ConsumerState<DueDialog> {
           amount: parseAmount(_amount.text),
           date: _date,
         );
-    if (mounted) navigator.pop();
+    if (mounted) navigator.pop(paid ? DueOutcome.paid : null);
   }
 
   Future<void> _skip() async {
@@ -102,7 +105,7 @@ class _DueDialogState extends ConsumerState<DueDialog> {
     );
     if (!sure) return;
     await repository.skip(widget.due.rule.id, widget.due.day);
-    if (mounted) navigator.pop();
+    if (mounted) navigator.pop(DueOutcome.skipped);
   }
 
   @override

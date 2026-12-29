@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/recurring/data/recurring_repository.dart';
 import 'package:financial_management/features/recurring/domain/recurring_generation_service.dart';
+import 'package:financial_management/features/recurring/domain/recurring_schedule.dart';
 import 'package:financial_management/features/transactions/data/transaction_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shamsi_date/shamsi_date.dart';
@@ -139,5 +140,41 @@ void main() {
       ),
       throwsStateError,
     );
+  });
+
+  test('undoing a payment leaves the cost unpaid, once or twice', () async {
+    final id = await rent(day(1, 5));
+    await repository.pay(id, day(1, 5), date: day(1, 6));
+
+    await repository.unpay(id, [day(1, 5)], now: day(1, 6));
+    await repository.unpay(id, [day(1, 5)], now: day(1, 6));
+
+    expect(await entries(), isEmpty);
+    expect(await unpaid(day(1, 30)), [day(1, 5)]);
+  });
+
+  test('undoing a skip brings the cost back', () async {
+    final id = await rent(day(1, 5));
+    await repository.skip(id, day(1, 5));
+
+    await repository.unskip(id, [day(1, 5)], now: day(1, 6));
+    await repository.unskip(id, [day(1, 5)], now: day(1, 6));
+
+    expect(await unpaid(day(1, 30)), [day(1, 5)]);
+  });
+
+  test('undoing an early payment forgets the old amount', () async {
+    final id = await rent(day(1, 5));
+    await repository.pay(id, day(3, 5), date: day(1, 6));
+    await repository.unpay(id, [day(3, 5)], now: day(1, 6));
+    await repository.update(
+      (await rule()).copyWith(amount: 1000),
+      now: day(1, 6),
+    );
+
+    final third = (await repository.getUnpaid(until: day(3, 30))).last;
+    expect((third.day, third.amount), (day(3, 5), 1000));
+    final kept = await db.select(db.recurringDues).get();
+    expect(kept.map((d) => d.day), isNot(contains(dayKey(day(3, 5)))));
   });
 }

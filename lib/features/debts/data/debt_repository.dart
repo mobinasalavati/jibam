@@ -5,9 +5,20 @@ import '../../../core/utils/fold_name.dart';
 import '../../accounts/data/account_repository.dart';
 import '../domain/debt_math.dart';
 import '../domain/installment_plan.dart';
+import '../../transactions/data/transaction_repository.dart';
 import 'debt_check.dart';
 
 export 'debt_check.dart' show DebtError, DebtRefusal, Schedule;
+
+/// What [DebtRepository.undoPay] needs to take a payment back.
+typedef PaymentReceipt = ({
+  int debtId,
+  int paymentId,
+  bool isInvestment,
+  String? planBefore,
+  String? planAfter,
+  int? totalBefore,
+});
 
 /// Saves loans, installment purchases and payments. A change that would leave
 /// more paid than owed throws a [DebtError] and changes nothing.
@@ -84,7 +95,7 @@ class DebtRepository {
     }
   });
 
-  Future<void> pay(
+  Future<PaymentReceipt> pay(
     int debtId, {
     required int amount,
     required DateTime date,
@@ -96,19 +107,51 @@ class DebtRepository {
     if (state.debt.installments case final plan?) {
       await _settle(state, decodePlan(plan), amount);
     }
-    if (state.debt.kind == DebtKind.investment) {
-      await _db
-          .into(_db.investmentPayments)
-          .insert(
-            InvestmentPaymentsCompanion.insert(
-              debtId: debtId,
-              amount: amount,
-              date: date,
-              note: Value(text),
+    final after = await (_db.select(
+      _db.debts,
+    )..where((d) => d.id.equals(debtId))).getSingle();
+    final isInvestment = state.debt.kind == DebtKind.investment;
+    final paymentId = isInvestment
+        ? await _db
+              .into(_db.investmentPayments)
+              .insert(
+                InvestmentPaymentsCompanion.insert(
+                  debtId: debtId,
+                  amount: amount,
+                  date: date,
+                  note: Value(text),
+                ),
+              )
+        : await _addInstallment(debtId, amount, date, text);
+    return (
+      debtId: debtId,
+      paymentId: paymentId,
+      isInvestment: isInvestment,
+      planBefore: state.debt.installments,
+      planAfter: after.installments,
+      totalBefore: state.debt.total,
+    );
+  });
+
+  /// Takes back what [pay] did. An installment changed since keeps its change.
+  Future<void> undoPay(PaymentReceipt receipt) => _change(() async {
+    if (receipt.isInvestment) {
+      await (_db.delete(
+        _db.investmentPayments,
+      )..where((p) => p.id.equals(receipt.paymentId))).go();
+    } else {
+      await TransactionRepository(_db).delete(receipt.paymentId);
+    }
+    if (receipt.planAfter case final after?) {
+      await (_db.update(_db.debts)..where(
+            (d) => d.id.equals(receipt.debtId) & d.installments.equals(after),
+          ))
+          .write(
+            DebtsCompanion(
+              total: Value(receipt.totalBefore),
+              installments: Value(receipt.planBefore),
             ),
           );
-    } else {
-      await _addInstallment(debtId, amount, date, text);
     }
   });
 
@@ -167,10 +210,11 @@ class DebtRepository {
     await (_db.delete(_db.debts)..where((d) => d.id.equals(debtId))).go();
   });
 
-  Future<void> _change(Future<void> Function() write) =>
+  Future<T> _change<T>(Future<T> Function() write) =>
       _db.transaction(() async {
-        await write();
+        final result = await write();
         await checkDebts(_db);
+        return result;
       });
 
   Future<int> _save(
@@ -201,6 +245,14 @@ class DebtRepository {
       await (_db.update(
         _db.debts,
       )..where((d) => d.id.equals(old.id))).write(row);
+      // Payments carry the debt's name as their note; one written by hand
+      // stays.
+      if (old.name != name) {
+        await (_db.update(_db.transactionEntries)..where(
+              (t) => t.debtId.equals(old.id) & t.note.equals(old.name),
+            ))
+            .write(TransactionEntriesCompanion(note: Value(name)));
+      }
       return old.id;
     }
     final id = await _db.into(_db.debts).insert(row);
@@ -208,7 +260,7 @@ class DebtRepository {
     return id;
   }
 
-  Future<void> _addInstallment(
+  Future<int> _addInstallment(
     int debtId,
     int amount,
     DateTime date,
@@ -228,7 +280,7 @@ class DebtRepository {
     beforeSchedule: beforeSchedule,
   );
 
-  Future<void> _addEntry({
+  Future<int> _addEntry({
     required int amount,
     required DateTime date,
     required String note,

@@ -19,15 +19,17 @@ import '../../debts/presentation/providers/debts_provider.dart';
 import '../data/transaction_repository.dart';
 import '../../budget/domain/budget_messages.dart';
 import '../../budget/domain/budget_status.dart';
-import '../../budget/domain/goal_math.dart';
 import '../../budget/presentation/providers/budget_provider.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import 'providers/transactions_provider.dart';
 import '../../../core/widgets/help_button.dart';
 
 class TransactionFormScreen extends ConsumerStatefulWidget {
-  const TransactionFormScreen({super.key, this.entry});
+  const TransactionFormScreen({super.key, this.entry, this.goal});
   final TransactionEntry? entry;
+
+  /// A new expense starts as what bought this goal and is linked to it.
+  final Goal? goal;
 
   @override
   ConsumerState<TransactionFormScreen> createState() =>
@@ -58,9 +60,14 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     super.initState();
     final entry = widget.entry;
     _amountController = TextEditingController(
-      text: entry == null ? '' : formatNumber(entry.amount),
+      text: switch (entry?.amount ?? widget.goal?.targetAmount) {
+        null => '',
+        final amount => formatNumber(amount),
+      },
     );
-    _noteController = TextEditingController(text: entry?.note ?? '');
+    _noteController = TextEditingController(
+      text: entry?.note ?? widget.goal?.name ?? '',
+    );
     _type = entry?.type ?? TransactionType.expense;
     _date = entry?.date ?? DateTime.now();
     _categoryId = entry?.categoryId;
@@ -161,6 +168,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         note: _noteController.text.trim(),
         type: _type,
         debtId: debtId,
+        goalId: widget.goal?.id,
       );
     }
   }
@@ -168,13 +176,20 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   /// What the saved expense did to its category's limit. The entry is already
   /// saved, so a failure here must not keep the form open.
   Future<String?> _budgetWarning() async {
-    if (_type != TransactionType.expense) return null;
+    // What bought a goal is in no limit.
+    if (_type != TransactionType.expense ||
+        widget.goal != null ||
+        widget.entry?.goalId != null) {
+      return null;
+    }
     try {
       final budgets = await ref.read(budgetRepositoryProvider).getAll();
       final transactions = await ref
           .read(transactionRepositoryProvider)
           .getAll();
-      final goals = await ref.read(goalRepositoryProvider).getCounted();
+      final monthly = await ref
+          .read(savingRepositoryProvider)
+          .getEffective(ref.read(nowProvider));
       final categories = await ref.read(categoryRepositoryProvider).getAll();
       final month = JalaliMonth.of(_date);
       final statuses = budgetStatuses(
@@ -199,7 +214,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       }
       final impact = impactMessage(
         overspend: totalOverspend(statuses),
-        requiredMonthly: totalRequiredMonthly(goals, now),
+        monthly: monthly,
       );
       return [message, ?impact].join('\n');
     } catch (error) {

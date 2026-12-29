@@ -32,13 +32,13 @@ void main() {
 
   test('the overspend is told as days of saving', () {
     expect(
-      impactMessage(overspend: 500000, requiredMonthly: 3000000),
+      impactMessage(overspend: 500000, monthly: 3000000),
       'اضافه‌خرج این ماه (همه‌ی دسته‌ها) معادل حدود 5 روز پس‌انداز لازم است.',
     );
   });
 
-  test('without a required saving there is no impact line', () {
-    expect(impactMessage(overspend: 500000, requiredMonthly: 0), isNull);
-    expect(impactMessage(overspend: 0, requiredMonthly: 3000000), isNull);
+  test('without a monthly saving there is no impact line', () {
+    expect(impactMessage(overspend: 500000, monthly: 0), isNull);
+    expect(impactMessage(overspend: 0, monthly: 3000000), isNull);
   });
 }

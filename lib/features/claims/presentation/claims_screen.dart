@@ -29,11 +29,19 @@ void _open(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
 /// What people owe me and what I owe them.
-class ClaimsScreen extends ConsumerWidget {
+class ClaimsScreen extends ConsumerStatefulWidget {
   const ClaimsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ClaimsScreen> createState() => _ClaimsScreenState();
+}
+
+class _ClaimsScreenState extends ConsumerState<ClaimsScreen> {
+  /// Null shows both sides.
+  ClaimDirection? _side;
+
+  @override
+  Widget build(BuildContext context) {
     final states = ref.watch(claimStatesProvider);
     final outings = ref.watch(outingViewsProvider);
     return HiddenAmounts(
@@ -82,15 +90,22 @@ class ClaimsScreen extends ConsumerWidget {
   }
 
   Widget _list(List<ClaimState> all, List<OutingView> outings) {
-    final open = [
+    final totals = claimTotals([
       for (final s in all)
+        if (s.remaining > 0) s,
+    ]);
+    final shown = [
+      for (final s in all)
+        if (_side == null || s.claim.direction == _side) s,
+    ];
+    final open = [
+      for (final s in shown)
         if (s.remaining > 0) s,
     ];
     final settled = [
-      for (final s in all)
+      for (final s in shown)
         if (s.remaining <= 0) s,
     ]..sort((a, b) => b.claim.date.compareTo(a.claim.date));
-    final totals = claimTotals(open);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
@@ -106,7 +121,34 @@ class ClaimsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        if (outings.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (side, label) in const [
+              (null, 'همه'),
+              (ClaimDirection.theyOwe, 'طلبم'),
+              (ClaimDirection.iOwe, 'بدهی‌ام'),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: _side == side,
+                showCheckmark: false,
+                onSelected: (_) => setState(() => _side = side),
+              ),
+          ],
+        ),
+        if (_side != null && shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              _side == ClaimDirection.theyOwe ? 'طلبی نیست' : 'بدهی‌ای نیست',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            ),
+          ),
+        // An outing has both sides in it.
+        if (_side == null && outings.isNotEmpty) ...[
           const SectionTitle('دورهمی‌ها'),
           for (final view in outings) ...[
             _OutingCard(view),

@@ -31,7 +31,8 @@ void main() {
     addTearDown(db.close);
     final goal = (await db.select(db.goals).get()).single;
     expect(goal.name, 'خانه');
-    expect(goal.countsInvestments, isFalse);
+    // Nothing was saved in it, so it now counts the investments.
+    expect(goal.countsInvestments, isTrue);
     expect(await db.select(db.investmentTopUps).get(), isEmpty);
   });
 }

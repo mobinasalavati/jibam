@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:financial_management/core/calendar/jalali_month.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/budget/domain/limit_suggestion.dart';
@@ -24,15 +25,6 @@ TransactionEntry entry(int month, int amount, [int? category]) {
   );
 }
 
-Goal goal(int id, int target, JalaliMonth month) => Goal(
-  id: id,
-  name: '$id',
-  targetAmount: target,
-  savedAmount: 0,
-  countsInvestments: false,
-  targetDate: month.start.add(const Duration(days: 14)),
-);
-
 /// One complete month (Azar) with the given income, rent 500 and food 1000.
 List<TransactionEntry> oneMonth(int income) => [
   entry(8, 1, food),
@@ -43,18 +35,15 @@ List<TransactionEntry> oneMonth(int income) => [
 
 LimitSuggestion suggest(
   List<TransactionEntry> transactions, {
-  List<Goal> goals = const [],
+  int monthly = 0,
 }) => suggestLimits(
   transactions: transactions,
   fixedCategoryIds: {rent},
-  goals: goals,
+  monthly: monthly,
   today: today,
 );
 
 void main() {
-  // Due this month, so its whole amount is required per month.
-  Goal due(int amount) => goal(1, amount, const JalaliMonth(1405, 10));
-
   test('needs a finished month after the first one', () {
     final result = suggest([entry(9, 100, food), entry(10, 100, food)]);
     expect(result.status, SuggestionStatus.noCompleteMonth);
@@ -69,7 +58,8 @@ void main() {
       entry(7, 300, food),
       entry(8, 300, food),
       entry(9, 300, food),
-    ]);
+      entry(9, 100000),
+    ], monthly: 1);
     expect(result.limits, {food: 300});
   });
 
@@ -78,78 +68,47 @@ void main() {
       entry(6, 1, rent),
       entry(7, 900, food),
       entry(9, 5, rent),
-    ]);
+      entry(9, 100000),
+    ], monthly: 1);
     expect(result.limits, {food: 300, rent: 2});
   });
 
-  test('without income the averages are suggested', () {
-    final result = suggest(oneMonth(0), goals: [due(10)]);
+  test('without income there is nothing to suggest', () {
+    final result = suggest(oneMonth(0), monthly: 10);
     expect(result.status, SuggestionStatus.noIncome);
-    expect(result.limits, {rent: 500, food: 1000});
+    expect(result.limits, isEmpty);
   });
 
-  test('without an active goal the averages are suggested', () {
+  test('without a monthly saving there is nothing to suggest', () {
     final result = suggest(oneMonth(1000));
-    expect(result.status, SuggestionStatus.noActiveGoal);
-    expect(result.limits, {rent: 500, food: 1000});
-    expect(result.spendingExceedsIncome, isTrue);
+    expect(result.status, SuggestionStatus.noSaving);
+    expect(result.limits, isEmpty);
   });
 
-  test('a goal already covered changes nothing', () {
-    final result = suggest(oneMonth(2000), goals: [due(500)]);
-    expect(result.status, SuggestionStatus.reachable);
+  test('spending that leaves enough is kept', () {
+    final result = suggest(oneMonth(2000), monthly: 500);
+    expect(result.status, SuggestionStatus.enough);
     expect(result.limits, {rent: 500, food: 1000});
   });
 
-  test('a deficit is taken from the categories that are not fixed', () {
-    final result = suggest(oneMonth(2000), goals: [due(600)]);
+  test('a shortfall is taken from the categories that are not fixed', () {
+    final result = suggest(oneMonth(2000), monthly: 600);
     expect(result.status, SuggestionStatus.reachable);
     expect(result.limits, {rent: 500, food: 900});
   });
 
   test('no category is cut by more than 30 percent', () {
-    final result = suggest(oneMonth(2000), goals: [due(900)]);
-    expect(result.status, SuggestionStatus.unreachable);
+    final result = suggest(oneMonth(2000), monthly: 900);
+    expect(result.status, SuggestionStatus.short);
     expect(result.limits, {rent: 500, food: 700});
-    // 800 a month with the cuts: 900 takes two months.
-    expect(result.achievable, {1: const JalaliMonth(1405, 11)});
+    expect(result.remains, 800);
+    expect(suggest(oneMonth(100), monthly: 900).remains, 0);
   });
 
-  test('later goals are filled after earlier ones', () {
-    final result = suggest(
-      oneMonth(2000),
-      goals: [
-        goal(2, 1600, const JalaliMonth(1405, 11)),
-        due(900),
-      ],
-    );
-    expect(result.achievable, {
-      1: const JalaliMonth(1405, 11),
-      2: const JalaliMonth(1406, 1),
-    });
-  });
-
-  test('goals that are all met in time stay reachable', () {
-    // 800 due now and 800 in ten months: the required sum is above the
-    // capacity of 800, yet filling them in order meets both dates.
-    final result = suggest(
-      oneMonth(2000),
-      goals: [due(800), goal(2, 800, const JalaliMonth(1406, 8))],
-    );
-    expect(result.status, SuggestionStatus.reachable);
-    expect(result.achievable, isEmpty);
-  });
-
-  test('with no capacity there is no achievable date', () {
-    final result = suggest(oneMonth(100), goals: [due(10)]);
-    expect(result.status, SuggestionStatus.unreachable);
-    expect(result.noAchievableDate, isTrue);
-  });
-
-  test('a date centuries away is not given', () {
-    final result = suggest(oneMonth(1201), goals: [due(1000000000000)]);
-    expect(result.noAchievableDate, isTrue);
-    expect(result.achievable, isEmpty);
+  test('what bought a goal is no everyday spending', () {
+    final bought = entry(9, 100000, food).copyWith(goalId: const Value(1));
+    final result = suggest([...oneMonth(2000), bought], monthly: 500);
+    expect(result.limits, {rent: 500, food: 1000});
   });
 
   test('very large amounts do not overflow', () {
@@ -160,7 +119,7 @@ void main() {
         entry(9, big, food),
         entry(9, 2 * big),
       ],
-      goals: [due(big + big ~/ 10)],
+      monthly: big + big ~/ 10,
     );
     expect(result.limits, {food: big - big ~/ 10});
   });

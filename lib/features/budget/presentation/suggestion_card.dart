@@ -1,51 +1,45 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/gradient_button.dart';
+import '../../investments/presentation/labels.dart';
 import '../domain/limit_suggestion.dart';
 
-/// The suggested limits with the reasons for them; [onAccept] is offered only
-/// when there is something to accept.
+/// The suggested limits with what they leave; [onAccept] is offered only when
+/// there is something to accept.
 class SuggestionCard extends StatelessWidget {
   const SuggestionCard({
     super.key,
     required this.suggestion,
+    required this.monthly,
     required this.categoryNames,
-    required this.goals,
     required this.onAccept,
   });
 
   final LimitSuggestion suggestion;
+  final int monthly;
   final Map<int, String> categoryNames;
-  final List<Goal> goals;
   final VoidCallback onAccept;
 
-  List<String> get _explanations => [
-    ...switch (suggestion.status) {
-      SuggestionStatus.noCompleteMonth => const [
+  String _explanation(BuildContext context) {
+    String money(int amount) => maskable(context, formatToman(amount));
+    return switch (suggestion.status) {
+      SuggestionStatus.noCompleteMonth =>
         'برای پیشنهاد، دست‌کم یک ماه کامل داده لازم است.',
-      ],
-      SuggestionStatus.noIncome => const [
-        'درآمدی ثبت نشده؛ پیشنهادها فقط میانگین خرج شماست.',
-      ],
-      SuggestionStatus.noActiveGoal => const [
-        'هدف فعالی ندارید؛ پیشنهادها میانگین خرج شماست.',
-      ],
-      SuggestionStatus.reachable => const ['با این سقف‌ها به هدف‌ها می‌رسید.'],
-      SuggestionStatus.unreachable => const [
-        'با کم کردن حداکثر 30٪ هم هدف تا تاریخ خودش نمی‌رسد.',
-      ],
-    },
-    if (suggestion.spendingExceedsIncome) 'خرج شما از درآمد بیشتر است.',
-    for (final goal in goals)
-      if (suggestion.achievable[goal.id] case final month?)
-        '«${goal.name}» با این وضع در ${month.name} ${month.year} '
-            'دست‌یافتنی است.',
-    if (suggestion.noAchievableDate) 'با وضع فعلی تاریخی قابل محاسبه نیست.',
-  ];
+      SuggestionStatus.noIncome =>
+        'درآمدی ثبت نشده؛ برای پیشنهاد سقف، درآمدت را ثبت کن.',
+      SuggestionStatus.noSaving =>
+        'ماهی چقدر می‌خواهی پس‌انداز کنی؟ آن را در «بودجه و هدف» بنویس.',
+      SuggestionStatus.enough =>
+        'با همین خرج هم می‌توانی ماهی ${money(monthly)} کنار بگذاری.',
+      SuggestionStatus.reachable =>
+        'با این سقف‌ها ماهی ${money(monthly)} کنار می‌ماند.',
+      SuggestionStatus.short =>
+        'با این سقف‌ها حدود ${money(suggestion.remains)} در ماه می‌ماند.',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,21 +51,20 @@ class SuggestionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final text in _explanations)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                text,
-                style: const TextStyle(color: AppColors.textMuted),
-              ),
-            ),
+          Text(
+            _explanation(context),
+            style: const TextStyle(color: AppColors.textMuted),
+          ),
           for (final (name, value) in rows)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 spacing: 8,
-                children: [Text(name), Text(formatToman(value))],
+                children: [
+                  Text(name),
+                  Text(maskable(context, formatToman(value))),
+                ],
               ),
             ),
           if (rows.isNotEmpty) ...[

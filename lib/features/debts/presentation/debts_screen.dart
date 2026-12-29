@@ -20,25 +20,9 @@ import '../domain/installment_plan.dart';
 import 'debt_detail_screen.dart';
 import 'debt_messages.dart';
 import 'loan_form_screen.dart';
-import 'payment_form_screen.dart';
 import 'providers/debts_provider.dart';
 import 'purchase_debt_form_screen.dart';
 import '../../../core/widgets/help_button.dart';
-
-/// What should be paid by the end of this month, or null when nothing is.
-String? dueLine(List<DebtState> states) {
-  final due = states.fold(0, (sum, s) => sum + s.dueByMonthEnd);
-  if (due == 0) return null;
-  final late = states.fold(0, (sum, s) => sum + s.overdue);
-  return 'تا آخر این ماه: ${formatNumber(due)}'
-      '${late == 0 ? '' : ' (${formatNumber(late)} عقب‌افتاده)'}';
-}
-
-/// The line with its numbers hidden, if they are.
-String maskedDueLine(BuildContext context, List<DebtState> states) =>
-    HiddenAmounts.of(context)
-    ? 'تا آخر این ماه: ${HiddenAmounts.mask}'
-    : dueLine(states) ?? '';
 
 /// Loans and installment purchases at a glance.
 class DebtsScreen extends ConsumerWidget {
@@ -339,13 +323,6 @@ class _DebtCard extends ConsumerWidget {
                     style: const TextStyle(fontSize: 13),
                   ),
                 Text(_remaining(context), style: muted),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: FilledButton.tonal(
-                    onPressed: () => open(PaymentFormScreen(state: state)),
-                    child: const Text('پرداخت'),
-                  ),
-                ),
               ],
             ],
           ),

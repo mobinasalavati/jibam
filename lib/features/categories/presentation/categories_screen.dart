@@ -8,6 +8,7 @@ import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
 import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../budget/presentation/suggestion_section.dart';
 import 'category_form_screen.dart';
 import 'providers/categories_provider.dart';
 import '../../../core/widgets/help_button.dart';
@@ -51,6 +52,7 @@ class CategoriesScreen extends ConsumerWidget {
             _CategoryList(
               kindProvider: expenseCategoriesProvider,
               kind: CategoryKind.expense,
+              footer: const LimitSuggestionSection(),
             ),
             _CategoryList(
               kindProvider: incomeCategoriesProvider,
@@ -64,7 +66,12 @@ class CategoriesScreen extends ConsumerWidget {
 }
 
 class _CategoryList extends ConsumerWidget {
-  const _CategoryList({required this.kindProvider, required this.kind});
+  const _CategoryList({
+    required this.kindProvider,
+    required this.kind,
+    this.footer,
+  });
+  final Widget? footer;
   final StreamProvider<List<Category>> kindProvider;
   final CategoryKind kind;
 
@@ -99,6 +106,7 @@ class _CategoryList extends ConsumerWidget {
                   ),
               ],
             ),
+            ?footer,
           ],
         );
       },

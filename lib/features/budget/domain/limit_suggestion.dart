@@ -2,49 +2,51 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
 import '../../../core/finance/finance_calculator.dart';
-import 'goal_math.dart';
 
 enum SuggestionStatus {
   noCompleteMonth,
   noIncome,
-  noActiveGoal,
+  noSaving,
+
+  /// What is spent now already leaves the monthly saving.
+  enough,
   reachable,
-  unreachable,
+
+  /// Even the largest cuts leave less than the monthly saving.
+  short,
 }
 
 class LimitSuggestion {
   const LimitSuggestion({
     required this.status,
     this.limits = const {},
-    this.spendingExceedsIncome = false,
-    this.achievable = const {},
-    this.noAchievableDate = false,
+    this.remains = 0,
   });
 
   final SuggestionStatus status;
 
   /// Suggested monthly limit per category id.
   final Map<int, int> limits;
-  final bool spendingExceedsIncome;
 
-  /// For goals that will be late: goal id to the month they can be reached.
-  final Map<int, JalaliMonth> achievable;
-  final bool noAchievableDate;
+  /// For [SuggestionStatus.short]: what the limits leave each month.
+  final int remains;
 }
 
-/// Beyond this year a date means nothing to anyone, and soon leaves the range
-/// of the Jalali calendar.
-const _lastUsefulYear = 1600;
-
 /// Suggests limits from what was spent in the latest complete months, cut
-/// where the goals need it, but never by more than 30% in a category.
+/// where the monthly saving needs it, but never by more than 30% in a
+/// category.
 LimitSuggestion suggestLimits({
   required List<TransactionEntry> transactions,
   required Set<int> fixedCategoryIds,
-  required List<Goal> goals,
+  required int monthly,
   required DateTime today,
 }) {
-  final months = _completeMonths(transactions, today);
+  // What was bought for a goal is no everyday spending.
+  final everyday = [
+    for (final t in transactions)
+      if (t.goalId == null) t,
+  ];
+  final months = _completeMonths(everyday, today);
   if (months.isEmpty) {
     return const LimitSuggestion(status: SuggestionStatus.noCompleteMonth);
   }
@@ -53,11 +55,11 @@ LimitSuggestion suggestLimits({
   final sums = <int, int>{};
   for (final month in months) {
     incomeSum += calculateMonthlySummary(
-      transactions: transactions,
+      transactions: everyday,
       month: month,
     ).totalIncome;
     calculateCategoryTotals(
-      transactions: transactions,
+      transactions: everyday,
       month: month,
     ).forEach((id, total) => sums[id] = (sums[id] ?? 0) + total);
   }
@@ -73,19 +75,10 @@ LimitSuggestion suggestLimits({
   final expense = averages.values.fold(0, (sum, v) => sum + v);
 
   if (income == 0) {
-    return LimitSuggestion(status: SuggestionStatus.noIncome, limits: averages);
+    return const LimitSuggestion(status: SuggestionStatus.noIncome);
   }
-  final exceeds = expense > income;
-  final active = [
-    for (final goal in goals)
-      if (goalState(goal, today) == GoalState.active) goal,
-  ]..sort((a, b) => a.targetDate.compareTo(b.targetDate));
-  if (active.isEmpty) {
-    return LimitSuggestion(
-      status: SuggestionStatus.noActiveGoal,
-      limits: averages,
-      spendingExceedsIncome: exceeds,
-    );
+  if (monthly <= 0) {
+    return const LimitSuggestion(status: SuggestionStatus.noSaving);
   }
 
   final flexible = {
@@ -95,63 +88,35 @@ LimitSuggestion suggestLimits({
   int cap(int value) => value * 30 ~/ (100 * moneyStep) * moneyStep;
   final flexibleSum = flexible.values.fold(0, (sum, v) => sum + v);
   final maxCut = flexible.values.fold(0, (sum, v) => sum + cap(v));
-  final deficit = totalRequiredMonthly(active, today) - (income - expense);
+  final shortfall = monthly - (income - expense);
 
   LimitSuggestion result(
     SuggestionStatus status,
     int Function(int average) cut, {
-    Map<int, JalaliMonth> achievable = const {},
-    bool noAchievableDate = false,
+    int remains = 0,
   }) => LimitSuggestion(
     status: status,
     limits: {
       for (final MapEntry(:key, :value) in averages.entries)
         key: flexible.containsKey(key) ? value - cut(value) : value,
     },
-    spendingExceedsIncome: exceeds,
-    achievable: achievable,
-    noAchievableDate: noAchievableDate,
+    remains: remains,
   );
 
-  if (deficit <= 0) return result(SuggestionStatus.reachable, (_) => 0);
-  if (deficit <= maxCut) {
+  if (shortfall <= 0) return result(SuggestionStatus.enough, (_) => 0);
+  if (shortfall <= maxCut) {
     return result(SuggestionStatus.reachable, (value) {
       // The product can pass the range of int before it is divided.
       final parts = BigInt.from(flexibleSum) * BigInt.from(moneyStep);
       final share =
-          (BigInt.from(deficit) * BigInt.from(value) + parts - BigInt.one) ~/
+          (BigInt.from(shortfall) * BigInt.from(value) + parts - BigInt.one) ~/
           parts;
       final cut = share.toInt() * moneyStep;
       return cut < cap(value) ? cut : cap(value);
     });
   }
-
-  final capacity = income - expense + maxCut;
-  if (capacity <= 0) {
-    return result(SuggestionStatus.unreachable, cap, noAchievableDate: true);
-  }
-  final current = JalaliMonth.of(today);
-  final achievable = <int, JalaliMonth>{};
-  var remaining = 0;
-  for (final goal in active) {
-    remaining += goal.targetAmount - goal.savedAmount;
-    final needed = (remaining + capacity - 1) ~/ capacity;
-    final index = current.year * 12 + current.month - 1 + needed - 1;
-    final month = JalaliMonth(index ~/ 12, index % 12 + 1);
-    if (month.year > _lastUsefulYear) {
-      return result(SuggestionStatus.unreachable, cap, noAchievableDate: true);
-    }
-    if (month.compareTo(JalaliMonth.of(goal.targetDate)) > 0) {
-      achievable[goal.id] = month;
-    }
-  }
-  return result(
-    achievable.isEmpty
-        ? SuggestionStatus.reachable
-        : SuggestionStatus.unreachable,
-    cap,
-    achievable: achievable,
-  );
+  final remains = income - expense + maxCut;
+  return result(SuggestionStatus.short, cap, remains: remains > 0 ? remains : 0);
 }
 
 /// Finished months after the one the records start in, the latest three.

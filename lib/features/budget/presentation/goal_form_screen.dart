@@ -5,7 +5,6 @@ import '../../../core/database/database.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
-import '../../../core/widgets/jalali_date_picker.dart';
 import '../../../core/widgets/latin_digits.dart';
 import 'providers/budget_provider.dart';
 import '../../../core/widgets/help_button.dart';
@@ -23,7 +22,6 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   late final TextEditingController _name;
   late final TextEditingController _target;
   late final TextEditingController _saved;
-  late DateTime _date;
   late bool _countsInvestments;
 
   bool get _isEditing => widget.goal != null;
@@ -42,9 +40,7 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
         final saved => formatNumber(saved),
       },
     );
-    final now = DateTime.now();
-    _date = goal?.targetDate ?? DateTime(now.year + 1, now.month, now.day);
-    _countsInvestments = goal?.countsInvestments ?? false;
+    _countsInvestments = goal?.countsInvestments ?? true;
   }
 
   @override
@@ -58,11 +54,6 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   int? _amount(TextEditingController controller) =>
       parseAmount(controller.text);
 
-  Future<void> _pickDate() async {
-    final picked = await pickJalaliDate(context, _date);
-    if (picked != null) setState(() => _date = picked);
-  }
-
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final repository = ref.read(goalRepositoryProvider);
@@ -75,7 +66,6 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
           name: name,
           targetAmount: target,
           savedAmount: saved,
-          targetDate: _date,
           countsInvestments: _countsInvestments,
         ),
       );
@@ -84,7 +74,6 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
         name: name,
         targetAmount: target,
         savedAmount: saved,
-        targetDate: _date,
         countsInvestments: _countsInvestments,
       );
     }
@@ -132,8 +121,10 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
             return amount <= 0 ? 'مبلغ باید بزرگتر از صفر باشد' : null;
           },
         ),
-        const SizedBox(height: 16),
-        AmountField(
+        // Money typed in earlier; a new goal is saved for in investments.
+        if ((widget.goal?.savedAmount ?? 0) > 0) ...[
+          const SizedBox(height: 16),
+          AmountField(
           controller: _saved,
           label: 'پس‌انداز شده',
           validator: (value) {
@@ -141,16 +132,13 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
             final amount = _amount(_saved);
             return amount == null || amount < 0 ? 'عدد معتبر وارد کنید' : null;
           },
-        ),
-        const SizedBox(height: 16),
-        DateField(label: 'تاریخ هدف', date: _date, onTap: _pickDate),
+          ),
+        ],
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('سرمایه‌ام هم حساب شود'),
-          subtitle: const Text(
-            'به قیمت خرید به «پس‌انداز شده» اضافه می‌شود؛ فقط برای یک هدف.',
-          ),
+          subtitle: const Text('به قیمت امروز، منهای قسط‌های مانده'),
           value: _countsInvestments,
           onChanged: (value) => setState(() => _countsInvestments = value),
         ),

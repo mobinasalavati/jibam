@@ -150,6 +150,31 @@ void main() {
             targetDate: now,
           ),
         );
+    await db
+        .into(db.savingPlans)
+        .insert(
+          SavingPlansCompanion.insert(id: const Value(1), monthly: 3000),
+        );
+    final entry = await addExpense(500, now);
+
+    await editAmount(tester, entry, '1500');
+
+    expect(find.textContaining('معادل حدود 5 روز'), findsOneWidget);
+  });
+
+  testWidgets('the worked out saving counts too', (tester) async {
+    final now = DateTime.now();
+    final last = JalaliMonth.of(now).previous.start;
+    await db
+        .into(db.investments)
+        .insert(
+          InvestmentsCompanion.insert(
+            amount: 3000,
+            date: last,
+            kind: InvestmentKind.goldMelted,
+            quantity: const Value(100),
+          ),
+        );
     final entry = await addExpense(500, now);
 
     await editAmount(tester, entry, '1500');

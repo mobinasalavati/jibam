@@ -61,6 +61,8 @@ void main() {
     List<ClaimPayment>? payments,
     bool hidden = false,
     double textScale = 1,
+    List<Outing>? outings,
+    List<OutingPerson>? people,
   }) async {
     final rows = claims ?? [ali, reza, mina];
     final paid = payments ?? [part, all];
@@ -74,6 +76,8 @@ void main() {
       db: db,
       claims: rows,
       claimPayments: paid,
+      outings: outings,
+      outingPeople: people,
       hidden: hidden,
       textScale: textScale,
     );
@@ -99,8 +103,9 @@ void main() {
   testWidgets('totals and each person, settled ones last', (tester) async {
     await show(tester, const ClaimsScreen());
 
-    expect(find.text('طلبم'), findsOneWidget);
-    expect(find.text('بدهی‌ام'), findsOneWidget);
+    // Once as the total, once as the chip.
+    expect(find.text('طلبم'), findsNWidgets(2));
+    expect(find.text('بدهی‌ام'), findsNWidgets(2));
     expect(find.textContaining('200,000'), findsWidgets);
     expect(find.textContaining('500,000'), findsWidgets);
     expect(find.text('علی'), findsOneWidget);
@@ -238,18 +243,53 @@ void main() {
     expect(find.textContaining('500,000'), findsNothing);
   });
 
-  testWidgets('home tells what is open', (tester) async {
-    await show(tester, const HomeScreen(), claims: [ali, mina]);
+  testWidgets('each side can be looked at alone', (tester) async {
+    await show(tester, const ClaimsScreen(), payments: [part]);
+    Finder chip(String label) => find.widgetWithText(ChoiceChip, label);
 
-    await tester.scrollUntilVisible(find.text('طلب و بدهی'), 200);
-    expect(find.text('طلب: 200,000'), findsOneWidget);
+    await tap(tester, chip('طلبم'));
+    expect(find.text('علی'), findsOneWidget);
+    expect(find.text('مینا'), findsOneWidget);
+    expect(find.text('رضا'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'دادم'), findsNothing);
 
-    await tap(tester, find.text('طلب و بدهی'));
-    expect(find.byType(ClaimsScreen), findsOneWidget);
+    await tap(tester, chip('بدهی‌ام'));
+    expect(find.text('رضا'), findsOneWidget);
+    expect(find.text('علی'), findsNothing);
+    expect(find.text('مینا'), findsNothing);
+
+    await tap(tester, chip('همه'));
+    expect(find.text('علی'), findsOneWidget);
+    expect(find.text('رضا'), findsOneWidget);
   });
 
-  testWidgets('home says nothing when all is settled', (tester) async {
-    await show(tester, const HomeScreen(), claims: [mina], payments: [all]);
+  testWidgets('a side with nothing says so', (tester) async {
+    await show(tester, const ClaimsScreen(), claims: [ali], payments: []);
+    await tap(tester, find.widgetWithText(ChoiceChip, 'بدهی‌ام'));
+
+    expect(find.text('بدهی‌ای نیست'), findsOneWidget);
+  });
+
+  testWidgets('an outing is listed only under all', (tester) async {
+    await show(
+      tester,
+      const ClaimsScreen(),
+      outings: [
+        Outing(id: 1, title: 'کوه', date: DateTime(2026, 12, 4), categoryId: 1),
+      ],
+      people: const [
+        OutingPerson(id: 1, outingId: 1, name: 'من', isMe: true),
+      ],
+    );
+    expect(find.text('کوه'), findsOneWidget);
+
+    await tap(tester, find.widgetWithText(ChoiceChip, 'طلبم'));
+    expect(find.text('کوه'), findsNothing);
+    expect(find.text('دورهمی‌ها'), findsNothing);
+  });
+
+  testWidgets('home no longer has the claims card', (tester) async {
+    await show(tester, const HomeScreen(), claims: [ali], payments: [part]);
 
     expect(find.text('طلب و بدهی'), findsNothing);
   });

@@ -124,8 +124,46 @@ List<PaymentMonth> paymentMonths({
   ];
 }
 
-/// A payment made, as the list of this month's shows it.
-typedef PaidLine = ({String name, DateTime date, int amount});
+/// The name a recurring rule goes by: its note, else its category.
+String ruleName(RecurringTransaction rule, Map<int, String> categoryNames) =>
+    rule.note.isNotEmpty
+    ? rule.note
+    : categoryNames[rule.categoryId] ?? 'بدون دسته';
+
+/// A payment made, as the list of this month's shows it. All of a month's
+/// payments of one daily or weekly cost are one line.
+class PaidLine {
+  const PaidLine({
+    required this.name,
+    required this.date,
+    required this.amount,
+    this.count = 1,
+    this.dues = const [],
+    this.transactionId,
+    this.investmentPaymentId,
+    this.canUndo = true,
+    this.varies = false,
+  });
+
+  final String name;
+
+  /// The newest, when there are several.
+  final DateTime date;
+  final int amount;
+  final int count;
+
+  /// The recurring costs paid; empty for an installment.
+  final List<RecurringDue> dues;
+  final int? transactionId;
+  final int? investmentPaymentId;
+
+  /// Not what was paid before the schedule: removing it would only add to the
+  /// end of the plan.
+  final bool canUndo;
+
+  /// An installment whose amount differs from month to month.
+  final bool varies;
+}
 
 /// The recurring costs and installments paid in this month, newest first.
 List<PaidLine> paidThisMonth({
@@ -134,25 +172,120 @@ List<PaidLine> paidThisMonth({
   required List<DebtState> states,
   required Map<int, String> categoryNames,
   required DateTime now,
+  List<RecurringDue> dues = const [],
+  List<RecurringTransaction> rules = const [],
 }) {
   final month = JalaliMonth.of(now);
-  final debtNames = {for (final s in states) s.debt.id: s.name};
+  final byDebt = {for (final s in states) s.debt.id: s};
+  final dueById = {for (final d in dues) d.id: d};
+  final frequent = {
+    for (final r in rules)
+      if (isFrequent(r.frequency)) r.id,
+  };
+  final lines = <PaidLine>[];
+  final grouped = <int, List<(TransactionEntry, RecurringDue)>>{};
+
+  String nameOf(TransactionEntry t) =>
+      byDebt[t.debtId]?.name ??
+      (t.note.isNotEmpty
+          ? t.note
+          : categoryNames[t.categoryId] ?? 'بدون دسته');
+
+  for (final t in transactions) {
+    if ((t.dueId == null && t.debtId == null) || !month.contains(t.date)) {
+      continue;
+    }
+    final due = dueById[t.dueId];
+    if (due != null && frequent.contains(due.recurringId)) {
+      grouped.putIfAbsent(due.recurringId, () => []).add((t, due));
+      continue;
+    }
+    lines.add(
+      PaidLine(
+        name: nameOf(t),
+        date: t.date,
+        amount: t.amount,
+        dues: [?due],
+        transactionId: t.id,
+        canUndo: t.beforeSchedule != true,
+        varies: byDebt[t.debtId]?.debt.installments != null,
+      ),
+    );
+  }
+  for (final paid in grouped.values) {
+    paid.sort((a, b) => b.$1.date.compareTo(a.$1.date));
+    lines.add(
+      PaidLine(
+        name: nameOf(paid.first.$1),
+        date: paid.first.$1.date,
+        amount: paid.fold(0, (sum, p) => sum + p.$1.amount),
+        count: paid.length,
+        dues: [for (final p in paid) p.$2],
+      ),
+    );
+  }
+  for (final p in investmentPayments) {
+    if (!month.contains(p.date)) continue;
+    lines.add(
+      PaidLine(
+        name: byDebt[p.debtId]?.name ?? 'قسط',
+        date: p.date,
+        amount: p.amount,
+        investmentPaymentId: p.id,
+        canUndo: p.beforeSchedule != true,
+        varies: byDebt[p.debtId]?.debt.installments != null,
+      ),
+    );
+  }
+  return lines..sort((a, b) => b.date.compareTo(a.date));
+}
+
+/// The times of one rule set aside in a month.
+class SkippedLine {
+  const SkippedLine(this.name, this.dues);
+  final String name;
+
+  /// Oldest first.
+  final List<RecurringDue> dues;
+
+  int get amount => dues.fold(0, (sum, d) => sum + d.amount);
+  DateTime get day => dayOfKey(dues.first.day);
+}
+
+/// What was set aside of the costs of [month], by each due's own day. [late]
+/// adds those of the month before, which this month shows while unpaid.
+List<SkippedLine> skippedIn(
+  JalaliMonth month, {
+  required List<RecurringDue> dues,
+  required List<RecurringTransaction> rules,
+  required Set<int> paidDueIds,
+  required Map<int, String> categoryNames,
+  bool late = false,
+}) {
+  final byId = {for (final r in rules) r.id: r};
+  final single = <SkippedLine>[];
+  final grouped = <int, List<RecurringDue>>{};
+  final sorted = [...dues]..sort((a, b) => a.day.compareTo(b.day));
+  for (final due in sorted) {
+    final rule = byId[due.recurringId];
+    if (rule == null ||
+        !due.skipped ||
+        paidDueIds.contains(due.id) ||
+        !(month.contains(dayOfKey(due.day)) ||
+            late && month.previous.contains(dayOfKey(due.day)))) {
+      continue;
+    }
+    if (isFrequent(rule.frequency)) {
+      grouped.putIfAbsent(rule.id, () => []).add(due);
+    } else {
+      single.add(SkippedLine(ruleName(rule, categoryNames), [due]));
+    }
+  }
   return [
-    for (final t in transactions)
-      if ((t.dueId != null || t.debtId != null) && month.contains(t.date))
-        (
-          name:
-              debtNames[t.debtId] ??
-              (t.note.isNotEmpty
-                  ? t.note
-                  : categoryNames[t.categoryId] ?? 'بدون دسته'),
-          date: t.date,
-          amount: t.amount,
-        ),
-    for (final p in investmentPayments)
-      if (month.contains(p.date))
-        (name: debtNames[p.debtId] ?? 'قسط', date: p.date, amount: p.amount),
-  ]..sort((a, b) => b.date.compareTo(a.date));
+    ...single,
+    for (final MapEntry(key: id, value: own) in grouped.entries)
+      SkippedLine(ruleName(byId[id]!, categoryNames), own),
+  ]..sort((a, b) => a.day.compareTo(b.day));
 }
 
 /// A recurring cost to bring to the user's eye.

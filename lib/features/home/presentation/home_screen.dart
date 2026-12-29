@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../claims/domain/claim_math.dart';
-import '../../claims/presentation/claims_screen.dart';
-import '../../claims/presentation/providers/claims_provider.dart';
 import '../../investments/presentation/labels.dart';
 import '../../debts/domain/debt_math.dart';
-import '../../debts/presentation/debts_screen.dart';
 import '../../debts/presentation/providers/debts_provider.dart';
 
 import '../../../core/database/database.dart';
@@ -116,8 +112,7 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
               if (!hidden) const _LimitsLeft(),
-              const _Installments(),
-              const _Claims(),
+              const _Payments(),
               const SizedBox(height: 12),
               SectionTitle(
                 'آخرین تراکنش‌ها',
@@ -295,62 +290,33 @@ class _Reminders extends ConsumerWidget {
   }
 }
 
-/// Installments due this month, when there are any.
-class _Installments extends ConsumerWidget {
-  const _Installments();
+/// The way to this month's payments, with what is still unpaid.
+class _Payments extends ConsumerWidget {
+  const _Payments();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final states = ref.watch(debtStatesProvider).value ?? const <DebtState>[];
-    if (dueLine(states) == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        child: ListTile(
-          leading: const IconBox(Icons.account_balance_outlined),
-          title: const Text('وام و قسط‌ها'),
-          subtitle: Text(maskedDueLine(context, states)),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const DebtsScreen())),
-        ),
-      ),
-    );
-  }
-}
-
-/// What is owed either way, while something is.
-class _Claims extends ConsumerWidget {
-  const _Claims();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final totals = claimTotals(
-      ref.watch(claimStatesProvider).value ?? const <ClaimState>[],
-    );
-    if (totals.owedToMe == 0 && totals.iOwe == 0) {
-      return const SizedBox.shrink();
+    final month = ref.watch(paymentMonthsProvider).value?.first;
+    if (month == null) return const SizedBox.shrink();
+    final String line;
+    if (month.total > 0) {
+      line = 'پرداخت‌نشده: ${maskable(context, formatToman(month.total))}';
+    } else if (ref.watch(paidThisMonthProvider).isNotEmpty) {
+      line = 'همه پرداخت شد';
+    } else {
+      line = 'چیزی برای پرداخت نیست';
     }
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: AppCard(
         padding: EdgeInsets.zero,
         child: ListTile(
-          leading: const IconBox(Icons.handshake_outlined),
-          title: const Text('طلب و بدهی'),
-          subtitle: Text(
-            [
-              if (totals.owedToMe > 0)
-                'طلب: ${maskable(context, formatNumber(totals.owedToMe))}',
-              if (totals.iOwe > 0)
-                'بدهی: ${maskable(context, formatNumber(totals.iOwe))}',
-            ].join(' · '),
-          ),
+          leading: const IconBox(Icons.event_available_outlined),
+          title: const Text('پرداخت‌های این ماه'),
+          subtitle: Text(line),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => const ClaimsScreen())),
+              .push(MaterialPageRoute(builder: (_) => const PaymentsScreen())),
         ),
       ),
     );

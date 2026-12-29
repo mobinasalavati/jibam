@@ -76,6 +76,7 @@ class TransactionRepository {
     required TransactionType type,
     int? toAccountId,
     int? debtId,
+    int? goalId,
   }) => _checked(
     debtId,
     () => _db
@@ -90,6 +91,8 @@ class TransactionRepository {
             type: type,
             toAccountId: Value(toAccountId),
             debtId: Value(debtId),
+            // Only an expense can have bought a goal.
+            goalId: Value(type == TransactionType.expense ? goalId : null),
           ),
         ),
   );
@@ -112,6 +115,9 @@ class TransactionRepository {
       } else {
         row = entry.copyWith(giftId: const Value(null));
       }
+    }
+    if (row.type != TransactionType.expense) {
+      row = row.copyWith(goalId: const Value(null));
     }
     await _checked(
       row.debtId,

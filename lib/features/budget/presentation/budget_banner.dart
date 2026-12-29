@@ -10,7 +10,6 @@ import '../../categories/presentation/providers/categories_provider.dart';
 import '../../transactions/presentation/providers/transactions_provider.dart';
 import '../domain/budget_messages.dart';
 import '../domain/budget_status.dart';
-import '../domain/goal_math.dart';
 import 'providers/budget_provider.dart';
 
 /// This month's limit warnings; takes no room when there are none.
@@ -37,10 +36,7 @@ class BudgetBanner extends ConsumerWidget {
     if (messages.isEmpty) return const SizedBox.shrink();
     final impact = impactMessage(
       overspend: totalOverspend(statuses),
-      requiredMonthly: totalRequiredMonthly(
-        ref.watch(countedGoalsProvider).value ?? const [],
-        now,
-      ),
+      monthly: ref.watch(savingProvider).value?.amount ?? 0,
     );
 
     return Padding(

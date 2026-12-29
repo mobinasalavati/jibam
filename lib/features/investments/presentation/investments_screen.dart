@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_card.dart';
@@ -17,9 +19,11 @@ import '../../gifts/presentation/gift_form_screen.dart';
 import '../../gifts/presentation/providers/gifts_provider.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../domain/holdings.dart';
+import '../domain/valuation.dart';
 import 'investment_form_screen.dart';
 import 'investment_tile.dart';
 import 'labels.dart';
+import 'price_dialog.dart';
 import 'providers/investments_provider.dart';
 import 'sale_form_screen.dart';
 import '../../../core/widgets/help_button.dart';
@@ -39,6 +43,9 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
   @override
   Widget build(BuildContext context) {
     final portfolio = ref.watch(portfolioProvider);
+    final prices = ref.watch(pricesProvider).value ?? const <String, ItemPrice>{};
+    final now = ref.watch(nowProvider);
+    final hidden = ref.watch(hideAmountsProvider);
     final allPurchases = ref.watch(investmentsProvider).value ?? const [];
     final allSales = ref.watch(investmentSalesProvider).value ?? const [];
     final topUps = ref.watch(investmentTopUpsProvider).value ?? const [];
@@ -127,7 +134,7 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
     ]..sort((a, b) => b.$1.compareTo(a.$1));
 
     return HiddenAmounts(
-      hidden: ref.watch(hideAmountsProvider),
+      hidden: hidden,
       child: AppScaffold(
         appBar: AppBar(
           title: const Text('سرمایه‌ی من'),
@@ -190,6 +197,17 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
                               gifts: gifts,
                             ),
                       leftToPay,
+                      prices: prices,
+                      now: now,
+                      onPrice: (holding, title) => showPriceDialog(
+                        context,
+                        ref.read(priceRepositoryProvider),
+                        holding,
+                        title: title,
+                        today: ref.read(nowProvider),
+                        hidden: hidden,
+                        current: prices[priceKey(holding.item)]?.price,
+                      ),
                       title: only == null
                           ? 'جمع سرمایه'
                           : 'جمع ${kindName(only)}',
@@ -219,18 +237,32 @@ class _InvestmentsScreenState extends ConsumerState<InvestmentsScreen> {
   }
 }
 
-/// The money in what is still held, and how much of each thing that is.
+/// What is still held, at today's prices where there is one.
 class _Summary extends StatelessWidget {
-  const _Summary(this.portfolio, this.leftToPay, {required this.title});
+  const _Summary(
+    this.portfolio,
+    this.leftToPay, {
+    required this.title,
+    required this.prices,
+    required this.now,
+    required this.onPrice,
+  });
   final Portfolio portfolio;
   final String title;
 
   /// Not yet paid of what was bought in installments.
   final int leftToPay;
+  final Map<String, ItemPrice> prices;
+  final DateTime now;
+
+  /// Called with the held thing that was tapped and its name.
+  final void Function(Holding holding, String title) onPrice;
 
   @override
   Widget build(BuildContext context) {
     const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    final value = valueOf(portfolio, prices, now: now);
+    final priced = value.worth.isNotEmpty;
     return AppCard(
       radius: 22,
       padding: const EdgeInsets.all(16),
@@ -238,18 +270,38 @@ class _Summary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: muted),
-          AmountText(portfolio.totalCost, fontSize: 24),
+          AmountText(value.total, fontSize: 24),
+          if (priced)
+            Text(
+              'پول خرید: '
+              '${maskable(context, formatNumber(portfolio.totalCost))}',
+              style: muted,
+            ),
+          if (priced && value.unpriced > 0)
+            Text('${value.unpriced} مورد هنوز به قیمت خرید', style: muted),
+          if (value.stale)
+            const Text(
+              'بعضی قیمت‌ها قدیمی‌اند؛ اگر عوض شده‌اند تازه‌شان کن.',
+              style: muted,
+            ),
           if (leftToPay > 0)
             Text(
               'مانده‌ی قسط: ${maskable(context, formatNumber(leftToPay))}',
               style: muted,
             ),
-          for (final kind in InvestmentKind.values) ..._kind(context, kind),
+          if (portfolio.holdings.isNotEmpty)
+            const Text('برای نوشتن قیمت امروز، روی هر مورد بزن.', style: muted),
+          for (final kind in InvestmentKind.values)
+            ..._kind(context, kind, value),
           if (portfolio.unquantifiedCount > 0) ...[
             const Divider(height: 20),
             Text(
               'مقدارشان نوشته نشده: ${portfolio.unquantifiedCount} مورد، '
               '${maskable(context, formatToman(portfolio.unquantifiedCost))}',
+              style: muted,
+            ),
+            const Text(
+              'اگر وزن یا مقدارشان را بنویسی، قیمت روز برایشان حساب می‌شود.',
               style: muted,
             ),
           ],
@@ -258,41 +310,74 @@ class _Summary extends StatelessWidget {
     );
   }
 
-  List<Widget> _kind(BuildContext context, InvestmentKind kind) {
+  List<Widget> _kind(
+    BuildContext context,
+    InvestmentKind kind,
+    Valuation value,
+  ) {
     final holdings = [
       for (final h in portfolio.holdings)
         if (h.item.kind == kind) h,
     ];
     if (holdings.isEmpty) return const [];
+    int worth(Holding h) => value.worth[priceKey(h.item)] ?? h.cost;
+    String? dated(Holding h) {
+      final price = prices[priceKey(h.item)];
+      // A renamed item leaves its price behind; say so once prices are used.
+      if (price == null) return prices.isEmpty ? null : 'بدون قیمت';
+      final date = Jalali.fromDateTime(price.date);
+      return 'قیمت ${date.day} ${date.formatter.mN}';
+    }
+
     // Gold is one thing per kind; the others are listed one by one.
     final single = isGold(kind);
     return [
       const Divider(height: 20),
       _Line(
         kindName(kind),
-        holdings.fold(0, (sum, h) => sum + h.cost),
+        holdings.fold(0, (sum, h) => sum + worth(h)),
         quantity: single
             ? maskable(context, quantityText(kind, holdings.first.quantity))
             : null,
+        note: single ? dated(holdings.first) : null,
         bold: true,
+        onTap: single
+            ? () => onPrice(holdings.first, kindName(kind))
+            : null,
       ),
       if (!single)
         for (final h in holdings)
           _Line(
             itemLabel(kind, h.item.coinType, h.item.coinSoot, h.name),
-            h.cost,
+            worth(h),
             quantity: maskable(context, quantityText(kind, h.quantity)),
+            note: dated(h),
+            onTap: () => onPrice(
+              h,
+              itemLabel(kind, h.item.coinType, h.item.coinSoot, h.name),
+            ),
           ),
     ];
   }
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.label, this.cost, {this.quantity, this.bold = false});
+  const _Line(
+    this.label,
+    this.amount, {
+    this.quantity,
+    this.note,
+    this.bold = false,
+    this.onTap,
+  });
   final String label;
-  final int cost;
+  final int amount;
   final String? quantity;
+
+  /// Under the name: how old the price is.
+  final String? note;
   final bool bold;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -300,30 +385,50 @@ class _Line extends StatelessWidget {
       fontSize: 13,
       fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
     );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          // Wraps, so that a weight in the name is never cut off.
-          Expanded(flex: 4, child: Text(label, style: style)),
-          if (quantity != null)
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        // Tall enough to tap.
+        padding: EdgeInsets.symmetric(vertical: onTap == null ? 2 : 8),
+        child: Row(
+          children: [
+            // Wraps, so that a weight in the name is never cut off.
             Expanded(
-              flex: 2,
-              child: Text(
-                quantity!,
-                style: style,
-                overflow: TextOverflow.ellipsis,
+              flex: 4,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: style),
+                  if (note != null)
+                    Text(
+                      note!,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                ],
               ),
             ),
-          Expanded(
-            flex: 3,
-            child: AmountText(
-              cost,
-              fontSize: 12,
-              alignment: AlignmentDirectional.centerEnd,
+            if (quantity != null)
+              Expanded(
+                flex: 2,
+                child: Text(
+                  quantity!,
+                  style: style,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            Expanded(
+              flex: 3,
+              child: AmountText(
+                amount,
+                fontSize: 12,
+                alignment: AlignmentDirectional.centerEnd,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

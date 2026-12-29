@@ -18,6 +18,7 @@ import '../../debts/domain/debt_math.dart';
 import '../../gifts/domain/gift_filter.dart';
 import '../../investments/domain/holdings.dart';
 import '../../investments/domain/investment_labels.dart';
+import '../../investments/domain/valuation.dart';
 import '../../reports/domain/period_report.dart';
 import '../../reports/domain/report_period.dart';
 
@@ -149,7 +150,8 @@ class ReportDocument {
     required ReportPeriod period,
     required this.data,
     required DateTime now,
-  }) : running = period.contains(now),
+  }) : _now = now,
+       running = period.contains(now),
        report = buildPeriodReport(
          period: period,
          now: now,
@@ -163,6 +165,7 @@ class ReportDocument {
                .replaceAll('  ', ' '),
        subtitle = period.contains(now) ? 'تا ${formatJalaliDate(now)}' : '';
 
+  final DateTime _now;
   final BackupData data;
   final PeriodReport report;
   final bool running;
@@ -322,45 +325,30 @@ class ReportDocument {
     before: report.period.endExclusive,
   ).totalCost;
 
-  /// The goals, with the investments at the period's end added to the one
-  /// that counts them.
+  /// The goals not bought yet, as they stand today whatever the period:
+  /// prices are only known for today.
   late final List<Goal> goals = () {
-    final end = report.period.endExclusive;
+    final value = valueOf(
+      portfolioAsOf(
+        data.investments,
+        data.sales,
+        topUps: data.investmentTopUps,
+        gifts: data.gifts,
+      ),
+      {for (final price in data.prices) price.key: price},
+      now: _now,
+    );
     final states = debtStates(
       debts: data.debts,
       investments: data.investments,
       transactions: const [],
-      payments: [
-        for (final p in data.investmentPayments)
-          if (p.date.isBefore(end)) p,
-      ],
-      now: end,
+      payments: data.investmentPayments,
+      now: _now,
     );
-    return withInvestments(
-      data.goals,
-      investedMoney(
-        [
-          for (final p in data.investments)
-            if (p.date.isBefore(end)) p,
-        ],
-        [
-          for (final s in data.sales)
-            if (s.date.isBefore(end)) s,
-        ],
-        [
-          for (final s in states)
-            if (s.date.isBefore(end)) s,
-        ],
-        topUps: [
-          for (final t in data.investmentTopUps)
-            if (t.date.isBefore(end)) t,
-        ],
-        gifts: [
-          for (final g in data.gifts)
-            if (g.date?.isBefore(end) ?? false) g,
-        ],
-      ),
-    );
+    return withInvestments([
+      for (final goal in data.goals)
+        if (goal.doneAt == null) goal,
+    ], goalMoney(value, states));
   }();
 
   /// Limits are monthly, so they are told for a month only.
@@ -500,7 +488,7 @@ List<ui.Picture> drawReport(
   }
 
   if (document.goals.isNotEmpty) {
-    heading('هدف‌ها');
+    heading('هدف‌ها (امروز)');
     for (final goal in document.goals) {
       line(
         goal.name,

@@ -134,7 +134,8 @@ void main() {
       tester.getTopLeft(find.text('یخچال')).dy,
       greaterThan(tester.getTopLeft(find.text('تسویه‌شده‌ها')).dy),
     );
-    expect(find.text('پرداخت'), findsNWidgets(3));
+    // Paying is on each debt's own page.
+    expect(find.text('پرداخت'), findsNothing);
   });
 
   testWidgets('a month with nothing late has no bracket', (tester) async {
@@ -174,7 +175,7 @@ void main() {
   });
 
   testWidgets('paying starts with the next installment', (tester) async {
-    await show(tester, const DebtsScreen(), debts: [loan]);
+    await show(tester, DebtDetailScreen(loan.id), debts: [loan]);
     await tester.tap(find.text('پرداخت'));
     await tester.pumpAndSettle();
 
@@ -191,7 +192,7 @@ void main() {
   });
 
   testWidgets('without a schedule the amount starts empty', (tester) async {
-    await show(tester, const DebtsScreen(), debts: [phone]);
+    await show(tester, DebtDetailScreen(phone.id), debts: [phone]);
     await tester.tap(find.text('پرداخت'));
     await tester.pumpAndSettle();
 
@@ -576,14 +577,8 @@ void main() {
     expect(find.text('قسط وام ماشین: 3 روز از سررسید گذشته'), findsOneWidget);
   });
 
-  testWidgets('home tells of installments only when some are due', (
-    tester,
-  ) async {
+  testWidgets('home no longer has the installments card', (tester) async {
     await show(tester, const HomeScreen());
-    expect(find.text('وام و قسط‌ها'), findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox());
-    await show(tester, const HomeScreen(), debts: [phone]);
     expect(find.text('وام و قسط‌ها'), findsNothing);
   });
 

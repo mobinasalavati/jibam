@@ -35,8 +35,11 @@ bool _mayBe(Investment p, ItemKey item) {
 
 /// A sale of some of one item the user holds.
 class SaleFormScreen extends ConsumerStatefulWidget {
-  const SaleFormScreen({super.key, this.sale});
+  const SaleFormScreen({super.key, this.sale, this.note = ''});
   final InvestmentSale? sale;
+
+  /// What a new sale's note starts as. Saving a new sale pops true.
+  final String note;
 
   @override
   ConsumerState<SaleFormScreen> createState() => _SaleFormScreenState();
@@ -58,7 +61,10 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     super.initState();
     final s = widget.sale;
     _date = s?.date ?? DateTime.now();
-    if (s == null) return;
+    if (s == null) {
+      _note.text = widget.note;
+      return;
+    }
     _item = itemKey(s.kind, s.coinType, s.coinSoot, s.name);
     _name = s.name;
     _amount.text = formatNumber(s.amount);
@@ -81,10 +87,10 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     if (picked != null) setState(() => _date = picked);
   }
 
-  Future<void> _write(Future<void> Function() write) async {
+  Future<void> _write(Future<void> Function() write, {bool? saved}) async {
     try {
       await write();
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(saved);
     } on StateError {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -118,6 +124,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
               description: Value(_description.text.trim()),
             ),
           ),
+      saved: old == null ? true : null,
     );
   }
 

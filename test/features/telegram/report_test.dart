@@ -56,7 +56,7 @@ void main() {
     DateTime? at,
   }) => ReportDocument(period: period, data: from, now: at ?? now);
 
-  test('the goal that counts the investments includes what was held', () {
+  test('the goal that counts the investments includes what is held today', () {
     final from = BackupData(
       accounts: data.accounts,
       categories: data.categories,
@@ -70,12 +70,13 @@ void main() {
           savedAmount: 10,
           targetDate: DateTime(2028),
           countsInvestments: true,
+          salePending: false,
         ),
       ],
       investments: [
         for (final (id, date) in [
           (1, DateTime(2026, 12, 23)),
-          // Bought after the period.
+          // Bought after the period: goals are told as they stand today.
           (2, DateTime(2027, 2, 1)),
         ])
           Investment(
@@ -89,7 +90,10 @@ void main() {
       ],
     );
 
-    expect(document(dey, from).goals.single.savedAmount, 410);
+    expect(
+      document(dey, from, at: DateTime(2027, 3, 1)).goals.single.savedAmount,
+      810,
+    );
   });
 
   test('money added to a purchase is part of what was bought', () {

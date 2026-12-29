@@ -1,6 +1,9 @@
+import 'package:financial_management/core/calendar/jalali_month.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/features/budget/domain/goal_math.dart';
 import 'package:financial_management/features/debts/domain/debt_math.dart';
+import 'package:financial_management/features/investments/domain/valuation.dart';
+import 'package:financial_management/features/investments/domain/holdings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Goal goal(
@@ -15,20 +18,22 @@ Goal goal(
   savedAmount: saved,
   targetDate: date,
   countsInvestments: counts,
+  salePending: false,
 );
 
 void main() {
   // 1405/10/05.
   final today = DateTime(2026, 12, 26, 15);
 
-  test('only the chosen goal gets the investments added', () {
+  test('every goal that counts them gets the investments added', () {
     final goals = [
       goal(DateTime(2027), saved: 1, counts: true),
       goal(DateTime(2027), saved: 2),
+      goal(DateTime(2027), saved: 3, counts: true),
     ];
     expect(
       [for (final g in withInvestments(goals, 100)) g.savedAmount],
-      [101, 2],
+      [101, 2, 103],
     );
   });
 
@@ -57,37 +62,36 @@ void main() {
       payments: const [],
       now: today,
     );
-    expect(
-      investedMoney([bought(1, 1000), bought(2, 500)], const [], states),
-      1200,
+    final value = valueOf(
+      portfolioAsOf([bought(1, 1000), bought(2, 500)], const []),
+      const {},
+      now: today,
     );
+    expect(goalMoney(value, states), 1200);
   });
 
-  test('a goal dated today is active with one month left', () {
-    final g = goal(DateTime(2026, 12, 26));
-    expect(goalState(g, today), GoalState.active);
-    expect(monthsRemaining(g.targetDate, today), 1);
-    expect(requiredMonthly(g, today), 10);
+  test('the percent is rounded down and stops at 100', () {
+    final date = DateTime(2027);
+    expect(percentOf(goal(date, target: 1000, saved: 997)), 99);
+    expect(percentOf(goal(date, target: 1000, saved: 2000)), 100);
+    expect(percentOf(goal(date)), 0);
   });
 
-  test('an earlier day is overdue and needs nothing', () {
-    final g = goal(DateTime(2026, 12, 25));
-    expect(goalState(g, today), GoalState.overdue);
-    expect(requiredMonthly(g, today), 0);
+  test('the month of reaching it counts this month as the first', () {
+    final g = goal(DateTime(2027), target: 900);
+    expect(reachMonth(g, 300, today), const JalaliMonth(1405, 12));
+    expect(reachMonth(g, 299, today), const JalaliMonth(1406, 1));
+    expect(reachMonth(g, 900, today), const JalaliMonth(1405, 10));
   });
 
-  test('a saved goal is completed even when its date passed', () {
-    final g = goal(DateTime(2020), saved: 10);
-    expect(goalState(g, today), GoalState.completed);
-    expect(requiredMonthly(g, today), 0);
-  });
-
-  test('the remainder is spread over the months, rounded up', () {
-    // 2027-02-25 is in Esfand 1405: Dey, Bahman and Esfand.
-    final g = goal(DateTime(2027, 2, 25));
-    expect(monthsRemaining(g.targetDate, today), 3);
-    expect(requiredMonthly(g, today), 4);
-    expect(totalRequiredMonthly([g, g], today), 8);
+  test('no month without a saving, when reached or centuries away', () {
+    final g = goal(DateTime(2027), target: 900);
+    expect(reachMonth(g, 0, today), isNull);
+    expect(reachMonth(goal(DateTime(2027), saved: 10), 5, today), isNull);
+    expect(
+      reachMonth(goal(DateTime(2027), target: 1000000000000), 1, today),
+      isNull,
+    );
   });
 
   test('overspend is expressed as days of saving', () {

@@ -71,6 +71,9 @@ class TransactionEntries extends Table {
   /// Paid before the current schedule was set, so it covers no installment.
   BoolColumn get beforeSchedule => boolean().nullable()();
 
+  /// The goal this expense bought. It counts in reports, not in limits.
+  IntColumn get goalId => integer().nullable().references(Goals, #id)();
+
   /// The recurring cost this expense pays. One expense at most for each,
   /// held by the index `one_payment_per_due`.
   IntColumn get dueId => integer().nullable().references(RecurringDues, #id)();
@@ -135,9 +138,34 @@ class Goals extends Table {
   DateTimeColumn get targetDate => dateTime()();
 
   /// Whether the money in investments is part of what is saved for this goal.
-  /// True for at most one goal.
   BoolColumn get countsInvestments =>
       boolean().withDefault(const Constant(false))();
+
+  /// When it was bought; null while it is still being saved for.
+  DateTimeColumn get doneAt => dateTime().nullable()();
+
+  /// Investments are to be sold for it and no sale is recorded yet.
+  BoolColumn get salePending => boolean().withDefault(const Constant(false))();
+}
+
+/// Today's price of one unit of a held item, typed by the user. [key] is
+/// `priceKey`.
+class ItemPrices extends Table {
+  TextColumn get key => text()();
+  IntColumn get price => integer()();
+  DateTimeColumn get date => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+/// The monthly saving the user wrote (row 1); no row means it is worked out.
+class SavingPlans extends Table {
+  IntColumn get id => integer()();
+  IntColumn get monthly => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }
 
 /// Something bought to keep its value. It is not an expense, so it is kept
@@ -320,6 +348,8 @@ class Notices extends Table {
     RecurringDues,
     Budgets,
     Goals,
+    ItemPrices,
+    SavingPlans,
     Investments,
     InvestmentSales,
     InvestmentTopUps,
@@ -339,7 +369,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -434,6 +464,22 @@ class AppDatabase extends _$AppDatabase {
         );
         await customStatement(_onePaymentPerDue);
       }
+      if (from < 15) {
+        await m.createTable(itemPrices);
+        await m.createTable(savingPlans);
+        await _addMissingColumn(m, goals, goals.doneAt);
+        await _addMissingColumn(m, goals, goals.salePending);
+        await _addMissingColumn(
+          m,
+          transactionEntries,
+          transactionEntries.goalId,
+        );
+        // A goal with no saved amount of its own can only be saved for
+        // through the investments, so it counts them.
+        await customStatement(
+          'UPDATE goals SET counts_investments = 1 WHERE saved_amount = 0',
+        );
+      }
       if (from < 4) await moveGoldToInvestments(this);
       // After everything that copies amounts.
       if (from < 12) await _storeHundredths();
@@ -454,6 +500,8 @@ class AppDatabase extends _$AppDatabase {
     'recurring_dues': ['amount'],
     'budgets': ['monthly_limit'],
     'goals': ['target_amount', 'saved_amount'],
+    'item_prices': ['price'],
+    'saving_plans': ['monthly'],
     'investments': ['amount'],
     'investment_top_ups': ['amount'],
     'investment_sales': ['amount'],

@@ -16,9 +16,10 @@ import '../../recurring/domain/recurring_schedule.dart';
 /// added to purchases, version 8 gifts, version 9 the descriptions of
 /// investments and sales, version 10 received gifts and the occasion, version 11
 /// amounts in hundredths, version 12 installments that differ each month,
-/// version 13 the recurring costs that have come due. Older files are still
+/// version 13 the recurring costs that have come due, version 14 the prices,
+/// the monthly saving and the bought goals. Older files are still
 /// read.
-const backupVersion = 13;
+const backupVersion = 14;
 
 class BackupData {
   const BackupData({
@@ -29,6 +30,8 @@ class BackupData {
     this.recurringDues = const [],
     this.budgets = const [],
     this.goals = const [],
+    this.prices = const [],
+    this.monthlySaving,
     this.investments = const [],
     this.sales = const [],
     this.investmentTopUps = const [],
@@ -51,6 +54,10 @@ class BackupData {
   final List<RecurringDue> recurringDues;
   final List<Budget> budgets;
   final List<Goal> goals;
+  final List<ItemPrice> prices;
+
+  /// The monthly saving the user wrote; null when it is worked out.
+  final int? monthlySaving;
   final List<Investment> investments;
   final List<InvestmentSale> sales;
   final List<InvestmentTopUp> investmentTopUps;
@@ -118,6 +125,7 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'outingId': t.outingId,
           'giftId': t.giftId,
           'dueId': t.dueId,
+          'goalId': t.goalId,
         },
     ],
     'recurring': [
@@ -162,8 +170,15 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'countsInvestments': g.countsInvestments,
           'savedAmount': g.savedAmount,
           'targetDate': _seconds(g.targetDate),
+          'doneAt': g.doneAt == null ? null : _seconds(g.doneAt!),
+          'salePending': g.salePending,
         },
     ],
+    'prices': [
+      for (final p in data.prices)
+        {'key': p.key, 'price': p.price, 'date': _seconds(p.date)},
+    ],
+    'monthlySaving': data.monthlySaving,
     'investments': [
       for (final i in data.investments)
         {
@@ -374,6 +389,7 @@ BackupData decodeBackup(String source) {
       outingId: version >= 6 ? _read<int?>(row, 'outingId') : null,
       giftId: version >= 8 ? _read<int?>(row, 'giftId') : null,
       dueId: version >= 13 ? _read<int?>(row, 'dueId') : null,
+      goalId: version >= 14 ? _read<int?>(row, 'goalId') : null,
     );
     checkReferences(entry.accountId, entry.categoryId, entry.amount);
     final destination = entry.toAccountId;
@@ -448,22 +464,37 @@ BackupData decodeBackup(String source) {
 
   final goals = <Goal>[
     if (version != 1)
-      for (final row in _rows(json, 'goals'))
-        Goal(
-          id: _read<int>(row, 'id'),
-          name: _read<String>(row, 'name'),
-          targetAmount: _read<int>(row, 'targetAmount'),
-          savedAmount: _read<int>(row, 'savedAmount'),
-          countsInvestments: version >= 7
-              ? _read<bool>(row, 'countsInvestments')
-              : false,
-          targetDate: _date(row, 'targetDate'),
-        ),
+      for (final row in _rows(json, 'goals')) _goal(row, version),
   ];
   if (goals.any((g) => g.targetAmount <= 0 || g.savedAmount < 0)) {
     throw const BackupFormatException('bad goal amount');
   }
-  _uniqueIds(goals.map((g) => g.id));
+  final goalIds = _uniqueIds(goals.map((g) => g.id));
+  if (transactions.any(
+    (t) => t.goalId != null && !goalIds.contains(t.goalId),
+  )) {
+    throw const BackupFormatException('unknown goal');
+  }
+
+  final prices = [
+    if (version >= 14)
+      for (final row in _rows(json, 'prices'))
+        ItemPrice(
+          key: _read<String>(row, 'key'),
+          price: _read<int>(row, 'price'),
+          date: _date(row, 'date'),
+        ),
+  ];
+  if (prices.any((p) => p.price <= 0) ||
+      {for (final p in prices) p.key}.length != prices.length) {
+    throw const BackupFormatException('bad price');
+  }
+  final monthlySaving = version >= 14
+      ? _read<int?>(json, 'monthlySaving')
+      : null;
+  if (monthlySaving != null && monthlySaving <= 0) {
+    throw const BackupFormatException('bad monthly saving');
+  }
 
   final investments = <Investment>[
     if (version >= 3)
@@ -618,6 +649,8 @@ BackupData decodeBackup(String source) {
     recurringDues: dues,
     budgets: budgets,
     goals: goals,
+    prices: prices,
+    monthlySaving: monthlySaving,
     investments: investments,
     sales: sales,
     investmentTopUps: topUps,
@@ -678,6 +711,24 @@ void _checkReceivedMoney(
         : own.isEmpty;
     if (!ok) throw const BackupFormatException('bad income of a gift');
   }
+}
+
+Goal _goal(Map<String, dynamic> row, int version) {
+  final saved = _read<int>(row, 'savedAmount');
+  final counts = version >= 7 && _read<bool>(row, 'countsInvestments');
+  final done = version >= 14 ? _read<int?>(row, 'doneAt') : null;
+  return Goal(
+    id: _read<int>(row, 'id'),
+    name: _read<String>(row, 'name'),
+    targetAmount: _read<int>(row, 'targetAmount'),
+    savedAmount: saved,
+    // As the upgrade does: an older goal with nothing saved in it can only
+    // be saved for through the investments.
+    countsInvestments: counts || (version < 14 && saved == 0),
+    targetDate: _date(row, 'targetDate'),
+    doneAt: done == null ? null : _date(row, 'doneAt'),
+    salePending: version >= 14 && _read<bool>(row, 'salePending'),
+  );
 }
 
 Gift _gift(Map<String, dynamic> row, int version) {
@@ -968,6 +1019,7 @@ const _moneyKeys = {
   'recurringDues': ['amount'],
   'budgets': ['monthlyLimit'],
   'goals': ['targetAmount', 'savedAmount'],
+  'prices': ['price'],
   'investments': ['amount'],
   'investmentTopUps': ['amount'],
   'sales': ['amount'],

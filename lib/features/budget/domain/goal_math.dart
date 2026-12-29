@@ -1,33 +1,7 @@
-import '../../../core/utils/currency_format.dart';
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
-import '../../debts/domain/debt_math.dart';
-import '../../investments/domain/holdings.dart';
 
-enum GoalState { active, completed, overdue }
-
-/// The money in what is still held, less what is not yet paid of it.
-int investedMoney(
-  List<Investment> investments,
-  List<InvestmentSale> sales,
-  List<DebtState> debts, {
-  List<InvestmentTopUp> topUps = const [],
-  List<Gift> gifts = const [],
-}) {
-  final owed = debts
-      .where((s) => s.investment != null)
-      .fold(0, (sum, s) => sum + s.remaining);
-  final paid = portfolioAsOf(
-        investments,
-        sales,
-        topUps: topUps,
-        gifts: gifts,
-      ).totalCost -
-      owed;
-  return paid < 0 ? 0 : paid;
-}
-
-/// The goals with [invested] added to the one that counts it. For showing
+/// The goals with [invested] added to those that count it. For showing
 /// only: saving one of these would keep the added money.
 List<Goal> withInvestments(List<Goal> goals, int invested) => [
   for (final goal in goals)
@@ -36,40 +10,31 @@ List<Goal> withInvestments(List<Goal> goals, int invested) => [
         : goal,
 ];
 
-GoalState goalState(Goal goal, DateTime today) {
-  if (goal.savedAmount >= goal.targetAmount) return GoalState.completed;
-  final date = goal.targetDate;
-  final overdue = DateTime(
-    date.year,
-    date.month,
-    date.day,
-  ).isBefore(DateTime(today.year, today.month, today.day));
-  return overdue ? GoalState.overdue : GoalState.active;
-}
+bool isReached(Goal goal) => goal.savedAmount >= goal.targetAmount;
 
-/// Jalali months from today's to the target's, counting both; at least 1.
-int monthsRemaining(DateTime targetDate, DateTime today) {
-  final target = JalaliMonth.of(targetDate);
+/// How far the goal is, rounded down: 100 only when it is reached.
+int percentOf(Goal goal) =>
+    isReached(goal) ? 100 : goal.savedAmount * 100 ~/ goal.targetAmount;
+
+/// Beyond this year a date means nothing to anyone, and soon leaves the range
+/// of the Jalali calendar.
+const _lastUsefulYear = 1600;
+
+/// The month the goal is reached in when [monthly] is put aside from this
+/// month on; null when nothing can be said or nothing is missing.
+JalaliMonth? reachMonth(Goal goal, int monthly, DateTime today) {
+  if (monthly <= 0 || isReached(goal)) return null;
+  final short = goal.targetAmount - goal.savedAmount;
+  final months = (short + monthly - 1) ~/ monthly;
   final current = JalaliMonth.of(today);
-  final months =
-      (target.year - current.year) * 12 + target.month - current.month + 1;
-  return months < 1 ? 1 : months;
+  final index = current.year * 12 + current.month - 1 + months - 1;
+  if (index ~/ 12 > _lastUsefulYear) return null;
+  return JalaliMonth(index ~/ 12, index % 12 + 1);
 }
 
-/// What has to be put aside each month, rounded up; 0 unless active.
-int requiredMonthly(Goal goal, DateTime today) {
-  if (goalState(goal, today) != GoalState.active) return 0;
-  final months = monthsRemaining(goal.targetDate, today);
-  final parts = months * moneyStep;
-  return (goal.targetAmount - goal.savedAmount + parts - 1) ~/ parts * moneyStep;
-}
-
-int totalRequiredMonthly(List<Goal> goals, DateTime today) =>
-    goals.fold(0, (sum, goal) => sum + requiredMonthly(goal, today));
-
-/// The overspend as days of the required saving; null when that says nothing.
-int? overspendDays(int overspend, int requiredMonthly) {
-  if (requiredMonthly <= 0) return null;
-  final days = (overspend * 30 / requiredMonthly).round();
+/// The overspend as days of the monthly saving; null when that says nothing.
+int? overspendDays(int overspend, int monthly) {
+  if (monthly <= 0) return null;
+  final days = (overspend * 30 / monthly).round();
   return days == 0 ? null : days;
 }

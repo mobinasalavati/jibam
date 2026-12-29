@@ -15,6 +15,7 @@ import '../../../core/widgets/hidden_amounts.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
+import '../../debts/data/debt_repository.dart';
 import '../../debts/domain/debt_math.dart';
 import '../../debts/presentation/payment_form_screen.dart';
 import '../../debts/presentation/providers/debts_provider.dart';
@@ -26,12 +27,7 @@ import '../../transactions/presentation/providers/transactions_provider.dart';
 import '../domain/month_payments.dart';
 import 'due_dialog.dart';
 import 'providers/payments_provider.dart';
-
-/// The name a recurring rule goes by: its note, else its category.
-String ruleName(RecurringTransaction rule, Map<int, String> categoryNames) =>
-    rule.note.isNotEmpty
-    ? rule.note
-    : categoryNames[rule.categoryId] ?? 'بدون دسته';
+import 'undo_bar.dart';
 
 /// What there is to pay, month by month: recurring costs and installments.
 class PaymentsScreen extends ConsumerStatefulWidget {
@@ -84,16 +80,22 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
       (sum, s) => s.remaining > 0 ? sum + s.remaining : sum,
     );
     final paid = index == 0
-        ? paidThisMonth(
-            transactions:
-                ref.watch(allTransactionsProvider).value ?? const [],
-            investmentPayments:
-                ref.watch(investmentPaymentsProvider).value ?? const [],
-            states: states,
-            categoryNames: names,
-            now: now,
-          )
+        ? ref.watch(paidThisMonthProvider)
         : const <PaidLine>[];
+
+    final skipped = skippedIn(
+      shown.month,
+      dues: ref.watch(recurringDuesProvider).value ?? const [],
+      rules: ref.watch(recurringTransactionsProvider).value ?? const [],
+      paidDueIds: {
+        for (final t
+            in ref.watch(allTransactionsProvider).value ??
+                const <TransactionEntry>[])
+          ?t.dueId,
+      },
+      categoryNames: names,
+      late: index == 0,
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -162,16 +164,13 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
         if (paid.isNotEmpty) ...[
           const SectionTitle('پرداخت‌شده در این ماه'),
           AppListCard(
-            children: [
-              for (final p in paid)
-                ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.check, color: AppColors.primary),
-                  title: Text(p.name),
-                  subtitle: Text(formatJalaliDate(p.date)),
-                  trailing: Text(maskable(context, formatNumber(p.amount))),
-                ),
-            ],
+            children: [for (final p in paid) _paidRow(context, p, now)],
+          ),
+        ],
+        if (skipped.isNotEmpty) ...[
+          const SectionTitle('ردشده‌ها'),
+          AppListCard(
+            children: [for (final l in skipped) _skippedRow(context, l, now)],
           ),
         ],
       ],
@@ -184,7 +183,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     required String detail,
     required int amount,
     required bool late,
-    List<Widget> actions = const [],
+    required VoidCallback onPay,
   }) => AppCard(
     padding: const EdgeInsets.all(14),
     child: Column(
@@ -198,6 +197,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 children: [
                   Text(
                     name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -205,6 +206,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   ),
                   Text(
                     late ? '$detail · عقب‌افتاده' : detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
                       color: late ? AppColors.expense : AppColors.textMuted,
@@ -213,14 +216,20 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             Text(
               maskable(context, formatNumber(amount)),
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ],
         ),
-        if (actions.isNotEmpty)
-          Wrap(alignment: WrapAlignment.end, spacing: 8, children: actions),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: FilledButton.tonal(
+            onPressed: onPay,
+            child: const Text('پرداخت کردم'),
+          ),
+        ),
       ],
     ),
   );
@@ -232,47 +241,44 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     DateTime now,
   ) {
     final name = ruleName(line.rule, names);
-    final late = daysUntil(line.date, now) < 0;
-    if (!isFrequent(line.rule.frequency)) {
-      return _card(
-        context,
-        name: name,
-        detail: '${formatJalaliDate(line.date)} · تکراری',
-        amount: line.amount,
-        late: late,
-        actions: [
-          FilledButton.tonal(
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (_) =>
-                  DueDialog(line.dues.first, title: name, now: now),
-            ),
-            child: const Text('پرداخت کردم'),
-          ),
-        ],
-      );
-    }
+    final frequent = isFrequent(line.rule.frequency);
     final due = line.dueBy(now);
     return _card(
       context,
       name: name,
-      detail:
-          'تکراری · ${line.dues.length} نوبت'
-          '${due.isEmpty ? '' : ' (${due.length} تا امروز)'}',
+      detail: frequent
+          ? 'تکراری · ${line.dues.length} نوبت'
+                '${due.isEmpty ? '' : ' (${due.length} تا امروز)'}'
+          : '${formatJalaliDate(line.date)} · تکراری',
       amount: line.amount,
-      late: late,
-      actions: [
-        if (due.isNotEmpty) ...[
-          TextButton(
-            onPressed: () => _all(context, name, due, pay: false),
-            child: const Text('رد همه'),
-          ),
-          FilledButton.tonal(
-            onPressed: () => _all(context, name, due, pay: true),
-            child: const Text('پرداخت همه'),
-          ),
-        ],
-      ],
+      late: daysUntil(line.date, now) < 0,
+      onPay: () => frequent && due.isNotEmpty
+          ? _all(context, name, due, now)
+          : _one(context, line.dues.first, name, now),
+    );
+  }
+
+  Future<void> _one(
+    BuildContext context,
+    UnpaidDue due,
+    String name,
+    DateTime now,
+  ) async {
+    final repository = ref.read(recurringRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final outcome = await showDialog<DueOutcome>(
+      context: context,
+      builder: (_) => DueDialog(due, title: name, now: now),
+    );
+    if (outcome == null) return;
+    final id = due.rule.id;
+    final days = [due.day];
+    showUndo(
+      messenger,
+      outcome == DueOutcome.paid ? 'پرداخت ثبت شد' : 'کنار گذاشته شد',
+      () => outcome == DueOutcome.paid
+          ? repository.unpay(id, days, now: now)
+          : repository.unskip(id, days, now: now),
     );
   }
 
@@ -280,34 +286,64 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   Future<void> _all(
     BuildContext context,
     String name,
-    List<UnpaidDue> due, {
-    required bool pay,
-  }) async {
+    List<UnpaidDue> due,
+    DateTime now,
+  ) async {
     if (_busy) return;
     final repository = ref.read(recurringRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
     final sum = due.fold(0, (sum, d) => sum + d.amount);
-    final sure = await askToGo(
-      context,
-      title: name,
-      message: pay
-          ? '${due.length} نوبت، جمعاً ${formatToman(sum)}، '
-                'هر کدام با تاریخ خودش ثبت می‌شود.'
-          : '${due.length} نوبت بدون ثبت هزینه کنار گذاشته می‌شود.',
-      action: pay ? 'ثبت کن' : 'کنار بگذار',
+    // The dialog opens outside the page, where amounts are not hidden.
+    final message =
+        '${due.length} نوبت، جمعاً ${maskable(context, formatToman(sum))}. '
+        'با «پرداخت» هر کدام با تاریخ خودش ثبت می‌شود.';
+    final pay = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(name),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('انصراف'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('رد همه'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('پرداخت'),
+          ),
+        ],
+      ),
     );
-    if (!sure) return;
+    if (pay == null || _busy) return;
+    final id = due.first.rule.id;
+    final done = <DateTime>[];
     _busy = true;
     try {
       for (final d in due) {
         if (pay) {
-          await repository.pay(d.rule.id, d.day, date: d.day);
+          if (await repository.pay(id, d.day, date: d.day)) done.add(d.day);
         } else {
-          await repository.skip(d.rule.id, d.day);
+          await repository.skip(id, d.day);
+          done.add(d.day);
         }
       }
     } finally {
       _busy = false;
     }
+    if (done.isEmpty) return;
+    showUndo(
+      messenger,
+      pay
+          ? '${done.length} نوبت ثبت شد'
+          : '${done.length} نوبت کنار گذاشته شد',
+      () => pay
+          ? repository.unpay(id, done, now: now)
+          : repository.unskip(id, done, now: now),
+    );
   }
 
   Widget _installment(
@@ -320,16 +356,91 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     detail: '${formatJalaliDate(line.date)} · قسط',
     amount: line.amount,
     late: daysUntil(line.date, now) < 0,
-    actions: [
-      if (line.isNext)
-        FilledButton.tonal(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => PaymentFormScreen(state: line.state),
-            ),
-          ),
-          child: const Text('پرداخت کردم'),
-        ),
-    ],
+    onPay: () => _payInstallment(context, line.state),
   );
+
+  Future<void> _payInstallment(BuildContext context, DebtState state) async {
+    final repository = ref.read(debtRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final receipt = await Navigator.of(context).push<PaymentReceipt>(
+      MaterialPageRoute(builder: (_) => PaymentFormScreen(state: state)),
+    );
+    if (receipt == null) return;
+    showUndo(messenger, 'پرداخت ثبت شد', () => repository.undoPay(receipt));
+  }
+
+  Widget _paidRow(BuildContext context, PaidLine paid, DateTime now) =>
+      ListTile(
+        dense: true,
+        leading: const Icon(Icons.check, color: AppColors.primary),
+        title: Text(paid.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+          '${formatJalaliDate(paid.date)} · '
+          '${maskable(context, formatNumber(paid.amount))}'
+          '${paid.count > 1 ? ' · ${paid.count} نوبت' : ''}',
+        ),
+        trailing: paid.canUndo
+            ? TextButton(
+                onPressed: () => _takeBack(context, paid, now),
+                child: const Text('برگشت'),
+              )
+            : null,
+      );
+
+  Future<void> _takeBack(
+    BuildContext context,
+    PaidLine paid,
+    DateTime now,
+  ) async {
+    final recurring = ref.read(recurringRepositoryProvider);
+    final debts = ref.read(debtRepositoryProvider);
+    final transactions = ref.read(transactionRepositoryProvider);
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    final amount = maskable(context, formatToman(paid.amount));
+    final sure = await askToGo(
+      context,
+      title: paid.name,
+      message: paid.count > 1
+          ? '${paid.count} نوبت، جمعاً $amount، دوباره پرداخت‌نشده می‌شود.'
+          : paid.varies
+          ? '$amount دوباره به بدهی برمی‌گردد. '
+                'اگر مبلغ قسط درست نیست، خرید را ویرایش کنید.'
+          : 'دوباره پرداخت‌نشده می‌شود.',
+      action: 'برگشت',
+    );
+    if (!sure) return;
+    if (paid.dues.isNotEmpty) {
+      await recurring.unpay(
+        paid.dues.first.recurringId,
+        [for (final d in paid.dues) dayOfKey(d.day)],
+        now: now,
+      );
+    } else if (paid.investmentPaymentId case final id?) {
+      await debts.deleteInvestmentPayment(id);
+    } else {
+      await transactions.delete(paid.transactionId!);
+    }
+  }
+
+  Widget _skippedRow(BuildContext context, SkippedLine line, DateTime now) =>
+      ListTile(
+        dense: true,
+        leading: const Icon(Icons.close, color: AppColors.textMuted),
+        title: Text(line.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text(
+          '${formatJalaliDate(line.day)} · '
+          '${maskable(context, formatNumber(line.amount))}'
+          '${line.dues.length > 1 ? ' · ${line.dues.length} نوبت' : ''}',
+        ),
+        trailing: TextButton(
+          onPressed: () => ref
+              .read(recurringRepositoryProvider)
+              .unskip(
+                line.dues.first.recurringId,
+                [for (final d in line.dues) dayOfKey(d.day)],
+                now: now,
+              ),
+          child: const Text('برگشت'),
+        ),
+      );
 }

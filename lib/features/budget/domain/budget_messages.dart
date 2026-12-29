@@ -19,8 +19,8 @@ String? categoryMessage(
 };
 
 /// What the overspend of all categories means for the goals.
-String? impactMessage({required int overspend, required int requiredMonthly}) {
-  final days = overspendDays(overspend, requiredMonthly);
+String? impactMessage({required int overspend, required int monthly}) {
+  final days = overspendDays(overspend, monthly);
   if (days == null) return null;
   return 'اضافه‌خرج این ماه (همه‌ی دسته‌ها) معادل حدود $days روز '
       'پس‌انداز لازم است.';

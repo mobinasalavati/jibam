@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show Value;
+
 import '../../../core/database/database.dart';
 import '../../../core/database/latin_digits.dart';
 import '../../../core/database/gold_migration.dart';
@@ -18,6 +20,9 @@ class BackupRepository {
         recurringDues: await _db.select(_db.recurringDues).get(),
         budgets: await _db.select(_db.budgets).get(),
         goals: await _db.select(_db.goals).get(),
+        prices: await _db.select(_db.itemPrices).get(),
+        monthlySaving:
+            (await _db.select(_db.savingPlans).getSingleOrNull())?.monthly,
         investments: await _db.select(_db.investments).get(),
         sales: await _db.select(_db.investmentSales).get(),
         investmentTopUps: await _db.select(_db.investmentTopUps).get(),
@@ -52,6 +57,8 @@ class BackupRepository {
       await _db.delete(_db.recurringTransactions).go();
       await _db.delete(_db.budgets).go();
       await _db.delete(_db.goals).go();
+      await _db.delete(_db.itemPrices).go();
+      await _db.delete(_db.savingPlans).go();
       await _db.delete(_db.categories).go();
       await _db.delete(_db.accounts).go();
       await _db.delete(_db.investmentTopUps).go();
@@ -60,6 +67,16 @@ class BackupRepository {
 
       await _db.batch((batch) {
         batch.insertAll(_db.accounts, data.accounts);
+        // Before the transactions, which may point at them.
+        batch.insertAll(_db.goals, data.goals);
+        batch.insertAll(_db.itemPrices, data.prices);
+        final saving = data.monthlySaving;
+        if (saving != null) {
+          batch.insert(
+            _db.savingPlans,
+            SavingPlansCompanion.insert(id: const Value(1), monthly: saving),
+          );
+        }
         batch.insertAll(_db.gifts, data.gifts);
         batch.insertAll(_db.categories, data.categories);
         batch.insertAll(_db.outings, data.outings);
@@ -74,7 +91,6 @@ class BackupRepository {
         batch.insertAll(_db.investmentPayments, data.investmentPayments);
         batch.insertAll(_db.transactionEntries, data.transactions);
         batch.insertAll(_db.budgets, data.budgets);
-        batch.insertAll(_db.goals, data.goals);
         batch.insertAll(_db.investmentSales, data.sales);
         batch.insertAll(_db.claims, data.claims);
         batch.insertAll(_db.claimPayments, data.claimPayments);

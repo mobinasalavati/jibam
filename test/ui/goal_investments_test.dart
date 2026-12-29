@@ -50,7 +50,6 @@ void main() {
       size: const Size(360, 1600),
     );
     expect(find.text('400,000 تومان از 900,000 تومان'), findsOneWidget);
-    expect(find.text('سرمایه هم حساب شده'), findsOneWidget);
 
     // The form holds what the user typed, not the total.
     await tester.tap(find.text('خانه'));
@@ -81,6 +80,7 @@ void main() {
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
 
-    expect((await db.select(db.goals).get()).single.countsInvestments, isTrue);
+    // It starts on, so the tap turned it off.
+    expect((await db.select(db.goals).get()).single.countsInvestments, isFalse);
   });
 }

@@ -5,6 +5,9 @@ import 'package:financial_management/core/database/database_provider.dart';
 import 'package:financial_management/core/theme/app_theme.dart';
 import 'package:financial_management/features/debts/data/debt_repository.dart';
 import 'package:financial_management/features/investments/data/investment_repository.dart';
+import 'package:financial_management/features/investments/data/price_repository.dart';
+import 'package:financial_management/features/investments/domain/holdings.dart';
+import 'package:financial_management/features/investments/domain/valuation.dart';
 import 'package:financial_management/features/investments/presentation/investment_form_screen.dart';
 import 'package:financial_management/features/investments/presentation/investments_screen.dart';
 import 'package:financial_management/features/investments/presentation/sale_form_screen.dart';
@@ -12,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -35,6 +39,14 @@ Investment buy(
   quantity: quantity,
   note: '',
 );
+
+/// The key of the melted gold, which is priced by the gram.
+final gold = priceKey(itemKey(InvestmentKind.goldMelted, null, null, ''));
+
+String priceDate(DateTime date) {
+  final jalali = Jalali.fromDateTime(date);
+  return 'قیمت ${jalali.day} ${jalali.formatter.mN}';
+}
 
 final holdings = [
   buy(1, 111000000, 12500),
@@ -370,6 +382,70 @@ void main() {
       expect(find.byType(InvestmentFormScreen), findsOneWidget);
     });
 
+    Future<void> priceGold(WidgetTester tester, String price) async {
+      await tester.tap(find.text('طلای آب‌شده').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(field('قیمت هر گرم'), price);
+      await tester.pumpAndSettle();
+      await save(tester);
+    }
+
+    testWidgets('a price changes the total and shows its date', (tester) async {
+      await own(2000, amount: 1000);
+      await open(tester, const InvestmentsScreen());
+
+      await priceGold(tester, '600');
+
+      expect(find.text('1,200'), findsWidgets);
+      expect(find.text('پول خرید: 1,000'), findsOneWidget);
+      expect(find.text(priceDate(DateTime.now())), findsOneWidget);
+      final saved = (await PriceRepository(db).getAll())[gold]!;
+      expect(saved.price, 600);
+    });
+
+    testWidgets('a price far from what was paid is asked about', (
+      tester,
+    ) async {
+      await own(2000, amount: 1000);
+      await open(tester, const InvestmentsScreen());
+
+      await priceGold(tester, '6000');
+      expect(find.textContaining('ریال به‌جای تومان'), findsOneWidget);
+      await tester.tap(find.text('اصلاح می‌کنم'));
+      await tester.pumpAndSettle();
+      expect(await PriceRepository(db).getAll(), isEmpty);
+
+      await save(tester);
+      await tester.tap(find.text('درست است'));
+      await tester.pumpAndSettle();
+      expect((await PriceRepository(db).getAll())[gold]!.price, 6000);
+    });
+
+    testWidgets('an empty or zero price is refused', (tester) async {
+      await own(2000, amount: 1000);
+      await open(tester, const InvestmentsScreen());
+
+      await priceGold(tester, '0');
+
+      expect(find.text('مبلغ باید بزرگتر از صفر باشد'), findsOneWidget);
+      expect(await PriceRepository(db).getAll(), isEmpty);
+    });
+
+    testWidgets('a removed price goes back to what was paid', (tester) async {
+      await own(2000, amount: 1000);
+      await PriceRepository(db).save(gold, 600, DateTime.now());
+      await open(tester, const InvestmentsScreen());
+
+      await tester.tap(find.text('طلای آب‌شده').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حذف قیمت'));
+      await tester.pumpAndSettle();
+
+      expect(await PriceRepository(db).getAll(), isEmpty);
+      expect(find.text('1,200'), findsNothing);
+      expect(find.textContaining('پول خرید'), findsNothing);
+    });
+
     Future<void> turnOn(WidgetTester tester) async {
       await tester.tap(find.widgetWithText(SwitchListTile, 'قسطی'));
       await tester.pumpAndSettle();
@@ -487,6 +563,73 @@ void main() {
 
       expect(find.textContaining('قسط‌های ثبت‌شده‌اش'), findsOneWidget);
     });
+  });
+
+  ItemPrice price(String key, int amount, DateTime date) =>
+      ItemPrice(key: key, price: amount, date: date);
+
+  testWidgets('what has no price is counted at what was paid', (tester) async {
+    await pumpScreen(
+      tester,
+      const InvestmentsScreen(),
+      investments: holdings,
+      prices: {gold: price(gold, 10000000, DateTime(2026, 11, 20))},
+      now: DateTime(2026, 12, 29),
+    );
+
+    // 12.5 grams, the coins and the unweighed gold at what was paid.
+    expect(find.text('352,000,000'), findsOneWidget);
+    expect(find.text('پول خرید: 338,000,000'), findsOneWidget);
+    expect(find.text('2 مورد هنوز به قیمت خرید'), findsOneWidget);
+    expect(find.textContaining('قدیمی'), findsOneWidget);
+    expect(find.textContaining('وزن یا مقدارشان را بنویسی'), findsOneWidget);
+  });
+
+  testWidgets('a price left behind by a renamed item is said to be missing', (
+    tester,
+  ) async {
+    final old = priceKey(
+      itemKey(InvestmentKind.currency, null, null, 'دلار'),
+    );
+    await pumpScreen(
+      tester,
+      const InvestmentsScreen(),
+      investments: [
+        buy(1, 500, 300, kind: InvestmentKind.currency, name: 'دلار آمریکا'),
+      ],
+      prices: {old: price(old, 2, DateTime(2026, 12, 28))},
+      now: DateTime(2026, 12, 29),
+    );
+
+    expect(find.text('بدون قیمت'), findsOneWidget);
+  });
+
+  testWidgets('nothing is said to be missing before the first price', (
+    tester,
+  ) async {
+    await pumpScreen(tester, const InvestmentsScreen(), investments: holdings);
+
+    expect(find.text('بدون قیمت'), findsNothing);
+  });
+
+  testWidgets('hidden amounts hide worth and cost, in the dialog too', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const InvestmentsScreen(),
+      investments: [holdings.first],
+      prices: {gold: price(gold, 10000000, DateTime(2026, 12, 28))},
+      now: DateTime(2026, 12, 29),
+      hidden: true,
+    );
+    expect(find.textContaining('125,000,000'), findsNothing);
+    expect(find.textContaining('111,000,000'), findsNothing);
+
+    await tester.tap(find.text('طلای آب‌شده').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('ارزش: ••••••'), findsOneWidget);
   });
 
   testWidgets('the summary shows what is left of installments', (tester) async {
