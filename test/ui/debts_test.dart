@@ -24,6 +24,7 @@ final now = DateTime(2026, 12, 27);
 
 /// 10m on the first of each month from Azar: two are past, 5m of them paid.
 final loan = Debt(
+  cashPart: 0,
   id: 1,
   kind: DebtKind.loan,
   name: 'وام بانک',
@@ -34,6 +35,7 @@ final loan = Debt(
   firstDue: DateTime(2026, 11, 22),
 );
 final phone = Debt(
+  cashPart: 0,
   id: 2,
   kind: DebtKind.purchase,
   name: 'گوشی',
@@ -42,6 +44,7 @@ final phone = Debt(
   paidBefore: 8 * m,
 );
 final settled = Debt(
+  cashPart: 0,
   id: 3,
   kind: DebtKind.purchase,
   name: 'یخچال',
@@ -61,6 +64,7 @@ final paid = TransactionEntry(
 );
 
 const coinDebt = Debt(
+  cashPart: 0,
   id: 4,
   kind: DebtKind.investment,
   name: '',
@@ -476,6 +480,7 @@ void main() {
       debts: [
         loan,
         Debt(
+          cashPart: 0,
           id: 7,
           kind: DebtKind.purchase,
           name: 'اسنپ‌پی',
@@ -543,6 +548,7 @@ void main() {
     tester,
   ) async {
     final soon = Debt(
+      cashPart: 0,
       id: 8,
       kind: DebtKind.loan,
       name: 'وام ماشین',

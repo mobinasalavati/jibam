@@ -55,7 +55,7 @@ class DebtRepository {
 
   /// [recordPaidAsExpense] keeps what a new purchase has had paid as an
   /// expense instead of only taking it off the total.
-  Future<void> savePurchase({
+  Future<int> savePurchase({
     Debt? old,
     required String name,
     required int total,
@@ -68,7 +68,7 @@ class DebtRepository {
     if (plan != null) {
       // The installments are the whole of it: [total] and the rest are not
       // read.
-      await _save(
+      return _save(
         old,
         DebtKind.purchase,
         name,
@@ -78,7 +78,6 @@ class DebtRepository {
         null,
         plan: plan,
       );
-      return;
     }
     final asExpense = old == null && recordPaidAsExpense && paidBefore > 0;
     final id = await _save(
@@ -93,6 +92,7 @@ class DebtRepository {
     if (asExpense) {
       await _addInstallment(id, paidBefore, date, name, beforeSchedule: true);
     }
+    return id;
   });
 
   Future<PaymentReceipt> pay(
@@ -104,7 +104,9 @@ class DebtRepository {
     final state = (await loadDebtStates(_db))
         .firstWhere((s) => s.debt.id == debtId);
     final text = note == null || note.trim().isEmpty ? state.name : note.trim();
-    if (state.debt.installments case final plan?) {
+    // A credit service's rows are what it charges: a payment only covers them.
+    if (state.debt.installments case final plan?
+        when state.debt.serviceId == null) {
       await _settle(state, decodePlan(plan), amount);
     }
     final after = await (_db.select(

@@ -54,6 +54,7 @@ void main() {
 
   test('an installment counts when it is paid', () {
     final debt = Debt(
+      cashPart: 0,
       id: 1,
       kind: DebtKind.investment,
       name: '',

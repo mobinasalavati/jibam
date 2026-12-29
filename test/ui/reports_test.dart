@@ -160,6 +160,7 @@ void main() {
       ],
       debts: const [
         Debt(
+          cashPart: 0,
           id: 2,
           kind: DebtKind.investment,
           name: '',

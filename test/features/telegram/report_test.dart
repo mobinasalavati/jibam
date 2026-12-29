@@ -260,6 +260,7 @@ void main() {
       note: '',
     );
     Debt coinDebt({int paidBefore = 0}) => Debt(
+      cashPart: 0,
       id: 2,
       kind: DebtKind.investment,
       name: '',
@@ -275,6 +276,7 @@ void main() {
           note: '',
         );
     Debt loan(int id, String name, DateTime date, {int paidBefore = 0}) => Debt(
+      cashPart: 0,
       id: id,
       kind: DebtKind.loan,
       name: name,

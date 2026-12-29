@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../core/database/database.dart';
 import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
@@ -17,7 +18,9 @@ import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../../investments/presentation/labels.dart';
 import '../domain/debt_math.dart';
 import '../domain/installment_plan.dart';
-import 'debt_detail_screen.dart';
+import 'credit_service_form_screen.dart';
+import 'credit_service_screen.dart';
+import 'debt_card.dart';
 import 'debt_messages.dart';
 import 'loan_form_screen.dart';
 import 'providers/debts_provider.dart';
@@ -31,6 +34,7 @@ class DebtsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final states = ref.watch(debtStatesProvider);
+    final services = ref.watch(creditServicesProvider).value ?? const [];
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
@@ -64,38 +68,62 @@ class DebtsScreen extends ConsumerWidget {
         body: states.when(
           loading: () => const LoadingView(),
           error: (error, _) => ErrorView(error),
-          data: (all) => all.isEmpty
-              ? const EmptyState(
-                  'وام‌ها و خریدهای قسطی‌ات را اینجا ثبت کن.\n$paidOnlyHint',
-                  icon: Icons.account_balance_outlined,
-                )
-              : _list(context, all, ref.watch(nowProvider)),
+          data: (all) =>
+              _list(context, all, services, ref.watch(nowProvider)),
         ),
       ),
     );
   }
 
-  Widget _list(BuildContext context, List<DebtState> all, DateTime now) {
-    final open = [
+  Widget _list(
+    BuildContext context,
+    List<DebtState> all,
+    List<CreditService> services,
+    DateTime now,
+  ) {
+    // A service's purchases are listed on its own page.
+    final own = [
       for (final s in all)
+        if (s.debt.serviceId == null) s,
+    ];
+    final open = [
+      for (final s in own)
         if (s.remaining > 0) s,
     ];
     final settled = [
-      for (final s in all)
+      for (final s in own)
         if (s.remaining <= 0) s,
     ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
-        _Totals(all, now),
+        if (all.isEmpty)
+          const EmptyState(
+            'وام‌ها و خریدهای قسطی‌ات را اینجا ثبت کن.\n$paidOnlyHint',
+            icon: Icons.account_balance_outlined,
+          )
+        else
+          _Totals(all, now),
+        for (final service in services) ...[
+          const SizedBox(height: 10),
+          _ServiceCard(service, creditSummary(service, all)),
+        ],
+        const SizedBox(height: 6),
+        TextButton.icon(
+          icon: const Icon(Icons.add_card_outlined),
+          label: const Text('سرویس جدید'),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const CreditServiceFormScreen()),
+          ),
+        ),
         for (final state in open) ...[
           const SizedBox(height: 10),
-          _DebtCard(state),
+          DebtCard(state),
         ],
         if (settled.isNotEmpty) ...[
           const SectionTitle('تسویه‌شده‌ها'),
           for (final state in settled) ...[
-            _DebtCard(state),
+            DebtCard(state),
             const SizedBox(height: 10),
           ],
         ],
@@ -242,88 +270,44 @@ class _TotalsState extends State<_Totals> {
   }
 }
 
-/// How near the next installment is, in a few words.
-String _daysLeft(int left) => switch (left) {
-  < 0 => '${-left} روز گذشته',
-  0 => 'امروز',
-  1 => 'فردا',
-  _ => '$left روز مانده',
-};
-
-class _DebtCard extends ConsumerWidget {
-  const _DebtCard(this.state);
-  final DebtState state;
-
-  /// What is left, led by how many installments that is.
-  String _remaining(BuildContext context) {
-    final money = maskable(context, formatToman(state.remaining));
-    final counts = state.installmentCounts;
-    return counts == null ? 'مانده: $money' : '${counts.$1} قسط مانده · $money';
-  }
-
-  /// The next installment, by its number among all of them.
-  String _next(BuildContext context, DateTime due) {
-    final counts = state.installmentCounts;
-    final line =
-        '${maskable(context, formatToman(state.nextDueAmount))} · '
-        '${formatJalaliDate(due)}';
-    return counts == null
-        ? line
-        : 'قسط ${counts.$2 - counts.$1 + 1} از ${counts.$2}: $line';
-  }
+/// A credit service at a glance; its page has the rest.
+class _ServiceCard extends StatelessWidget {
+  const _ServiceCard(this.service, this.summary);
+  final CreditService service;
+  final ({int available, int due}) summary;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final muted = TextStyle(fontSize: 12, color: context.palette.textMuted);
-    void open(Widget screen) =>
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
-    final due = state.nextDue;
-    final left = due == null ? null : daysUntil(due, ref.watch(nowProvider));
     return AppCard(
       padding: EdgeInsets.zero,
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () => open(DebtDetailScreen(state.debt.id)),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => CreditServiceScreen(service.id)),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      state.name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (left != null && state.remaining > 0)
-                    Text(
-                      _daysLeft(left),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: left < 0 ? context.palette.expense : context.palette.primary,
-                      ),
-                    ),
-                ],
+              Text(
+                service.name,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              if (state.remaining <= 0)
+              Text(
+                'باقی‌مانده '
+                '${maskable(context, formatNumber(summary.available))}',
+                style: const TextStyle(fontSize: 13),
+              ),
+              if (summary.due > 0)
                 Text(
-                  'تسویه شد · ${maskable(context, formatToman(state.total))}',
+                  'این ماه: ${maskable(context, formatNumber(summary.due))}',
                   style: muted,
-                )
-              else ...[
-                if (due != null)
-                  Text(
-                    _next(context, due),
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                Text(_remaining(context), style: muted),
-              ],
+                ),
             ],
           ),
         ),

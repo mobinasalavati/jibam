@@ -67,6 +67,6 @@ void main() {
     expect((entry.amount, entry.goalId), (900, null));
     expect(await db.select(db.itemPrices).get(), isEmpty);
     expect(await db.select(db.savingPlans).get(), isEmpty);
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
   });
 }

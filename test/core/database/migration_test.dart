@@ -37,7 +37,7 @@ void main() {
           .insert(BudgetsCompanion.insert(categoryId: const Value(99))),
       throwsA(anything),
     );
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
   });
 
   test(

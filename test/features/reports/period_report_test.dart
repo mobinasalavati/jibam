@@ -105,6 +105,7 @@ void main() {
       investments: [coin],
       debts: [
         Debt(
+          cashPart: 0,
           id: 2,
           kind: DebtKind.investment,
           name: '',

@@ -47,6 +47,7 @@ void main() {
       note: '',
     );
     final debt = Debt(
+      cashPart: 0,
       id: 1,
       kind: DebtKind.investment,
       name: 'سکه',

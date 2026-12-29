@@ -33,7 +33,7 @@ void main() {
       final row = (await db.select(db.investments).get()).single;
       expect((row.amount, row.description), (50, null));
       expect(await db.select(db.investmentSales).get(), isEmpty);
-      expect(db.schemaVersion, 15);
+      expect(db.schemaVersion, 16);
     },
   );
 }

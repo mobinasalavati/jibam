@@ -87,6 +87,7 @@ BackupData sampleBackup() => BackupData(
   ],
   debts: [
     Debt(
+      cashPart: 0,
       id: 11,
       kind: DebtKind.loan,
       name: 'وام بانک',
@@ -97,6 +98,7 @@ BackupData sampleBackup() => BackupData(
       firstDue: DateTime(2026, 11, 1),
     ),
     const Debt(
+      cashPart: 0,
       id: 12,
       kind: DebtKind.investment,
       name: '',

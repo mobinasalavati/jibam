@@ -13,6 +13,7 @@ DateTime day(int month, int d, [int year = 1405]) {
 final now = day(6, 15).add(const Duration(hours: 18));
 
 Debt debt({int total = 60 * m, int paidBefore = 0, int? monthly, DateTime? firstDue}) => Debt(
+  cashPart: 0,
   id: 1,
   kind: DebtKind.loan,
   name: 'وام',
@@ -114,7 +115,7 @@ void main() {
 
   test('an investment debt takes its name, total and date from the investment', () {
     final s = debtStates(
-      debts: [const Debt(id: 2, kind: DebtKind.investment, name: '', paidBefore: 10, investmentId: 7)],
+      debts: [const Debt(cashPart: 0, id: 2, kind: DebtKind.investment, name: '', paidBefore: 10, investmentId: 7)],
       investments: [
         Investment(id: 7, amount: 100, date: day(2, 2), kind: InvestmentKind.coin, coinType: CoinType.half, name: '', note: ''),
       ],
