@@ -17,6 +17,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../debts/data/debt_repository.dart';
 import '../../debts/domain/debt_math.dart';
+import '../../debts/presentation/debt_card.dart' show daysLeftText;
 import '../../debts/presentation/payment_form_screen.dart';
 import '../../debts/presentation/providers/debts_provider.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
@@ -184,7 +185,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     required String name,
     required String detail,
     required int amount,
-    required bool late,
+    required int days,
     required VoidCallback onPay,
   }) => AppCard(
     padding: const EdgeInsets.all(14),
@@ -207,21 +208,40 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                     ),
                   ),
                   Text(
-                    late ? '$detail · عقب‌افتاده' : detail,
+                    days < 0 ? '$detail · عقب‌افتاده' : detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      color: late ? context.palette.expense : context.palette.textMuted,
+                      color: days < 0
+                          ? context.palette.expense
+                          : context.palette.textMuted,
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              maskable(context, formatNumber(amount)),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  maskable(context, formatNumber(amount)),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  daysLeftText(days),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: days < 0
+                        ? context.palette.expense
+                        : context.palette.textMuted,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -253,7 +273,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 '${due.isEmpty ? '' : ' (${due.length} تا امروز)'}'
           : '${formatJalaliDate(line.date)} · تکراری',
       amount: line.amount,
-      late: daysUntil(line.date, now) < 0,
+      days: daysUntil(line.date, now),
       onPay: () => frequent && due.isNotEmpty
           ? _all(context, name, due, now)
           : _one(context, line.dues.first, name, now),
@@ -357,7 +377,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     name: line.state.name,
     detail: '${formatJalaliDate(line.date)} · قسط',
     amount: line.amount,
-    late: daysUntil(line.date, now) < 0,
+    days: daysUntil(line.date, now),
     onPay: () => _payInstallment(context, line.state),
   );
 

@@ -114,6 +114,13 @@ void main() {
     expect((entry.amount, entry.date), (900, DateTime(2026, 12, 27)));
   });
 
+  testWidgets('each card says how many days are left or past', (tester) async {
+    await open(tester, RecurrenceFrequency.monthly, loan: true);
+    // The rent was due yesterday, the installment comes in two days.
+    expect(find.text('1 روز گذشته'), findsOneWidget);
+    expect(find.text('2 روز مانده'), findsOneWidget);
+  });
+
   testWidgets('a double tap on the confirm closes the dialog only', (
     tester,
   ) async {
