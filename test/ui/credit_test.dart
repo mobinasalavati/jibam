@@ -119,18 +119,54 @@ void main() {
     expect(find.text('قیمت کامل'), findsOneWidget);
   });
 
-  testWidgets('its purchases count in the totals but are no cards', (
+  testWidgets('its card shows this month, what is left and its purchases', (
     tester,
   ) async {
-    await buy(await service(), 'کفش', 4000000);
+    await buy(await service(), 'کفش', 4000000, paidCount: 0);
+    await pump(tester, const DebtsScreen());
+    final card = find.byKey(const Key('service-card'));
+    Finder inCard(String text) =>
+        find.descendant(of: card, matching: find.textContaining(text));
+
+    expect(inCard('اسنپ‌پی'), findsOneWidget);
+    expect(inCard('امروز'), findsOneWidget);
+    expect(inCard('قسط این ماه'), findsOneWidget);
+    // The first installment and this month's end, both due this month.
+    expect(inCard('2,000,000'), findsWidgets);
+    expect(inCard('مانده: 4,000,000'), findsOneWidget);
+    expect(inCard('اعتبار آزاد: 0'), findsOneWidget);
+    expect(inCard('کفش'), findsOneWidget);
+    expect(inCard('4 قسط مانده'), findsOneWidget);
+  });
+
+  testWidgets('with nothing due this month the next installment shows', (
+    tester,
+  ) async {
+    final id = await service();
+    await buy(id, 'کفش', 4000000, paidCount: 1);
+    await credit.payMonth(id, now: today);
     await pump(tester, const DebtsScreen());
 
-    expect(find.text('باقی‌مانده 1,000,000'), findsOneWidget);
-    expect(find.text('این ماه: 1,000,000'), findsOneWidget);
-    expect(find.textContaining('مانده‌ی کل: 3,000,000'), findsOneWidget);
-    // Only in the month's list at the top.
-    expect(find.text('کفش'), findsWidgets);
-    expect(find.textContaining('قسط مانده'), findsNothing);
+    expect(find.textContaining('قسط بعدی'), findsOneWidget);
+    expect(find.textContaining('روز مانده'), findsOneWidget);
+  });
+
+  testWidgets('a service can be deleted from the purchase form', (
+    tester,
+  ) async {
+    await service();
+    await credit.save(name: 'دیجی‌پی', limit: 100);
+    await pump(tester, const PurchaseDebtFormScreen());
+    await tap(tester, find.text('سرویس جدید'));
+    expect(find.text('سقف 4,000,000'), findsOneWidget);
+
+    await tap(tester, find.byTooltip('ویرایش').last);
+    await tap(tester, find.byTooltip('حذف'));
+    await tap(tester, find.text('حذف').last);
+
+    expect(find.text('اسنپ‌پی'), findsOneWidget);
+    expect(find.text('دیجی‌پی'), findsNothing);
+    expect((await db.select(db.creditServices).get()).length, 1);
   });
 
   testWidgets('the service page lists open and settled purchases', (

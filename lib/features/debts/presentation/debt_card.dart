@@ -11,7 +11,7 @@ import '../domain/debt_math.dart';
 import 'debt_detail_screen.dart';
 
 /// How near the next installment is, in a few words.
-String _daysLeft(int left) => switch (left) {
+String daysLeftText(int left) => switch (left) {
   < 0 => '${-left} روز گذشته',
   0 => 'امروز',
   1 => 'فردا',
@@ -71,7 +71,7 @@ class DebtCard extends ConsumerWidget {
                   ),
                   if (left != null && state.remaining > 0)
                     Text(
-                      _daysLeft(left),
+                      daysLeftText(left),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,

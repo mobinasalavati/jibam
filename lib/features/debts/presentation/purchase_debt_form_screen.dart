@@ -171,7 +171,13 @@ class _PurchaseDebtFormScreenState
               padding: EdgeInsets.zero,
               child: ListTile(
                 title: Text(service.name),
-                trailing: const Icon(Icons.chevron_right),
+                subtitle: Text('سقف ${formatNumber(service.creditLimit)}'),
+                trailing: IconButton(
+                  tooltip: 'ویرایش',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () =>
+                      open(CreditServiceFormScreen(existing: service)),
+                ),
                 onTap: () => Navigator.of(context).pushReplacement(
                   MaterialPageRoute(
                     builder: (_) => CreditPurchaseFormScreen(service.id),

@@ -18,12 +18,12 @@ import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../../investments/presentation/labels.dart';
 import '../domain/debt_math.dart';
 import '../domain/installment_plan.dart';
-import 'credit_service_screen.dart';
 import 'debt_card.dart';
 import 'debt_messages.dart';
 import 'loan_form_screen.dart';
 import 'providers/debts_provider.dart';
 import 'purchase_debt_form_screen.dart';
+import 'service_card.dart';
 import '../../../core/widgets/help_button.dart';
 
 /// Loans and installment purchases at a glance.
@@ -80,7 +80,7 @@ class DebtsScreen extends ConsumerWidget {
     List<CreditService> services,
     DateTime now,
   ) {
-    // A service's purchases are listed on its own page.
+    // A service's purchases are listed in its own card.
     final own = [
       for (final s in all)
         if (s.debt.serviceId == null) s,
@@ -105,7 +105,7 @@ class DebtsScreen extends ConsumerWidget {
           _Totals(all, now),
         for (final service in services) ...[
           const SizedBox(height: 10),
-          _ServiceCard(service, creditSummary(service, all)),
+          ServiceCard(service, all, now),
         ],
         for (final state in open) ...[
           const SizedBox(height: 10),
@@ -256,52 +256,6 @@ class _TotalsState extends State<_Totals> {
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A credit service at a glance; its page has the rest.
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard(this.service, this.summary);
-  final CreditService service;
-  final ({int available, int due}) summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = TextStyle(fontSize: 12, color: context.palette.textMuted);
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => CreditServiceScreen(service.id)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                service.name,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text(
-                'باقی‌مانده '
-                '${maskable(context, formatNumber(summary.available))}',
-                style: const TextStyle(fontSize: 13),
-              ),
-              if (summary.due > 0)
-                Text(
-                  'این ماه: ${maskable(context, formatNumber(summary.due))}',
-                  style: muted,
-                ),
-            ],
-          ),
-        ),
       ),
     );
   }
