@@ -29,6 +29,6 @@ void main() {
     addTearDown(db.close);
     final debt = (await db.select(db.debts).get()).single;
     expect((debt.name, debt.total, debt.installments), ('بلو', 1200, null));
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
   });
 }

@@ -30,6 +30,6 @@ void main() {
     addTearDown(db.close);
     final gift = (await db.select(db.gifts).get()).single;
     expect((gift.title, gift.occasion, gift.toInvestments), ('عطر', '', false));
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 16);
   });
 }

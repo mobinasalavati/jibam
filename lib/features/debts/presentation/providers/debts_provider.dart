@@ -5,11 +5,20 @@ import '../../../../core/database/database_provider.dart';
 import '../../../../core/time/now_provider.dart';
 import '../../../investments/presentation/providers/investments_provider.dart';
 import '../../../transactions/presentation/providers/transactions_provider.dart';
+import '../../data/credit_repository.dart';
 import '../../data/debt_repository.dart';
 import '../../domain/debt_math.dart';
 
 final debtRepositoryProvider = Provider<DebtRepository>(
   (ref) => DebtRepository(ref.watch(databaseProvider)),
+);
+
+final creditRepositoryProvider = Provider<CreditRepository>(
+  (ref) => CreditRepository(ref.watch(databaseProvider)),
+);
+
+final creditServicesProvider = StreamProvider<List<CreditService>>(
+  (ref) => ref.watch(creditRepositoryProvider).watch(),
 );
 
 final debtsProvider = StreamProvider<List<Debt>>(

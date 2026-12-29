@@ -242,6 +242,14 @@ class InvestmentSales extends Table {
   TextColumn get description => text().nullable()();
 }
 
+/// A service that sells on credit up to a limit, such as SnapPay. What is left
+/// of the limit is never stored (`debts/domain/credit_math.dart`).
+class CreditServices extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  IntColumn get creditLimit => integer()();
+}
+
 /// A loan or an installment purchase. What remains is never stored.
 class Debts extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -262,6 +270,13 @@ class Debts extends Table {
   TextColumn get installments => text().nullable()();
   IntColumn get investmentId =>
       integer().nullable().unique().references(Investments, #id)();
+
+  /// The credit service a purchase was made with.
+  IntColumn get serviceId =>
+      integer().nullable().references(CreditServices, #id)();
+
+  /// The part of such a purchase paid in cash, which takes no credit.
+  IntColumn get cashPart => integer().withDefault(const Constant(0))();
 }
 
 /// An installment of an investment. Unlike other payments it is no expense.
@@ -355,6 +370,7 @@ class Notices extends Table {
     InvestmentTopUps,
     Gifts,
     Notices,
+    CreditServices,
     Debts,
     InvestmentPayments,
     Claims,
@@ -369,7 +385,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -480,6 +496,12 @@ class AppDatabase extends _$AppDatabase {
           'UPDATE goals SET counts_investments = 1 WHERE saved_amount = 0',
         );
       }
+      // Before the gold move too. Older than 5, `debts` was just created whole.
+      if (from < 16) {
+        await m.createTable(creditServices);
+        await _addMissingColumn(m, debts, debts.serviceId);
+        await _addMissingColumn(m, debts, debts.cashPart);
+      }
       if (from < 4) await moveGoldToInvestments(this);
       // After everything that copies amounts.
       if (from < 12) await _storeHundredths();
@@ -506,7 +528,8 @@ class AppDatabase extends _$AppDatabase {
     'investment_top_ups': ['amount'],
     'investment_sales': ['amount'],
     'gifts': ['amount'],
-    'debts': ['total', 'paid_before', 'monthly'],
+    'credit_services': ['credit_limit'],
+    'debts': ['total', 'paid_before', 'monthly', 'cash_part'],
     'investment_payments': ['amount'],
     'claims': ['amount'],
     'claim_payments': ['amount'],

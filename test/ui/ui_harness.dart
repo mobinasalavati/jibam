@@ -85,6 +85,7 @@ Future<void> pumpScreen(
   List<Investment> investments = const [],
   List<InvestmentSale> sales = const [],
   List<Debt> debts = const [],
+  List<CreditService>? creditServices,
   List<InvestmentPayment> investmentPayments = const [],
   List<InvestmentTopUp>? topUps,
   List<Gift>? gifts,
@@ -146,6 +147,10 @@ Future<void> pumpScreen(
             (ref) => Stream.value(manualSaving),
           ),
         debtsProvider.overrideWith((ref) => Stream.value(debts)),
+        if (db == null || creditServices != null)
+          creditServicesProvider.overrideWith(
+            (ref) => Stream.value(creditServices ?? const []),
+          ),
         investmentPaymentsProvider.overrideWith(
           (ref) => Stream.value(investmentPayments),
         ),

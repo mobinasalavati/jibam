@@ -121,6 +121,13 @@ class DebtDetailScreen extends ConsumerWidget {
             onPressed: () => open(PaymentFormScreen(state: state)),
           ),
         ],
+        if (state.debt.serviceId != null)
+          TextButton.icon(
+            icon: const Icon(Icons.link_off),
+            label: const Text('جدا کردن از سرویس'),
+            onPressed: () =>
+                ref.read(creditRepositoryProvider).detach(state.debt.id),
+          ),
         const SectionTitle('پرداخت‌ها'),
         if (state.payments.isEmpty && state.debt.paidBefore == 0)
           const Text('هنوز پرداختی ثبت نشده است', style: muted),

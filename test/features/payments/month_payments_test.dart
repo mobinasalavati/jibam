@@ -26,7 +26,7 @@ void main() {
   final daily = rule(2, RecurrenceFrequency.daily);
 
   DebtState debt() => DebtState(
-    debt: const Debt(id: 7, kind: DebtKind.loan, name: 'وام', paidBefore: 0),
+    debt: const Debt(cashPart: 0, id: 7, kind: DebtKind.loan, name: 'وام', paidBefore: 0),
     investment: null,
     name: 'وام',
     total: 300,
@@ -171,6 +171,7 @@ void main() {
   test('a payment of differing installments is marked', () {
     final state = DebtState(
       debt: const Debt(
+        cashPart: 0,
         id: 8,
         kind: DebtKind.purchase,
         name: 'گوشی',

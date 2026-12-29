@@ -113,7 +113,9 @@ class _PaymentFormScreenState extends ConsumerState<PaymentFormScreen> {
   Widget build(BuildContext context) {
     // A new payment of an installment that varies says what it was.
     final varies =
-        widget.payment == null && widget.state.debt.installments != null;
+        widget.payment == null &&
+        widget.state.debt.installments != null &&
+        widget.state.debt.serviceId == null;
     final most = widget.state.remaining + (widget.payment?.amount ?? 0);
     return FormPage(
       help: HelpTopic.debts,

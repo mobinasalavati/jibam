@@ -2310,6 +2310,260 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
   }
 }
 
+class $CreditServicesTable extends CreditServices
+    with TableInfo<$CreditServicesTable, CreditService> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CreditServicesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _creditLimitMeta = const VerificationMeta(
+    'creditLimit',
+  );
+  @override
+  late final GeneratedColumn<int> creditLimit = GeneratedColumn<int>(
+    'credit_limit',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, creditLimit];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'credit_services';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CreditService> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('credit_limit')) {
+      context.handle(
+        _creditLimitMeta,
+        creditLimit.isAcceptableOrUnknown(
+          data['credit_limit']!,
+          _creditLimitMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_creditLimitMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CreditService map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CreditService(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      creditLimit: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}credit_limit'],
+      )!,
+    );
+  }
+
+  @override
+  $CreditServicesTable createAlias(String alias) {
+    return $CreditServicesTable(attachedDatabase, alias);
+  }
+}
+
+class CreditService extends DataClass implements Insertable<CreditService> {
+  final int id;
+  final String name;
+  final int creditLimit;
+  const CreditService({
+    required this.id,
+    required this.name,
+    required this.creditLimit,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['credit_limit'] = Variable<int>(creditLimit);
+    return map;
+  }
+
+  CreditServicesCompanion toCompanion(bool nullToAbsent) {
+    return CreditServicesCompanion(
+      id: Value(id),
+      name: Value(name),
+      creditLimit: Value(creditLimit),
+    );
+  }
+
+  factory CreditService.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CreditService(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      creditLimit: serializer.fromJson<int>(json['creditLimit']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'creditLimit': serializer.toJson<int>(creditLimit),
+    };
+  }
+
+  CreditService copyWith({int? id, String? name, int? creditLimit}) =>
+      CreditService(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        creditLimit: creditLimit ?? this.creditLimit,
+      );
+  CreditService copyWithCompanion(CreditServicesCompanion data) {
+    return CreditService(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      creditLimit: data.creditLimit.present
+          ? data.creditLimit.value
+          : this.creditLimit,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CreditService(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('creditLimit: $creditLimit')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, creditLimit);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreditService &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.creditLimit == this.creditLimit);
+}
+
+class CreditServicesCompanion extends UpdateCompanion<CreditService> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> creditLimit;
+  const CreditServicesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.creditLimit = const Value.absent(),
+  });
+  CreditServicesCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required int creditLimit,
+  }) : name = Value(name),
+       creditLimit = Value(creditLimit);
+  static Insertable<CreditService> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? creditLimit,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (creditLimit != null) 'credit_limit': creditLimit,
+    });
+  }
+
+  CreditServicesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? creditLimit,
+  }) {
+    return CreditServicesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      creditLimit: creditLimit ?? this.creditLimit,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (creditLimit.present) {
+      map['credit_limit'] = Variable<int>(creditLimit.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CreditServicesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('creditLimit: $creditLimit')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2424,6 +2678,32 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
       'UNIQUE REFERENCES investments (id)',
     ),
   );
+  static const VerificationMeta _serviceIdMeta = const VerificationMeta(
+    'serviceId',
+  );
+  @override
+  late final GeneratedColumn<int> serviceId = GeneratedColumn<int>(
+    'service_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES credit_services (id)',
+    ),
+  );
+  static const VerificationMeta _cashPartMeta = const VerificationMeta(
+    'cashPart',
+  );
+  @override
+  late final GeneratedColumn<int> cashPart = GeneratedColumn<int>(
+    'cash_part',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2436,6 +2716,8 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
     firstDue,
     installments,
     investmentId,
+    serviceId,
+    cashPart,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2506,6 +2788,18 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
         ),
       );
     }
+    if (data.containsKey('service_id')) {
+      context.handle(
+        _serviceIdMeta,
+        serviceId.isAcceptableOrUnknown(data['service_id']!, _serviceIdMeta),
+      );
+    }
+    if (data.containsKey('cash_part')) {
+      context.handle(
+        _cashPartMeta,
+        cashPart.isAcceptableOrUnknown(data['cash_part']!, _cashPartMeta),
+      );
+    }
     return context;
   }
 
@@ -2557,6 +2851,14 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
         DriftSqlType.int,
         data['${effectivePrefix}investment_id'],
       ),
+      serviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}service_id'],
+      ),
+      cashPart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cash_part'],
+      )!,
     );
   }
 
@@ -2587,6 +2889,12 @@ class Debt extends DataClass implements Insertable<Debt> {
   /// in place of [monthly] and [firstDue].
   final String? installments;
   final int? investmentId;
+
+  /// The credit service a purchase was made with.
+  final int? serviceId;
+
+  /// The part of such a purchase paid in cash, which takes no credit.
+  final int cashPart;
   const Debt({
     required this.id,
     required this.kind,
@@ -2598,6 +2906,8 @@ class Debt extends DataClass implements Insertable<Debt> {
     this.firstDue,
     this.installments,
     this.investmentId,
+    this.serviceId,
+    required this.cashPart,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2626,6 +2936,10 @@ class Debt extends DataClass implements Insertable<Debt> {
     if (!nullToAbsent || investmentId != null) {
       map['investment_id'] = Variable<int>(investmentId);
     }
+    if (!nullToAbsent || serviceId != null) {
+      map['service_id'] = Variable<int>(serviceId);
+    }
+    map['cash_part'] = Variable<int>(cashPart);
     return map;
   }
 
@@ -2651,6 +2965,10 @@ class Debt extends DataClass implements Insertable<Debt> {
       investmentId: investmentId == null && nullToAbsent
           ? const Value.absent()
           : Value(investmentId),
+      serviceId: serviceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serviceId),
+      cashPart: Value(cashPart),
     );
   }
 
@@ -2672,6 +2990,8 @@ class Debt extends DataClass implements Insertable<Debt> {
       firstDue: serializer.fromJson<DateTime?>(json['firstDue']),
       installments: serializer.fromJson<String?>(json['installments']),
       investmentId: serializer.fromJson<int?>(json['investmentId']),
+      serviceId: serializer.fromJson<int?>(json['serviceId']),
+      cashPart: serializer.fromJson<int>(json['cashPart']),
     );
   }
   @override
@@ -2688,6 +3008,8 @@ class Debt extends DataClass implements Insertable<Debt> {
       'firstDue': serializer.toJson<DateTime?>(firstDue),
       'installments': serializer.toJson<String?>(installments),
       'investmentId': serializer.toJson<int?>(investmentId),
+      'serviceId': serializer.toJson<int?>(serviceId),
+      'cashPart': serializer.toJson<int>(cashPart),
     };
   }
 
@@ -2702,6 +3024,8 @@ class Debt extends DataClass implements Insertable<Debt> {
     Value<DateTime?> firstDue = const Value.absent(),
     Value<String?> installments = const Value.absent(),
     Value<int?> investmentId = const Value.absent(),
+    Value<int?> serviceId = const Value.absent(),
+    int? cashPart,
   }) => Debt(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -2713,6 +3037,8 @@ class Debt extends DataClass implements Insertable<Debt> {
     firstDue: firstDue.present ? firstDue.value : this.firstDue,
     installments: installments.present ? installments.value : this.installments,
     investmentId: investmentId.present ? investmentId.value : this.investmentId,
+    serviceId: serviceId.present ? serviceId.value : this.serviceId,
+    cashPart: cashPart ?? this.cashPart,
   );
   Debt copyWithCompanion(DebtsCompanion data) {
     return Debt(
@@ -2732,6 +3058,8 @@ class Debt extends DataClass implements Insertable<Debt> {
       investmentId: data.investmentId.present
           ? data.investmentId.value
           : this.investmentId,
+      serviceId: data.serviceId.present ? data.serviceId.value : this.serviceId,
+      cashPart: data.cashPart.present ? data.cashPart.value : this.cashPart,
     );
   }
 
@@ -2747,7 +3075,9 @@ class Debt extends DataClass implements Insertable<Debt> {
           ..write('monthly: $monthly, ')
           ..write('firstDue: $firstDue, ')
           ..write('installments: $installments, ')
-          ..write('investmentId: $investmentId')
+          ..write('investmentId: $investmentId, ')
+          ..write('serviceId: $serviceId, ')
+          ..write('cashPart: $cashPart')
           ..write(')'))
         .toString();
   }
@@ -2764,6 +3094,8 @@ class Debt extends DataClass implements Insertable<Debt> {
     firstDue,
     installments,
     investmentId,
+    serviceId,
+    cashPart,
   );
   @override
   bool operator ==(Object other) =>
@@ -2778,7 +3110,9 @@ class Debt extends DataClass implements Insertable<Debt> {
           other.monthly == this.monthly &&
           other.firstDue == this.firstDue &&
           other.installments == this.installments &&
-          other.investmentId == this.investmentId);
+          other.investmentId == this.investmentId &&
+          other.serviceId == this.serviceId &&
+          other.cashPart == this.cashPart);
 }
 
 class DebtsCompanion extends UpdateCompanion<Debt> {
@@ -2792,6 +3126,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
   final Value<DateTime?> firstDue;
   final Value<String?> installments;
   final Value<int?> investmentId;
+  final Value<int?> serviceId;
+  final Value<int> cashPart;
   const DebtsCompanion({
     this.id = const Value.absent(),
     this.kind = const Value.absent(),
@@ -2803,6 +3139,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     this.firstDue = const Value.absent(),
     this.installments = const Value.absent(),
     this.investmentId = const Value.absent(),
+    this.serviceId = const Value.absent(),
+    this.cashPart = const Value.absent(),
   });
   DebtsCompanion.insert({
     this.id = const Value.absent(),
@@ -2815,6 +3153,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     this.firstDue = const Value.absent(),
     this.installments = const Value.absent(),
     this.investmentId = const Value.absent(),
+    this.serviceId = const Value.absent(),
+    this.cashPart = const Value.absent(),
   }) : kind = Value(kind);
   static Insertable<Debt> custom({
     Expression<int>? id,
@@ -2827,6 +3167,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     Expression<DateTime>? firstDue,
     Expression<String>? installments,
     Expression<int>? investmentId,
+    Expression<int>? serviceId,
+    Expression<int>? cashPart,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2839,6 +3181,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
       if (firstDue != null) 'first_due': firstDue,
       if (installments != null) 'installments': installments,
       if (investmentId != null) 'investment_id': investmentId,
+      if (serviceId != null) 'service_id': serviceId,
+      if (cashPart != null) 'cash_part': cashPart,
     });
   }
 
@@ -2853,6 +3197,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     Value<DateTime?>? firstDue,
     Value<String?>? installments,
     Value<int?>? investmentId,
+    Value<int?>? serviceId,
+    Value<int>? cashPart,
   }) {
     return DebtsCompanion(
       id: id ?? this.id,
@@ -2865,6 +3211,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
       firstDue: firstDue ?? this.firstDue,
       installments: installments ?? this.installments,
       investmentId: investmentId ?? this.investmentId,
+      serviceId: serviceId ?? this.serviceId,
+      cashPart: cashPart ?? this.cashPart,
     );
   }
 
@@ -2901,6 +3249,12 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     if (investmentId.present) {
       map['investment_id'] = Variable<int>(investmentId.value);
     }
+    if (serviceId.present) {
+      map['service_id'] = Variable<int>(serviceId.value);
+    }
+    if (cashPart.present) {
+      map['cash_part'] = Variable<int>(cashPart.value);
+    }
     return map;
   }
 
@@ -2916,7 +3270,9 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
           ..write('monthly: $monthly, ')
           ..write('firstDue: $firstDue, ')
           ..write('installments: $installments, ')
-          ..write('investmentId: $investmentId')
+          ..write('investmentId: $investmentId, ')
+          ..write('serviceId: $serviceId, ')
+          ..write('cashPart: $cashPart')
           ..write(')'))
         .toString();
   }
@@ -9223,6 +9579,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $OutingsTable outings = $OutingsTable(this);
   late final $GiftsTable gifts = $GiftsTable(this);
   late final $InvestmentsTable investments = $InvestmentsTable(this);
+  late final $CreditServicesTable creditServices = $CreditServicesTable(this);
   late final $DebtsTable debts = $DebtsTable(this);
   late final $GoalsTable goals = $GoalsTable(this);
   late final $RecurringTransactionsTable recurringTransactions =
@@ -9257,6 +9614,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     outings,
     gifts,
     investments,
+    creditServices,
     debts,
     goals,
     recurringTransactions,
@@ -11689,6 +12047,272 @@ typedef $$InvestmentsTableProcessedTableManager =
       Investment,
       PrefetchHooks Function({bool debtsRefs, bool investmentTopUpsRefs})
     >;
+typedef $$CreditServicesTableCreateCompanionBuilder =
+    CreditServicesCompanion Function({
+      Value<int> id,
+      required String name,
+      required int creditLimit,
+    });
+typedef $$CreditServicesTableUpdateCompanionBuilder =
+    CreditServicesCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int> creditLimit,
+    });
+
+final class $$CreditServicesTableReferences
+    extends BaseReferences<_$AppDatabase, $CreditServicesTable, CreditService> {
+  $$CreditServicesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$DebtsTable, List<Debt>> _debtsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.debts,
+    aliasName: 'credit_services__id__debts__service_id',
+  );
+
+  $$DebtsTableProcessedTableManager get debtsRefs {
+    final manager = $$DebtsTableTableManager(
+      $_db,
+      $_db.debts,
+    ).filter((f) => f.serviceId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_debtsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$CreditServicesTableFilterComposer
+    extends Composer<_$AppDatabase, $CreditServicesTable> {
+  $$CreditServicesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get creditLimit => $composableBuilder(
+    column: $table.creditLimit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> debtsRefs(
+    Expression<bool> Function($$DebtsTableFilterComposer f) f,
+  ) {
+    final $$DebtsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.debts,
+      getReferencedColumn: (t) => t.serviceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtsTableFilterComposer(
+            $db: $db,
+            $table: $db.debts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CreditServicesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CreditServicesTable> {
+  $$CreditServicesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get creditLimit => $composableBuilder(
+    column: $table.creditLimit,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CreditServicesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CreditServicesTable> {
+  $$CreditServicesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get creditLimit => $composableBuilder(
+    column: $table.creditLimit,
+    builder: (column) => column,
+  );
+
+  Expression<T> debtsRefs<T extends Object>(
+    Expression<T> Function($$DebtsTableAnnotationComposer a) f,
+  ) {
+    final $$DebtsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.debts,
+      getReferencedColumn: (t) => t.serviceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.debts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$CreditServicesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CreditServicesTable,
+          CreditService,
+          $$CreditServicesTableFilterComposer,
+          $$CreditServicesTableOrderingComposer,
+          $$CreditServicesTableAnnotationComposer,
+          $$CreditServicesTableCreateCompanionBuilder,
+          $$CreditServicesTableUpdateCompanionBuilder,
+          (CreditService, $$CreditServicesTableReferences),
+          CreditService,
+          PrefetchHooks Function({bool debtsRefs})
+        > {
+  $$CreditServicesTableTableManager(
+    _$AppDatabase db,
+    $CreditServicesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CreditServicesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CreditServicesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CreditServicesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> creditLimit = const Value.absent(),
+              }) => CreditServicesCompanion(
+                id: id,
+                name: name,
+                creditLimit: creditLimit,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required int creditLimit,
+              }) => CreditServicesCompanion.insert(
+                id: id,
+                name: name,
+                creditLimit: creditLimit,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CreditServicesTable, CreditService>(table),
+                  $$CreditServicesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({debtsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (debtsRefs) db.debts],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (debtsRefs)
+                    await $_getPrefetchedData<
+                      CreditService,
+                      $CreditServicesTable,
+                      Debt
+                    >(
+                      currentTable: table,
+                      referencedTable: $$CreditServicesTableReferences
+                          ._debtsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$CreditServicesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).debtsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.serviceId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CreditServicesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CreditServicesTable,
+      CreditService,
+      $$CreditServicesTableFilterComposer,
+      $$CreditServicesTableOrderingComposer,
+      $$CreditServicesTableAnnotationComposer,
+      $$CreditServicesTableCreateCompanionBuilder,
+      $$CreditServicesTableUpdateCompanionBuilder,
+      (CreditService, $$CreditServicesTableReferences),
+      CreditService,
+      PrefetchHooks Function({bool debtsRefs})
+    >;
 typedef $$DebtsTableCreateCompanionBuilder = DebtsCompanion Function({
   Value<int> id,
   required DebtKind kind,
@@ -11700,6 +12324,8 @@ typedef $$DebtsTableCreateCompanionBuilder = DebtsCompanion Function({
   Value<DateTime?> firstDue,
   Value<String?> installments,
   Value<int?> investmentId,
+  Value<int?> serviceId,
+  Value<int> cashPart,
 });
 typedef $$DebtsTableUpdateCompanionBuilder = DebtsCompanion Function({
   Value<int> id,
@@ -11712,6 +12338,8 @@ typedef $$DebtsTableUpdateCompanionBuilder = DebtsCompanion Function({
   Value<DateTime?> firstDue,
   Value<String?> installments,
   Value<int?> investmentId,
+  Value<int?> serviceId,
+  Value<int> cashPart,
 });
 
 final class $$DebtsTableReferences
@@ -11729,6 +12357,23 @@ final class $$DebtsTableReferences
       $_db.investments,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_investmentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CreditServicesTable _serviceIdTable(_$AppDatabase db) =>
+      db.creditServices.createAlias('debts__service_id__credit_services__id');
+
+  $$CreditServicesTableProcessedTableManager? get serviceId {
+    final $_column = $_itemColumn<int>('service_id');
+    if ($_column == null) return null;
+    final manager = $$CreditServicesTableTableManager(
+      $_db,
+      $_db.creditServices,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_serviceIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -11832,6 +12477,11 @@ class $$DebtsTableFilterComposer extends Composer<_$AppDatabase, $DebtsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get cashPart => $composableBuilder(
+    column: $table.cashPart,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$InvestmentsTableFilterComposer get investmentId {
     final $$InvestmentsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -11846,6 +12496,29 @@ class $$DebtsTableFilterComposer extends Composer<_$AppDatabase, $DebtsTable> {
           }) => $$InvestmentsTableFilterComposer(
             $db: $db,
             $table: $db.investments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CreditServicesTableFilterComposer get serviceId {
+    final $$CreditServicesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serviceId,
+      referencedTable: $db.creditServices,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CreditServicesTableFilterComposer(
+            $db: $db,
+            $table: $db.creditServices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11960,6 +12633,11 @@ class $$DebtsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get cashPart => $composableBuilder(
+    column: $table.cashPart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$InvestmentsTableOrderingComposer get investmentId {
     final $$InvestmentsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -11974,6 +12652,29 @@ class $$DebtsTableOrderingComposer
           }) => $$InvestmentsTableOrderingComposer(
             $db: $db,
             $table: $db.investments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CreditServicesTableOrderingComposer get serviceId {
+    final $$CreditServicesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serviceId,
+      referencedTable: $db.creditServices,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CreditServicesTableOrderingComposer(
+            $db: $db,
+            $table: $db.creditServices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12024,6 +12725,9 @@ class $$DebtsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get cashPart =>
+      $composableBuilder(column: $table.cashPart, builder: (column) => column);
+
   $$InvestmentsTableAnnotationComposer get investmentId {
     final $$InvestmentsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -12038,6 +12742,29 @@ class $$DebtsTableAnnotationComposer
           }) => $$InvestmentsTableAnnotationComposer(
             $db: $db,
             $table: $db.investments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CreditServicesTableAnnotationComposer get serviceId {
+    final $$CreditServicesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serviceId,
+      referencedTable: $db.creditServices,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CreditServicesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.creditServices,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12115,6 +12842,7 @@ class $$DebtsTableTableManager
           Debt,
           PrefetchHooks Function({
             bool investmentId,
+            bool serviceId,
             bool transactionEntriesRefs,
             bool investmentPaymentsRefs,
           })
@@ -12142,6 +12870,8 @@ class $$DebtsTableTableManager
                 Value<DateTime?> firstDue = const Value.absent(),
                 Value<String?> installments = const Value.absent(),
                 Value<int?> investmentId = const Value.absent(),
+                Value<int?> serviceId = const Value.absent(),
+                Value<int> cashPart = const Value.absent(),
               }) => DebtsCompanion(
                 id: id,
                 kind: kind,
@@ -12153,6 +12883,8 @@ class $$DebtsTableTableManager
                 firstDue: firstDue,
                 installments: installments,
                 investmentId: investmentId,
+                serviceId: serviceId,
+                cashPart: cashPart,
               ),
           createCompanionCallback:
               ({
@@ -12166,6 +12898,8 @@ class $$DebtsTableTableManager
                 Value<DateTime?> firstDue = const Value.absent(),
                 Value<String?> installments = const Value.absent(),
                 Value<int?> investmentId = const Value.absent(),
+                Value<int?> serviceId = const Value.absent(),
+                Value<int> cashPart = const Value.absent(),
               }) => DebtsCompanion.insert(
                 id: id,
                 kind: kind,
@@ -12177,6 +12911,8 @@ class $$DebtsTableTableManager
                 firstDue: firstDue,
                 installments: installments,
                 investmentId: investmentId,
+                serviceId: serviceId,
+                cashPart: cashPart,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -12189,6 +12925,7 @@ class $$DebtsTableTableManager
           prefetchHooksCallback:
               ({
                 investmentId = false,
+                serviceId = false,
                 transactionEntriesRefs = false,
                 investmentPaymentsRefs = false,
               }) {
@@ -12222,6 +12959,17 @@ class $$DebtsTableTableManager
                                 ._investmentIdTable(db),
                             referencedColumn: $$DebtsTableReferences
                                 ._investmentIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (serviceId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.serviceId,
+                            referencedTable: $$DebtsTableReferences
+                                ._serviceIdTable(db),
+                            referencedColumn: $$DebtsTableReferences
+                                ._serviceIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -12294,6 +13042,7 @@ typedef $$DebtsTableProcessedTableManager =
       Debt,
       PrefetchHooks Function({
         bool investmentId,
+        bool serviceId,
         bool transactionEntriesRefs,
         bool investmentPaymentsRefs,
       })
@@ -18681,6 +19430,8 @@ class $AppDatabaseManager {
       $$GiftsTableTableManager(_db, _db.gifts);
   $$InvestmentsTableTableManager get investments =>
       $$InvestmentsTableTableManager(_db, _db.investments);
+  $$CreditServicesTableTableManager get creditServices =>
+      $$CreditServicesTableTableManager(_db, _db.creditServices);
   $$DebtsTableTableManager get debts =>
       $$DebtsTableTableManager(_db, _db.debts);
   $$GoalsTableTableManager get goals =>

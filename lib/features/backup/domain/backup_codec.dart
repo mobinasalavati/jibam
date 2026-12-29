@@ -19,7 +19,7 @@ import '../../recurring/domain/recurring_schedule.dart';
 /// version 13 the recurring costs that have come due, version 14 the prices,
 /// the monthly saving and the bought goals. Older files are still
 /// read.
-const backupVersion = 14;
+const backupVersion = 15;
 
 class BackupData {
   const BackupData({
@@ -36,6 +36,7 @@ class BackupData {
     this.sales = const [],
     this.investmentTopUps = const [],
     this.gifts = const [],
+    this.creditServices = const [],
     this.debts = const [],
     this.investmentPayments = const [],
     this.claims = const [],
@@ -62,6 +63,7 @@ class BackupData {
   final List<InvestmentSale> sales;
   final List<InvestmentTopUp> investmentTopUps;
   final List<Gift> gifts;
+  final List<CreditService> creditServices;
   final List<Debt> debts;
   final List<InvestmentPayment> investmentPayments;
   final List<Claim> claims;
@@ -237,6 +239,10 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'description': s.description,
         },
     ],
+    'creditServices': [
+      for (final c in data.creditServices)
+        {'id': c.id, 'name': c.name, 'creditLimit': c.creditLimit},
+    ],
     'debts': [
       for (final d in data.debts)
         {
@@ -250,6 +256,8 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'firstDue': d.firstDue == null ? null : _seconds(d.firstDue!),
           'investmentId': d.investmentId,
           'installments': d.installments,
+          'serviceId': d.serviceId,
+          'cashPart': d.cashPart,
         },
     ],
     'investmentPayments': [
@@ -545,6 +553,19 @@ BackupData decodeBackup(String source) {
   _uniqueIds(transactions.map((t) => t.id));
   _uniqueIds(recurring.map((r) => r.id));
 
+  final creditServices = <CreditService>[
+    if (version >= 15)
+      for (final row in _rows(json, 'creditServices'))
+        CreditService(
+          id: _read<int>(row, 'id'),
+          name: _read<String>(row, 'name'),
+          creditLimit: _read<int>(row, 'creditLimit'),
+        ),
+  ];
+  final serviceIds = _uniqueIds(creditServices.map((c) => c.id));
+  if (creditServices.any((c) => c.creditLimit < 0)) {
+    throw const BackupFormatException('bad credit limit');
+  }
   final debts = <Debt>[
     if (version >= 4)
       for (final row in _rows(json, 'debts')) _debt(row, version),
@@ -562,6 +583,11 @@ BackupData decodeBackup(String source) {
         ),
   ];
   _checkDebtRows(debts, payments, investments, transactions);
+  if (debts.any(
+    (d) => d.serviceId != null && !serviceIds.contains(d.serviceId),
+  )) {
+    throw const BackupFormatException('unknown credit service');
+  }
 
   final claims = <Claim>[
     if (version >= 5)
@@ -655,6 +681,7 @@ BackupData decodeBackup(String source) {
     sales: sales,
     investmentTopUps: topUps,
     gifts: gifts,
+    creditServices: creditServices,
     debts: debts,
     investmentPayments: payments,
     claims: claims,
@@ -822,7 +849,8 @@ Debt _debt(Map<String, dynamic> row, int version) {
       ? _read<String?>(row, 'installments')
       : null;
   if (installments != null) {
-    var sum = paidBefore;
+    // What was paid before covers the first of them.
+    var sum = 0;
     try {
       for (final i in decodePlan(installments)) {
         sum += i.amount;
@@ -830,9 +858,17 @@ Debt _debt(Map<String, dynamic> row, int version) {
     } on FormatException {
       throw const BackupFormatException('bad installments');
     }
-    if (kind != DebtKind.purchase || monthly != null || sum != total) {
+    if (kind != DebtKind.purchase ||
+        monthly != null ||
+        sum != total ||
+        paidBefore > sum) {
       throw const BackupFormatException('bad installments');
     }
+  }
+  final serviceId = version >= 15 ? _read<int?>(row, 'serviceId') : null;
+  final cashPart = version >= 15 ? _read<int>(row, 'cashPart') : 0;
+  if (cashPart < 0 || (serviceId != null && kind != DebtKind.purchase)) {
+    throw const BackupFormatException('bad credit purchase');
   }
   return Debt(
     id: _read<int>(row, 'id'),
@@ -845,6 +881,8 @@ Debt _debt(Map<String, dynamic> row, int version) {
     firstDue: firstDue,
     installments: installments,
     investmentId: investmentId,
+    serviceId: serviceId,
+    cashPart: cashPart,
   );
 }
 
@@ -1024,7 +1062,8 @@ const _moneyKeys = {
   'investmentTopUps': ['amount'],
   'sales': ['amount'],
   'gifts': ['amount'],
-  'debts': ['total', 'paidBefore', 'monthly'],
+  'creditServices': ['creditLimit'],
+  'debts': ['total', 'paidBefore', 'monthly', 'cashPart'],
   'investmentPayments': ['amount'],
   'claims': ['amount'],
   'claimPayments': ['amount'],
