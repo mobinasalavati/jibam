@@ -11,7 +11,7 @@ import '../domain/limit_suggestion.dart';
 import 'providers/budget_provider.dart';
 import 'suggestion_card.dart';
 
-/// «پیشنهاد سقف», under the expense categories.
+/// «پیشنهاد سقف», under this month's limits.
 class LimitSuggestionSection extends ConsumerWidget {
   const LimitSuggestionSection({super.key});
 

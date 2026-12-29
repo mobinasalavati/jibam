@@ -22,6 +22,7 @@ import '../domain/debt_math.dart';
 import 'credit_purchase_form_screen.dart';
 import 'credit_service_form_screen.dart';
 import 'debt_card.dart';
+import 'month_card.dart';
 import 'providers/debts_provider.dart';
 
 /// What a service's card and page say about it.
@@ -39,7 +40,7 @@ import 'providers/debts_provider.dart';
   );
 }
 
-/// One credit service: its limit, what is due and its purchases.
+/// One credit service: its credit, its months and its purchases.
 class CreditServiceScreen extends ConsumerStatefulWidget {
   const CreditServiceScreen(this.serviceId, {super.key});
   final int serviceId;
@@ -133,20 +134,19 @@ class _State extends ConsumerState<CreditServiceScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('باقی‌مانده‌ی اعتبار', style: muted),
-              AmountText(summary.available, fontSize: 24),
+              Text('اعتبار مانده', style: muted),
+              AmountText(summary.available, fontSize: 28),
               Text(
-                'سقف ${maskable(context, formatNumber(service.creditLimit))}',
+                'اعتبار کل ${maskable(context, formatNumber(service.creditLimit))}',
                 style: muted,
               ),
-              if (summary.due > 0)
-                Text(
-                  'این ماه: ${maskable(context, formatNumber(summary.due))}',
-                  style: const TextStyle(fontSize: 13),
-                ),
             ],
           ),
         ),
+        if (own.any((s) => s.remaining > 0)) ...[
+          const SizedBox(height: 10),
+          MonthCard(own, ref.watch(nowProvider)),
+        ],
         if (summary.due > 0) ...[
           const SizedBox(height: 12),
           GradientButton(

@@ -4,6 +4,9 @@ import 'package:financial_management/features/debts/data/debt_check.dart';
 import 'package:financial_management/features/debts/domain/debt_math.dart';
 import 'package:financial_management/features/debts/domain/installment_plan.dart';
 import 'package:financial_management/core/database/database.dart';
+import 'package:financial_management/features/debts/domain/debt_category.dart';
+import 'package:financial_management/features/debts/presentation/debt_card.dart';
+import 'package:financial_management/features/debts/presentation/debt_category_screen.dart';
 import 'package:financial_management/features/debts/presentation/debt_detail_screen.dart';
 import 'package:financial_management/features/debts/presentation/debts_screen.dart';
 import 'package:financial_management/features/debts/presentation/loan_form_screen.dart';
@@ -133,6 +136,9 @@ void main() {
     expect(find.text('15,000,000 عقب‌افتاده'), findsOneWidget);
     // The months after this one, to the last installment.
     expect(find.widgetWithText(ChoiceChip, 'بهمن'), findsOneWidget);
+    // The settled ones are on their category's page.
+    await tester.pumpWidget(const SizedBox());
+    await show(tester, const DebtCategoryScreen(DebtCategory.purchases));
     expect(find.text('تسویه‌شده‌ها'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('یخچال')).dy,
@@ -175,7 +181,7 @@ void main() {
     expect(inList(formatJalaliDate(DateTime(2027, 1, 21))), findsOneWidget);
     // The month's sum and its one row.
     expect(find.text('10,000,000'), findsNWidgets(2));
-    expect(find.textContaining('عقب‌افتاده'), findsNothing);
+    expect(find.text('15,000,000 عقب‌افتاده'), findsNothing);
   });
 
   testWidgets('paying starts with the next installment', (tester) async {
@@ -329,7 +335,7 @@ void main() {
   ) async {
     await show(
       tester,
-      const DebtsScreen(),
+      const DebtCategoryScreen(DebtCategory.loans),
       debts: [loan.copyWith(firstDue: Value(DateTime(2027, 1, 2)))],
     );
 
@@ -347,7 +353,7 @@ void main() {
 
   testWidgets('a late installment says how late', (tester) async {
     // 1 Azar, seen on 6 Dey.
-    await show(tester, const DebtsScreen(), debts: [loan]);
+    await show(tester, const DebtCategoryScreen(DebtCategory.loans), debts: [loan]);
     expect(find.text('35 روز گذشته'), findsOneWidget);
   });
 
@@ -536,7 +542,11 @@ void main() {
   });
 
   testWidgets('hidden amounts hide every number', (tester) async {
-    for (final screen in [const DebtsScreen(), const DebtDetailScreen(4)]) {
+    for (final screen in [
+      const DebtsScreen(),
+      const DebtCategoryScreen(DebtCategory.loans),
+      const DebtDetailScreen(4),
+    ]) {
       await tester.pumpWidget(const SizedBox());
       await show(tester, screen, hidden: true);
       expect(find.textContaining(',000'), findsNothing);
@@ -645,16 +655,20 @@ void main() {
     tester,
   ) async {
     const note = '5,000,000 تومان پرداختِ ثبت‌شده جدا حساب شده؛ اینجا ننویس';
-    await show(tester, const DebtsScreen(), debts: [loan]);
-    await tester.tap(find.text('وام بانک').last);
+    await show(tester, const DebtCategoryScreen(DebtCategory.loans), debts: [loan]);
+    await tester.tap(find.widgetWithText(DebtCard, 'وام بانک'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('ویرایش'));
     await tester.pumpAndSettle();
     expect(find.text(note), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
-    await show(tester, const DebtsScreen(), debts: [phone]);
-    await tester.tap(find.text('گوشی'));
+    await show(
+      tester,
+      const DebtCategoryScreen(DebtCategory.purchases),
+      debts: [phone],
+    );
+    await tester.tap(find.widgetWithText(DebtCard, 'گوشی'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('ویرایش'));
     await tester.pumpAndSettle();

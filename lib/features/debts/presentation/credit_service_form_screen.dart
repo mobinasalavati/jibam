@@ -60,7 +60,7 @@ class _State extends ConsumerState<CreditServiceFormScreen> {
     final confirmed = await confirmDelete(
       context,
       title: 'حذف سرویس',
-      message: 'خریدها و تراکنش‌هایش می‌مانند.',
+      message: 'خریدها و تراکنش‌هایش می‌مانند و به «خرید قسطی» می‌روند.',
     );
     if (!confirmed || _saving || !mounted) return;
     _saving = true;
@@ -98,7 +98,7 @@ class _State extends ConsumerState<CreditServiceFormScreen> {
         const SizedBox(height: 16),
         AmountField(
           controller: _limit,
-          label: 'سقف اعتبار',
+          label: 'اعتبار کل',
           validator: validateAmount,
         ),
       ],

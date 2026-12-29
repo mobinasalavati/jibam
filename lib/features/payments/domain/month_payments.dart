@@ -141,7 +141,6 @@ class PaidLine {
     this.dues = const [],
     this.transactionId,
     this.investmentPaymentId,
-    this.canUndo = true,
     this.varies = false,
   });
 
@@ -157,15 +156,13 @@ class PaidLine {
   final int? transactionId;
   final int? investmentPaymentId;
 
-  /// Not what was paid before the schedule: removing it would only add to the
-  /// end of the plan.
-  final bool canUndo;
-
   /// An installment whose amount differs from month to month.
   final bool varies;
 }
 
-/// The recurring costs and installments paid in this month, newest first.
+/// The recurring costs and installments paid in this month, newest first. Not
+/// what was paid before the schedule, or on the day of a purchase: that is
+/// part of the buying.
 List<PaidLine> paidThisMonth({
   required List<TransactionEntry> transactions,
   required List<InvestmentPayment> investmentPayments,
@@ -185,6 +182,12 @@ List<PaidLine> paidThisMonth({
   final lines = <PaidLine>[];
   final grouped = <int, List<(TransactionEntry, RecurringDue)>>{};
 
+  bool atBuying(int? debtId, DateTime date) {
+    final state = byDebt[debtId];
+    if (state == null || state.debt.kind == DebtKind.loan) return false;
+    return daysUntil(date, state.date) == 0;
+  }
+
   String nameOf(TransactionEntry t) =>
       byDebt[t.debtId]?.name ??
       (t.note.isNotEmpty
@@ -192,7 +195,10 @@ List<PaidLine> paidThisMonth({
           : categoryNames[t.categoryId] ?? 'بدون دسته');
 
   for (final t in transactions) {
-    if ((t.dueId == null && t.debtId == null) || !month.contains(t.date)) {
+    if ((t.dueId == null && t.debtId == null) ||
+        !month.contains(t.date) ||
+        t.beforeSchedule == true ||
+        atBuying(t.debtId, t.date)) {
       continue;
     }
     final due = dueById[t.dueId];
@@ -207,7 +213,6 @@ List<PaidLine> paidThisMonth({
         amount: t.amount,
         dues: [?due],
         transactionId: t.id,
-        canUndo: t.beforeSchedule != true,
         varies: byDebt[t.debtId]?.debt.installments != null,
       ),
     );
@@ -225,14 +230,17 @@ List<PaidLine> paidThisMonth({
     );
   }
   for (final p in investmentPayments) {
-    if (!month.contains(p.date)) continue;
+    if (!month.contains(p.date) ||
+        p.beforeSchedule == true ||
+        atBuying(p.debtId, p.date)) {
+      continue;
+    }
     lines.add(
       PaidLine(
         name: byDebt[p.debtId]?.name ?? 'قسط',
         date: p.date,
         amount: p.amount,
         investmentPaymentId: p.id,
-        canUndo: p.beforeSchedule != true,
         varies: byDebt[p.debtId]?.debt.installments != null,
       ),
     );

@@ -6,6 +6,8 @@ import 'package:financial_management/features/categories/presentation/categories
 import 'package:financial_management/features/claims/presentation/claims_screen.dart';
 import 'package:financial_management/features/debts/presentation/credit_purchase_form_screen.dart';
 import 'package:financial_management/features/debts/presentation/credit_service_screen.dart';
+import 'package:financial_management/features/debts/domain/debt_category.dart';
+import 'package:financial_management/features/debts/presentation/debt_category_screen.dart';
 import 'package:financial_management/features/debts/presentation/debts_screen.dart';
 import 'package:financial_management/features/payments/presentation/payments_screen.dart';
 import 'package:financial_management/features/gifts/presentation/gifts_screen.dart';
@@ -40,6 +42,9 @@ const pages = <HelpTopic, Widget>{
   HelpTopic.reports: ReportsScreen(),
   HelpTopic.investments: InvestmentsScreen(),
   HelpTopic.debts: DebtsScreen(),
+  HelpTopic.debtLoans: DebtCategoryScreen(DebtCategory.loans),
+  HelpTopic.debtPurchases: DebtCategoryScreen(DebtCategory.purchases),
+  HelpTopic.debtServices: DebtCategoryScreen(DebtCategory.services),
   HelpTopic.creditService: CreditServiceScreen(1),
   HelpTopic.creditPurchase: CreditPurchaseFormScreen(1),
   HelpTopic.payments: PaymentsScreen(),

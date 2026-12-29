@@ -151,6 +151,12 @@ class Goals extends Table {
 
   /// Investments are to be sold for it and no sale is recorded yet.
   BoolColumn get salePending => boolean().withDefault(const Constant(false))();
+
+  /// A house or a car, apart from the everyday things.
+  BoolColumn get isBig => boolean().withDefault(const Constant(true))();
+
+  /// 1 to 3: how much it is wanted. It orders the goals, nothing else.
+  IntColumn get stars => integer().withDefault(const Constant(1))();
 }
 
 /// Today's price of one unit of a held item, typed by the user. [key] is
@@ -410,7 +416,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openConnection());
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -542,6 +548,11 @@ class AppDatabase extends _$AppDatabase {
           investmentPayments,
           investmentPayments.enteredAt,
         );
+      }
+      // Before the gold move too. Older than 2, `goals` was just created whole.
+      if (from < 18) {
+        await _addMissingColumn(m, goals, goals.isBig);
+        await _addMissingColumn(m, goals, goals.stars);
       }
       if (from < 4) await moveGoldToInvestments(this);
       // After everything that copies amounts.

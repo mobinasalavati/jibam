@@ -18,9 +18,10 @@ import '../../recurring/domain/recurring_schedule.dart';
 /// amounts in hundredths, version 12 installments that differ each month,
 /// version 13 the recurring costs that have come due, version 14 the prices,
 /// the monthly saving and the bought goals, version 15 credit services, version
-/// 16 when each transaction and investment row was entered. Older files are
+/// 16 when each transaction and investment row was entered, 17 the kind and
+/// stars of goals. Older files are
 /// still read.
-const backupVersion = 16;
+const backupVersion = 17;
 
 class BackupData {
   const BackupData({
@@ -177,6 +178,8 @@ String encodeBackup(BackupData data, {required DateTime createdAt}) {
           'targetDate': _seconds(g.targetDate),
           'doneAt': g.doneAt == null ? null : _seconds(g.doneAt!),
           'salePending': g.salePending,
+          'isBig': g.isBig,
+          'stars': g.stars,
         },
     ],
     'prices': [
@@ -765,6 +768,8 @@ Goal _goal(Map<String, dynamic> row, int version) {
     targetDate: _date(row, 'targetDate'),
     doneAt: done == null ? null : _date(row, 'doneAt'),
     salePending: version >= 14 && _read<bool>(row, 'salePending'),
+    isBig: version < 17 || _read<bool>(row, 'isBig'),
+    stars: version < 17 ? 1 : _read<int>(row, 'stars').clamp(1, 3),
   );
 }
 

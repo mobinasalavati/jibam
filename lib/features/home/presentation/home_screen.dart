@@ -10,7 +10,6 @@ import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/time/now_provider.dart';
-import '../../../core/calendar/jalali_month.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
@@ -20,14 +19,11 @@ import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/page_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/wallet_art.dart';
-import '../../budget/presentation/budget_banner.dart';
-import '../../budget/domain/budget_status.dart';
-import '../../budget/presentation/providers/budget_provider.dart';
+import '../../budget/presentation/limits.dart';
 import '../../reports/domain/period_report.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
 import '../../investments/presentation/investments_screen.dart';
 import '../../transactions/presentation/entry_tile.dart';
-import '../../transactions/presentation/providers/transactions_provider.dart';
 import '../../transactions/presentation/transaction_form_screen.dart';
 import 'providers/hide_amounts_provider.dart';
 import 'providers/home_provider.dart';
@@ -100,8 +96,6 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
               const _Reminders(),
-              // Its messages spell out amounts.
-              if (!hidden) const BudgetBanner(),
               _MonthCard(report: dashboard.month),
               const SizedBox(height: 12),
               Row(
@@ -111,8 +105,8 @@ class HomeScreen extends ConsumerWidget {
                   Expanded(child: _SpendCard('خرج این هفته', dashboard.week)),
                 ],
               ),
-              if (!hidden) const _LimitsLeft(),
               const _Payments(),
+              const LimitsCard(),
               const SizedBox(height: 12),
               SectionTitle(
                 'آخرین تراکنش‌ها',
@@ -318,46 +312,6 @@ class _Payments extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const PaymentsScreen())),
-        ),
-      ),
-    );
-  }
-}
-
-/// What is left of each monthly limit not yet passed.
-class _LimitsLeft extends ConsumerWidget {
-  const _LimitsLeft();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final names = {
-      for (final c
-          in ref.watch(allCategoriesProvider).value ?? const <Category>[])
-        c.id: c.name,
-    };
-    final left = budgetStatuses(
-      budgets: ref.watch(budgetsProvider).value ?? const [],
-      transactions: ref.watch(allTransactionsProvider).value ?? const [],
-      month: JalaliMonth.of(ref.watch(nowProvider)),
-    ).where((s) => s.spent <= s.limit && names[s.categoryId] != null);
-    if (left.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final status in left)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Text(
-                  'از سقف ${names[status.categoryId]}: '
-                  '${formatToman(status.limit - status.spent)} مانده',
-                  style: const TextStyle(fontSize: 13),
-                ),
-              ),
-          ],
         ),
       ),
     );

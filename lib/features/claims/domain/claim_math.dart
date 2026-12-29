@@ -9,6 +9,12 @@ class ClaimState {
 
   int get paid => payments.fold(0, (sum, p) => sum + p.amount);
   int get remaining => claim.amount - paid;
+
+  /// Each settlement with what was still left after it.
+  List<({ClaimPayment payment, int left})> get history {
+    var left = claim.amount;
+    return [for (final p in payments) (payment: p, left: left -= p.amount)];
+  }
 }
 
 List<ClaimState> claimStates({

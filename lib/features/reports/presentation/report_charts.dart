@@ -99,8 +99,8 @@ class DonutChart extends StatelessWidget {
   }
 }
 
-/// Bars or a line over [values]. The first value is drawn on the right, as
-/// Persian reads.
+/// Bars or a line over [values]. The first value is drawn on the left, the way
+/// numbers are written.
 class TrendChart extends StatelessWidget {
   const TrendChart({
     super.key,
@@ -119,20 +119,19 @@ class TrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = values.length;
-    int source(int x) => count - 1 - x;
     final top = math.max(1, values.fold<int>(0, math.max)) * 1.15;
     // A month has too many days to name each.
     final every = (count / 8).ceil().clamp(1, 7);
 
     Widget bottom(double value, TitleMeta meta) {
       final x = value.round();
-      if (x != value || x < 0 || x >= count || source(x) % every != 0) {
+      if (x != value || x < 0 || x >= count || x % every != 0) {
         return const SizedBox.shrink();
       }
       return SideTitleWidget(
         meta: meta,
         child: Text(
-          labels[source(x)],
+          labels[x],
           style: TextStyle(fontSize: 10, color: context.palette.textMuted),
         ),
       );
@@ -140,8 +139,8 @@ class TrendChart extends StatelessWidget {
 
     final titles = FlTitlesData(
       topTitles: const AxisTitles(),
-      leftTitles: const AxisTitles(),
-      rightTitles: AxisTitles(
+      rightTitles: const AxisTitles(),
+      leftTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
           reservedSize: 40,
@@ -192,7 +191,7 @@ class TrendChart extends StatelessWidget {
                     if (event is FlTapUpEvent &&
                         spots != null &&
                         spots.isNotEmpty) {
-                      onSelected(source(spots.first.x.round()));
+                      onSelected(spots.first.x.round());
                     }
                   },
                 ),
@@ -202,11 +201,11 @@ class TrendChart extends StatelessWidget {
                     barWidth: 2.5,
                     spots: [
                       for (var x = 0; x < count; x++)
-                        FlSpot(x.toDouble(), values[source(x)].toDouble()),
+                        FlSpot(x.toDouble(), values[x].toDouble()),
                     ],
                     dotData: FlDotData(
                       getDotPainter: (spot, _, _, _) => FlDotCirclePainter(
-                        radius: source(spot.x.round()) == selected ? 6 : 2.5,
+                        radius: spot.x.round() == selected ? 6 : 2.5,
                         color: context.palette.primary,
                         strokeWidth: 0,
                       ),
@@ -240,7 +239,7 @@ class TrendChart extends StatelessWidget {
                       touchCallback: (event, response) {
                         final spot = response?.spot;
                         if (event is FlTapUpEvent && spot != null) {
-                          onSelected(source(spot.touchedBarGroupIndex));
+                          onSelected(spot.touchedBarGroupIndex);
                         }
                       },
                     ),
@@ -250,9 +249,9 @@ class TrendChart extends StatelessWidget {
                           x: x,
                           barRods: [
                             BarChartRodData(
-                              toY: values[source(x)].toDouble(),
+                              toY: values[x].toDouble(),
                               width: width,
-                              color: source(x) == selected
+                              color: x == selected
                                   ? context.palette.barSelected
                                   : context.palette.bar,
                               borderRadius: const BorderRadius.vertical(

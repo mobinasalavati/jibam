@@ -23,6 +23,7 @@ import '../../transactions/presentation/transaction_form_screen.dart';
 import '../domain/debt_math.dart';
 import 'loan_form_screen.dart';
 import 'payment_form_screen.dart';
+import 'debt_category_screen.dart';
 import 'providers/debts_provider.dart';
 import 'purchase_debt_form_screen.dart';
 import '../../../core/widgets/help_button.dart';
@@ -45,9 +46,9 @@ class DebtDetailScreen extends ConsumerWidget {
         appBar: AppBar(
           title: Text(state?.name ?? ''),
           actions: state == null
-              ? null
+              ? const [HelpButton(HelpTopic.debtPurchases)]
               : [
-                  const HelpButton(HelpTopic.debts),
+                  HelpButton(debtHelp(state.debt)),
                   IconButton(
                     tooltip: 'ویرایش',
                     icon: const Icon(Icons.edit_outlined),
@@ -192,19 +193,26 @@ class DebtDetailScreen extends ConsumerWidget {
     final investment = state.investment;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    // A credit purchase recorded its own transactions, so they go with it.
+    final credit = state.debt.serviceId != null || state.debt.cashPart > 0;
     final confirmed = await confirmDelete(
       context,
       title: 'حذف',
       message: investment != null
           ? 'این خرید و قسط‌های ثبت‌شده‌اش حذف می‌شود.'
+          : credit
+          ? 'این خرید حذف می‌شود و تراکنش‌هایش هم حذف می‌شود.'
           : 'این مورد حذف می‌شود. تراکنش‌هایش می‌مانند.',
     );
     if (!confirmed) return;
     final debts = ref.read(debtRepositoryProvider);
+    final creditPurchases = ref.read(creditRepositoryProvider);
     final investments = ref.read(investmentRepositoryProvider);
     try {
       if (investment != null) {
         await investments.deletePurchase(investment.id);
+      } else if (credit) {
+        await creditPurchases.removePurchase(state.debt.id);
       } else {
         await debts.delete(state.debt.id);
       }

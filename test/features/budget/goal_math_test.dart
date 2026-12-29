@@ -12,6 +12,8 @@ Goal goal(
   int saved = 0,
   bool counts = false,
 }) => Goal(
+  isBig: true,
+  stars: 1,
   id: 1,
   name: 'خانه',
   targetAmount: target,

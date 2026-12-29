@@ -3,7 +3,7 @@ import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/core/database/database_provider.dart';
 import 'package:financial_management/core/time/now_provider.dart';
-import 'package:financial_management/features/categories/presentation/categories_screen.dart';
+import 'package:financial_management/features/budget/presentation/budget_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,7 +73,7 @@ void main() {
           databaseProviderOverride(db),
           nowProvider.overrideWith((ref) => _now),
         ],
-        child: const MaterialApp(home: CategoriesScreen()),
+        child: const MaterialApp(home: BudgetScreen()),
       ),
     );
     await tester.pumpAndSettle();
@@ -117,20 +117,12 @@ void main() {
     expect(find.text('پذیرفتن پیشنهاد'), findsNothing);
   });
 
-  testWidgets('it is on the expense tab only', (tester) async {
-    await pump(tester);
-
-    await tap(tester, 'درآمد');
-
-    expect(find.text('پیشنهاد سقف'), findsNothing);
-  });
-
   testWidgets('hidden amounts hide the suggestion', (tester) async {
     await saving(400);
     final categories = await db.select(db.categories).get();
     await pumpScreen(
       tester,
-      const CategoriesScreen(),
+      const BudgetScreen(),
       db: db,
       entries: await db.select(db.transactionEntries).get(),
       budgets: const [],

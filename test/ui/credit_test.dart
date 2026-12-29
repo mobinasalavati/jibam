@@ -7,7 +7,9 @@ import 'package:financial_management/features/debts/data/credit_repository.dart'
 import 'package:financial_management/features/debts/data/debt_repository.dart';
 import 'package:financial_management/features/debts/presentation/credit_purchase_form_screen.dart';
 import 'package:financial_management/features/debts/presentation/credit_service_screen.dart';
-import 'package:financial_management/features/debts/presentation/debts_screen.dart';
+import 'package:financial_management/features/debts/presentation/debt_card.dart';
+import 'package:financial_management/features/debts/domain/debt_category.dart';
+import 'package:financial_management/features/debts/presentation/debt_category_screen.dart';
 import 'package:financial_management/features/debts/presentation/purchase_debt_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,10 +91,10 @@ void main() {
   testWidgets('a service is made and chosen inside the purchase form', (
     tester,
   ) async {
-    await pump(tester, const DebtsScreen());
+    await pump(tester, const DebtCategoryScreen(DebtCategory.purchases));
     expect(find.text('سرویس جدید'), findsNothing);
 
-    await tap(tester, find.text('خرید قسطی'));
+    await tap(tester, find.byKey(const Key('add-debt')));
     await tap(tester, find.text('سرویس جدید'));
     await tap(tester, find.text('تعریف سرویس تازه'));
     await tap(tester, find.text('ترب‌پی'));
@@ -100,7 +102,17 @@ void main() {
     await tap(tester, find.text('ذخیره'));
     await tap(tester, find.text('ترب‌پی'));
 
+    // Its page takes the form's place, and the purchase is made from there.
+    expect(find.byType(CreditServiceScreen), findsOneWidget);
+    expect(find.byType(PurchaseDebtFormScreen), findsNothing);
+    await tap(tester, find.text('خرید جدید'));
     expect(find.text('خرید از ترب‌پی'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'کفش');
+    await tester.enterText(find.byType(TextFormField).at(1), '400000');
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('ذخیره'));
+    expect(find.byType(CreditServiceScreen), findsOneWidget);
+    expect(find.widgetWithText(DebtCard, 'کفش'), findsOneWidget);
   });
 
   testWidgets('the ordinary form is shown first, and the services on request', (
@@ -123,7 +135,7 @@ void main() {
     tester,
   ) async {
     await buy(await service(), 'کفش', 4000000, paidCount: 0);
-    await pump(tester, const DebtsScreen());
+    await pump(tester, const DebtCategoryScreen(DebtCategory.services));
     final card = find.byKey(const Key('service-card'));
     Finder inCard(String text) =>
         find.descendant(of: card, matching: find.textContaining(text));
@@ -134,7 +146,7 @@ void main() {
     // The first installment and this month's end, both due this month.
     expect(inCard('2,000,000'), findsWidgets);
     expect(inCard('مانده: 4,000,000'), findsOneWidget);
-    expect(inCard('اعتبار آزاد: 0'), findsOneWidget);
+    expect(inCard('اعتبار مانده: 0'), findsOneWidget);
     expect(inCard('کفش'), findsOneWidget);
     expect(inCard('4 قسط مانده'), findsOneWidget);
   });
@@ -145,7 +157,7 @@ void main() {
     final id = await service();
     await buy(id, 'کفش', 4000000, paidCount: 1);
     await credit.payMonth(id, now: today);
-    await pump(tester, const DebtsScreen());
+    await pump(tester, const DebtCategoryScreen(DebtCategory.services));
 
     expect(find.textContaining('قسط بعدی'), findsOneWidget);
     expect(find.textContaining('روز مانده'), findsOneWidget);
@@ -158,7 +170,7 @@ void main() {
     await credit.save(name: 'دیجی‌پی', limit: 100);
     await pump(tester, const PurchaseDebtFormScreen());
     await tap(tester, find.text('سرویس جدید'));
-    expect(find.text('سقف 4,000,000'), findsOneWidget);
+    expect(find.text('اعتبار کل 4,000,000'), findsOneWidget);
 
     await tap(tester, find.byTooltip('ویرایش').last);
     await tap(tester, find.byTooltip('حذف'));
@@ -219,18 +231,109 @@ void main() {
     expect(find.text('جدا کردن از سرویس'), findsNothing);
   });
 
+  testWidgets('a deleted purchase takes its transactions with it', (
+    tester,
+  ) async {
+    final id = await service(8000000);
+    await buy(id, 'کفش', 4000000, paidCount: 1);
+    await pump(tester, CreditServiceScreen(id));
+    await tap(tester, find.widgetWithText(DebtCard, 'کفش'));
+    await tap(tester, find.byTooltip('حذف'));
+    expect(find.textContaining('تراکنش‌هایش هم حذف می‌شود'), findsOneWidget);
+    await tap(tester, find.text('حذف').last);
+
+    expect(await db.select(db.debts).get(), isEmpty);
+    expect(await entries(), isEmpty);
+  });
+
+  testWidgets('also when its service was deleted before', (tester) async {
+    // Part of it in cash, which still marks it as a credit purchase.
+    final id = await service(2000000);
+    await buy(id, 'کفش', 4000000);
+    await credit.delete(id);
+    await pump(tester, const DebtCategoryScreen(DebtCategory.purchases));
+    await tap(tester, find.widgetWithText(DebtCard, 'کفش'));
+    expect(await entries(), isNotEmpty);
+    await tap(tester, find.byTooltip('حذف'));
+    await tap(tester, find.text('حذف').last);
+
+    expect(await db.select(db.debts).get(), isEmpty);
+    expect(await entries(), isEmpty);
+  });
+
+  testWidgets('a deleted ordinary purchase keeps its transactions', (
+    tester,
+  ) async {
+    final debts = DebtRepository(db);
+    final id = await debts.savePurchase(name: 'میز', total: 900, date: today);
+    await debts.pay(id, amount: 300, date: today);
+    await pump(tester, const DebtCategoryScreen(DebtCategory.purchases));
+    await tap(tester, find.widgetWithText(DebtCard, 'میز'));
+    await tap(tester, find.byTooltip('حذف'));
+    await tap(tester, find.text('حذف').last);
+
+    expect(await db.select(db.debts).get(), isEmpty);
+    expect(await entries(), hasLength(1));
+  });
+
+  testWidgets('the service with the nearest installment is at the top', (
+    tester,
+  ) async {
+    await buy(await service(), 'کفش', 4000000);
+    await credit.save(name: 'دیجی‌پی', limit: 4000000);
+    final later = (await db.select(db.creditServices).get()).last.id;
+    await credit.buy(
+      serviceId: later,
+      name: 'کیف',
+      price: 4000000,
+      date: today,
+      now: today,
+      paidCount: 0,
+      asExpense: true,
+    );
+    await pump(tester, const DebtCategoryScreen(DebtCategory.services));
+
+    expect(
+      tester.getTopLeft(find.text('دیجی‌پی')).dy,
+      lessThan(tester.getTopLeft(find.text('اسنپ‌پی')).dy),
+    );
+  });
+
+  testWidgets('the service page shows its credit and its months', (
+    tester,
+  ) async {
+    final id = await service(8000000);
+    await buy(id, 'کفش', 4000000, paidCount: 0);
+    await pump(tester, CreditServiceScreen(id));
+
+    expect(find.text('اعتبار مانده'), findsOneWidget);
+    expect(find.text('اعتبار کل 8,000,000'), findsOneWidget);
+    expect(find.byKey(const Key('month-installments')), findsOneWidget);
+  });
+
+  testWidgets('the service list hides the credit with the eye', (tester) async {
+    await SharedPreferencesAsync().setBool('hide_home_amounts', true);
+    await service();
+    await pump(tester, const PurchaseDebtFormScreen());
+    await tap(tester, find.text('سرویس جدید'));
+
+    expect(find.textContaining('4,000,000'), findsNothing);
+  });
+
   testWidgets('a deleted service leaves its purchases', (tester) async {
     final id = await service();
     await buy(id, 'کفش', 4000000);
-    await pump(tester, const DebtsScreen());
+    await pump(tester, const DebtCategoryScreen(DebtCategory.services));
     await tap(tester, find.text('اسنپ‌پی'));
     await tap(tester, find.byTooltip('ویرایش'));
     await tap(tester, find.byTooltip('حذف'));
-    expect(find.text('خریدها و تراکنش‌هایش می‌مانند.'), findsOneWidget);
+    expect(find.text('خریدها و تراکنش‌هایش می‌مانند و به «خرید قسطی» می‌روند.'), findsOneWidget);
     await tap(tester, find.text('حذف'));
 
     expect(await db.select(db.creditServices).get(), isEmpty);
     expect(find.byType(CreditServiceScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, const DebtCategoryScreen(DebtCategory.purchases));
     expect(find.textContaining('3 قسط مانده'), findsOneWidget);
   });
 

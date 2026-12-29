@@ -1,32 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/calendar/jalali_month.dart';
 import '../../../core/theme/app_palette.dart';
-import '../../../core/database/database.dart';
 import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
-import '../../../core/utils/date_format.dart';
-import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
-import '../../../core/widgets/gradient_button.dart';
+import '../../../core/widgets/help_button.dart';
 import '../../../core/widgets/hidden_amounts.dart';
-import '../../../core/widgets/page_header.dart';
+import '../../../core/widgets/icon_box.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../home/presentation/providers/hide_amounts_provider.dart';
 import '../../investments/presentation/labels.dart';
+import '../domain/debt_category.dart';
 import '../domain/debt_math.dart';
-import '../domain/installment_plan.dart';
-import 'debt_card.dart';
-import 'debt_messages.dart';
-import 'loan_form_screen.dart';
+import 'debt_category_screen.dart';
+import 'month_card.dart';
 import 'providers/debts_provider.dart';
-import 'purchase_debt_form_screen.dart';
-import 'service_card.dart';
-import '../../../core/widgets/help_button.dart';
 
-/// Loans and installment purchases at a glance.
+/// Every installment month by month, and the way into each kind.
 class DebtsScreen extends ConsumerWidget {
   const DebtsScreen({super.key});
 
@@ -34,8 +26,7 @@ class DebtsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final states = ref.watch(debtStatesProvider);
     final services = ref.watch(creditServicesProvider).value ?? const [];
-    void open(Widget screen) =>
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    final now = ref.watch(nowProvider);
 
     return HiddenAmounts(
       hidden: ref.watch(hideAmountsProvider),
@@ -44,218 +35,80 @@ class DebtsScreen extends ConsumerWidget {
           title: const Text('وام و قسط‌ها'),
           actions: const [HelpButton(HelpTopic.debts)],
         ),
-        bottomAction: Row(
-          children: [
-            Expanded(
-              child: GradientButton(
-                label: 'وام جدید',
-                onPressed: () => open(const LoanFormScreen()),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                ),
-                onPressed: () => open(const PurchaseDebtFormScreen()),
-                child: const Text('خرید قسطی'),
-              ),
-            ),
-          ],
-        ),
         body: states.when(
           loading: () => const LoadingView(),
           error: (error, _) => ErrorView(error),
-          data: (all) =>
-              _list(context, all, services, ref.watch(nowProvider)),
+          data: (all) => ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            children: [
+              if (all.isEmpty)
+                const EmptyState(
+                  'هنوز قسطی ثبت نکرده‌ای. یکی از دسته‌های پایین را باز کن.',
+                  icon: Icons.account_balance_outlined,
+                )
+              else
+                MonthCard(
+                  all,
+                  now,
+                  serviceNames: {for (final s in services) s.id: s.name},
+                ),
+              for (final category in DebtCategory.values) ...[
+                const SizedBox(height: 10),
+                _CategoryCard(category, inCategory(category, all)),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
-
-  Widget _list(
-    BuildContext context,
-    List<DebtState> all,
-    List<CreditService> services,
-    DateTime now,
-  ) {
-    // A service's purchases are listed in its own card.
-    final own = [
-      for (final s in all)
-        if (s.debt.serviceId == null) s,
-    ];
-    final open = [
-      for (final s in own)
-        if (s.remaining > 0) s,
-    ];
-    final settled = [
-      for (final s in own)
-        if (s.remaining <= 0) s,
-    ];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      children: [
-        if (all.isEmpty)
-          const EmptyState(
-            'وام‌ها و خریدهای قسطی‌ات را اینجا ثبت کن.\n$paidOnlyHint',
-            icon: Icons.account_balance_outlined,
-          )
-        else
-          _Totals(all, now),
-        for (final service in services) ...[
-          const SizedBox(height: 10),
-          ServiceCard(service, all, now),
-        ],
-        for (final state in open) ...[
-          const SizedBox(height: 10),
-          DebtCard(state),
-        ],
-        if (settled.isNotEmpty) ...[
-          const SectionTitle('تسویه‌شده‌ها'),
-          for (final state in settled) ...[
-            DebtCard(state),
-            const SizedBox(height: 10),
-          ],
-        ],
-      ],
-    );
-  }
 }
 
-/// The installments of the month that is tapped, this one at first, with their
-/// sum large; and all that is left, small.
-class _Totals extends StatefulWidget {
-  const _Totals(this.states, this.now);
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard(this.category, this.states);
+  final DebtCategory category;
   final List<DebtState> states;
-  final DateTime now;
-
-  @override
-  State<_Totals> createState() => _TotalsState();
-}
-
-class _TotalsState extends State<_Totals> {
-  /// Null stands for this month, so that it follows the calendar.
-  JalaliMonth? _picked;
 
   @override
   Widget build(BuildContext context) {
+    final summary = categorySummary(states);
     final muted = TextStyle(fontSize: 12, color: context.palette.textMuted);
-    final states = widget.states;
-    final left = states.fold(
-      0,
-      (sum, s) => s.remaining > 0 ? sum + s.remaining : sum,
-    );
-    final months = installmentMonths(states, widget.now);
-    // Without a schedule there is no month to speak of.
-    if (months.isEmpty) {
-      return AppCard(
-        radius: 22,
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('مانده‌ی کل', style: muted),
-            AmountText(left, fontSize: 24),
-          ],
-        ),
-      );
-    }
-    var index = months.indexWhere((e) => e.$1 == _picked);
-    if (index < 0) index = 0;
-    final (month, list) = months[index];
-    final sum = list.fold(0, (sum, e) => sum + e.$2.amount);
-    final late = index == 0 ? states.fold(0, (sum, s) => sum + s.overdue) : 0;
+    String money(int amount) => maskable(context, formatToman(amount));
     return AppCard(
-      radius: 22,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (var k = 0; k < months.length; k++)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: ChoiceChip(
-                      // A year on, the same month name comes round again.
-                      label: Text(
-                        k < 12
-                            ? months[k].$1.name
-                            : '${months[k].$1.name} ${months[k].$1.year}',
-                      ),
-                      selected: k == index,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(
-                        () => _picked = k == 0 ? null : months[k].$1,
+      key: Key('category-${category.name}'),
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: IconBox(switch (category) {
+          DebtCategory.loans => Icons.account_balance_outlined,
+          DebtCategory.purchases => Icons.shopping_bag_outlined,
+          DebtCategory.services => Icons.credit_card_outlined,
+        }),
+        title: Text(
+          categoryTitle(category),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: summary.left <= 0
+            ? Text('قسطی نداری', style: muted)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (summary.thisMonth case final amount?)
+                    Text('تا آخر این ماه: ${money(amount)}', style: muted),
+                  Text('مانده: ${money(summary.left)}', style: muted),
+                  if (summary.overdue > 0)
+                    Text(
+                      '${money(summary.overdue)} عقب‌افتاده',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.palette.expense,
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            index == 0
-                ? 'تا آخر این ماه (${month.name})'
-                : 'قسط‌های ${month.name}',
-            style: muted,
-          ),
-          AmountText(sum, fontSize: 24),
-          if (late > 0)
-            Text(
-              '${maskable(context, formatNumber(late))} عقب‌افتاده',
-              style: TextStyle(fontSize: 12, color: context.palette.expense),
-            ),
-          const Divider(height: 20),
-          Column(
-            key: const Key('month-installments'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (list.isEmpty)
-                Text('قسطی در این ماه نیست', style: muted),
-              for (final (name, installment) in list)
-                _row(context, name, installment),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'مانده‌ی کل: ${maskable(context, formatToman(left))}',
-            style: muted,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _row(BuildContext context, String name, Installment installment) {
-    final late = daysUntil(installment.date, widget.now) < 0;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, style: const TextStyle(fontSize: 13)),
-                Text(
-                  formatJalaliDate(installment.date),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: late ? context.palette.expense : context.palette.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            maskable(context, formatNumber(installment.amount)),
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-          ),
-        ],
+                ],
+              ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => DebtCategoryScreen(category)),
+        ),
       ),
     );
   }

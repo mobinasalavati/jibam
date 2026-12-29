@@ -236,7 +236,7 @@ void main() {
     expect(await entries(), isEmpty);
   });
 
-  testWidgets('what was paid before the schedule has no way back', (
+  testWidgets('what was paid before the schedule is not listed', (
     tester,
   ) async {
     await open(
@@ -260,8 +260,7 @@ void main() {
       },
     );
 
-    expect(find.text('پرداخت‌شده در این ماه'), findsOneWidget);
-    expect(find.widgetWithText(TextButton, 'برگشت'), findsNothing);
+    expect(find.text('پرداخت‌شده در این ماه'), findsNothing);
   });
 
   testWidgets('a skipped row is brought back', (tester) async {

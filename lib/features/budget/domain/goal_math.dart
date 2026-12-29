@@ -10,6 +10,14 @@ List<Goal> withInvestments(List<Goal> goals, int invested) => [
         : goal,
 ];
 
+/// Big goals first, then the everyday ones; in each, the more stars the
+/// higher, and the older of two alike.
+List<Goal> goalsInOrder(Iterable<Goal> goals) => [...goals]
+  ..sort((a, b) {
+    if (a.isBig != b.isBig) return a.isBig ? -1 : 1;
+    return a.stars != b.stars ? b.stars - a.stars : a.id - b.id;
+  });
+
 bool isReached(Goal goal) => goal.savedAmount >= goal.targetAmount;
 
 /// How far the goal is, rounded down: 100 only when it is reached.

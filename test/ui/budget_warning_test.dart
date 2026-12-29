@@ -241,12 +241,12 @@ void main() {
       const HomeScreen(),
       now: () => current,
     );
-    expect(find.textContaining('از سقف بیشتر شده است'), findsOneWidget);
+    expect(find.textContaining('1 دسته از سقف گذشته'), findsOneWidget);
 
     current = now.add(const Duration(days: 40));
     container.invalidate(nowProvider);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('از سقف بیشتر شده است'), findsNothing);
+    expect(find.textContaining('دسته از سقف گذشته'), findsNothing);
   });
 }

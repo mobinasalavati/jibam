@@ -381,12 +381,10 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           '${maskable(context, formatNumber(paid.amount))}'
           '${paid.count > 1 ? ' · ${paid.count} نوبت' : ''}',
         ),
-        trailing: paid.canUndo
-            ? TextButton(
-                onPressed: () => _takeBack(context, paid, now),
-                child: const Text('برگشت'),
-              )
-            : null,
+        trailing: TextButton(
+          onPressed: () => _takeBack(context, paid, now),
+          child: const Text('برگشت'),
+        ),
       );
 
   Future<void> _takeBack(

@@ -87,15 +87,16 @@ class DebtState {
 /// scheduled.
 List<(JalaliMonth, List<(String, Installment)>)> installmentMonths(
   List<DebtState> states,
-  DateTime now,
-) {
+  DateTime now, {
+  String Function(DebtState)? label,
+}) {
   final current = JalaliMonth.of(now);
   final byMonth = <JalaliMonth, List<(String, Installment)>>{};
   for (final state in states) {
     for (final i in state.upcoming) {
       var month = JalaliMonth.of(i.date);
       if (month.compareTo(current) < 0) month = current;
-      byMonth.putIfAbsent(month, () => []).add((state.name, i));
+      byMonth.putIfAbsent(month, () => []).add((label?.call(state) ?? state.name, i));
     }
   }
   if (byMonth.isEmpty) return const [];

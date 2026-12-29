@@ -13,7 +13,10 @@ import '../data/debt_check.dart';
 import '../domain/debt_math.dart';
 import '../domain/installment_plan.dart';
 import '../../investments/presentation/quantity_field.dart';
-import 'credit_purchase_form_screen.dart';
+import '../../../core/widgets/hidden_amounts.dart';
+import '../../home/presentation/providers/hide_amounts_provider.dart';
+import '../../investments/presentation/labels.dart';
+import 'credit_service_screen.dart';
 import 'credit_service_form_screen.dart';
 import 'debt_messages.dart';
 import 'installment_rows.dart';
@@ -148,15 +151,17 @@ class _PurchaseDebtFormScreenState
     onSelectionChanged: (value) => setState(() => _byService = value.single),
   );
 
-  /// The services to buy through. The purchase's own form takes this page's
-  /// place, so that saving it goes back to the debts.
+  /// The services to buy through. A service's page takes this page's place,
+  /// and the purchase is made from there.
   Widget _services() {
     final services =
         ref.watch(creditServicesProvider).value ?? const <CreditService>[];
     void open(Widget screen) => Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => screen));
-    return AppScaffold(
+    return HiddenAmounts(
+      hidden: ref.watch(hideAmountsProvider),
+      child: AppScaffold(
       appBar: AppBar(
         title: const Text('خرید قسطی'),
         actions: const [HelpButton(HelpTopic.purchaseForm)],
@@ -171,7 +176,12 @@ class _PurchaseDebtFormScreenState
               padding: EdgeInsets.zero,
               child: ListTile(
                 title: Text(service.name),
-                subtitle: Text('سقف ${formatNumber(service.creditLimit)}'),
+                subtitle: Builder(
+                  builder: (context) => Text(
+                    'اعتبار کل '
+                    '${maskable(context, formatNumber(service.creditLimit))}',
+                  ),
+                ),
                 trailing: IconButton(
                   tooltip: 'ویرایش',
                   icon: const Icon(Icons.edit_outlined),
@@ -180,7 +190,7 @@ class _PurchaseDebtFormScreenState
                 ),
                 onTap: () => Navigator.of(context).pushReplacement(
                   MaterialPageRoute(
-                    builder: (_) => CreditPurchaseFormScreen(service.id),
+                    builder: (_) => CreditServiceScreen(service.id),
                   ),
                 ),
               ),
@@ -193,6 +203,7 @@ class _PurchaseDebtFormScreenState
             onPressed: () => open(const CreditServiceFormScreen()),
           ),
         ],
+      ),
       ),
     );
   }

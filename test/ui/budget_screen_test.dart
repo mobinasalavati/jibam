@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/core/database/database_provider.dart';
 import 'package:financial_management/core/time/now_provider.dart';
+import 'package:financial_management/core/widgets/gradient_button.dart';
 import 'package:financial_management/features/budget/presentation/budget_screen.dart';
 import 'package:financial_management/features/budget/presentation/goal_form_screen.dart';
 import 'package:financial_management/features/home/presentation/home_screen.dart';
@@ -49,6 +50,8 @@ Goal _goal({
   bool counts = false,
 }) =>
     Goal(
+      isBig: true,
+      stars: 1,
       id: id,
       name: 'خانه',
       targetAmount: target,
@@ -110,7 +113,100 @@ void main() {
     expect(find.text('ماهی چقدر: 270,000 تومان'), findsOneWidget);
     expect(find.textContaining('هر تاریخ یعنی'), findsOneWidget);
     expect(find.textContaining('سرمایه برای این هدف'), findsOneWidget);
-    expect(find.text('پیشنهاد سقف'), findsNothing);
+  });
+
+  testWidgets('goals come in two groups, above the limits', (tester) async {
+    await pumpScreen(
+      tester,
+      const BudgetScreen(),
+      size: const Size(360, 1600),
+      goals: [
+        _goal().copyWith(name: 'دوره', isBig: false, stars: 3),
+        _goal(id: 2).copyWith(name: 'ماشین'),
+        _goal(id: 3).copyWith(name: 'خانه', stars: 3),
+      ],
+      budgets: const [
+        Budget(categoryId: 1, monthlyLimit: 1000, isFixed: false),
+      ],
+      now: _now,
+    );
+
+    final order = [
+      for (final text in [
+        'هدف‌های بزرگ',
+        'خانه',
+        'ماشین',
+        'خریدهای روزمره',
+        'دوره',
+        'سقف‌های این ماه',
+        'پیشنهاد سقف',
+      ])
+        tester.getTopLeft(find.text(text)).dy,
+    ];
+    expect(order, [...order]..sort());
+    expect(find.widgetWithText(GradientButton, 'هدف تازه'), findsOneWidget);
+  });
+
+  testWidgets('a group without goals is left out', (tester) async {
+    await pump(tester, goals: [_goal()]);
+
+    expect(find.text('هدف‌های بزرگ'), findsOneWidget);
+    expect(find.text('خریدهای روزمره'), findsNothing);
+  });
+
+  testWidgets('home has one card for the limits, which opens them', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      const HomeScreen(),
+      size: const Size(360, 1600),
+      entries: [
+        _on(1, _now, 1500, TransactionType.expense),
+        _on(2, _now, 200, TransactionType.expense, 2),
+      ],
+      budgets: const [
+        Budget(categoryId: 1, monthlyLimit: 1000, isFixed: false),
+        Budget(categoryId: 2, monthlyLimit: 1000, isFixed: false),
+      ],
+      now: _now,
+    );
+
+    final card = find.byKey(const Key('limits-card'));
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text('800 تومان مانده · 1 دسته از سقف گذشته'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('از سقف خوراکی'), findsNothing);
+    expect(
+      tester.getTopLeft(card).dy,
+      greaterThan(tester.getTopLeft(find.text('پرداخت‌های این ماه')).dy),
+    );
+
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.text('1,500 تومان از 1,000 تومان'), findsOneWidget);
+    expect(find.textContaining('از سقف بیشتر شده است'), findsOneWidget);
+  });
+
+  testWidgets('without a limit home has no card for them', (tester) async {
+    await pumpScreen(tester, const HomeScreen());
+
+    expect(find.byKey(const Key('limits-card')), findsNothing);
+  });
+
+  testWidgets('the goal form asks the kind and the stars', (tester) async {
+    await pumpScreen(tester, const GoalFormScreen());
+
+    expect(find.text('بزرگ'), findsOneWidget);
+    expect(find.text('روزمره'), findsOneWidget);
+    expect(find.byIcon(Icons.star), findsOneWidget);
+    await tester.tap(find.byKey(const Key('star-3')));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.star), findsNWidgets(3));
   });
 
   testWidgets('a reached goal and one without a saving say so', (tester) async {
@@ -147,7 +243,7 @@ void main() {
     final bars = tester.widgetList<LinearProgressIndicator>(
       find.byType(LinearProgressIndicator),
     );
-    expect(bars.last.value, 0);
+    expect(bars.first.value, 0);
   });
 
   testWidgets('the goal form asks no date', (tester) async {
@@ -233,6 +329,14 @@ void main() {
       await tap(tester, find.text('ذخیره'));
       expect(find.text('خودرو'), findsOneWidget);
       expect((await db.select(db.goals).get()).single.savedAmount, 0);
+
+      await tap(tester, find.text('خودرو'));
+      await tap(tester, find.text('روزمره'));
+      await tap(tester, find.byKey(const Key('star-2')));
+      await tap(tester, find.text('ذخیره'));
+      final saved = (await db.select(db.goals).get()).single;
+      expect((saved.isBig, saved.stars), (false, 2));
+      expect(find.text('خریدهای روزمره'), findsOneWidget);
 
       await tap(tester, find.text('خودرو'));
       await tester.enterText(find.byType(TextFormField).at(1), '6000');

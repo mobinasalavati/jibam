@@ -40,6 +40,6 @@ void main() {
           CreditServicesCompanion.insert(name: 'اسنپ‌پی', creditLimit: 3000),
         );
     expect((await db.select(db.creditServices).get()).single.id, id);
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
   });
 }

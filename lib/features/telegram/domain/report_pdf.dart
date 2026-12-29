@@ -489,7 +489,7 @@ List<ui.Picture> drawReport(
 
   if (document.goals.isNotEmpty) {
     heading('هدف‌ها (امروز)');
-    for (final goal in document.goals) {
+    for (final goal in goalsInOrder(document.goals)) {
       line(
         goal.name,
         '${formatNumber(goal.savedAmount)} از '
@@ -741,16 +741,16 @@ void _bars(_Pages pages, List<String> names, List<int> amounts) {
   }
 }
 
-/// A line over time, the first value on the right.
+/// A line over time, the first value on the left.
 void _trend(_Pages pages, List<String> labels, List<int> amounts) {
   const height = 300.0;
-  const left = _margin;
-  const right = _width - _margin - 140;
+  const left = _margin + 140;
+  const right = _width - _margin;
   final top = amounts.fold<int>(1, math.max);
   final base = pages.y + height;
   final step = amounts.length < 2 ? 0.0 : (right - left) / (amounts.length - 1);
   Offset at(int i) =>
-      Offset(right - step * i, base - height * amounts[i] / top);
+      Offset(left + step * i, base - height * amounts[i] / top);
 
   final grid = Paint()
     ..color = _line
@@ -760,7 +760,7 @@ void _trend(_Pages pages, List<String> labels, List<int> amounts) {
     pages.canvas.drawLine(Offset(left, y), Offset(right, y), grid);
     pages.text(
       formatNumber(roundMoney((top * share).round())),
-      right: _width - _margin,
+      right: left - 10,
       top: y - 16,
       size: 18,
       color: _muted,

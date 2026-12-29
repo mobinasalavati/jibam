@@ -10,6 +10,8 @@ void main() {
   test('goals are told at today\'s prices, without the bought ones', () {
     final now = DateTime(2026, 12, 29);
     Goal goal(int id, {DateTime? doneAt}) => Goal(
+      isBig: true,
+      stars: 1,
       id: id,
       name: 'هدف $id',
       targetAmount: 5000,

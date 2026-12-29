@@ -150,6 +150,8 @@ BackupData sampleBackup() => BackupData(
   budgets: const [Budget(categoryId: 40, monthlyLimit: 500, isFixed: true)],
   goals: [
     Goal(
+      isBig: true,
+      stars: 1,
       id: 6,
       name: 'خانه',
       targetAmount: 1000000,

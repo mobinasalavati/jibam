@@ -40,6 +40,8 @@ class GoalRepository {
     int savedAmount = 0,
     DateTime? targetDate,
     bool countsInvestments = true,
+    bool isBig = true,
+    int stars = 1,
   }) async {
     _check(targetAmount, savedAmount);
     return _db
@@ -52,6 +54,8 @@ class GoalRepository {
             // The column is kept from when goals had a date; nothing reads it.
             targetDate: targetDate ?? DateTime.now(),
             countsInvestments: Value(countsInvestments),
+            isBig: Value(isBig),
+            stars: Value(stars),
           ),
         );
   }

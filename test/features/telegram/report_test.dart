@@ -64,6 +64,8 @@ void main() {
       recurring: const [],
       goals: [
         Goal(
+          isBig: true,
+          stars: 1,
           id: 1,
           name: 'خانه',
           targetAmount: 1000,

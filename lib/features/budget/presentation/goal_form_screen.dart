@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
@@ -23,6 +24,8 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
   late final TextEditingController _target;
   late final TextEditingController _saved;
   late bool _countsInvestments;
+  late bool _big;
+  late int _stars;
 
   bool get _isEditing => widget.goal != null;
 
@@ -41,6 +44,8 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
       },
     );
     _countsInvestments = goal?.countsInvestments ?? true;
+    _big = goal?.isBig ?? true;
+    _stars = goal?.stars ?? 1;
   }
 
   @override
@@ -67,6 +72,8 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
           targetAmount: target,
           savedAmount: saved,
           countsInvestments: _countsInvestments,
+          isBig: _big,
+          stars: _stars,
         ),
       );
     } else {
@@ -75,6 +82,8 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
         targetAmount: target,
         savedAmount: saved,
         countsInvestments: _countsInvestments,
+        isBig: _big,
+        stars: _stars,
       );
     }
     if (mounted) Navigator.of(context).pop();
@@ -109,6 +118,31 @@ class _GoalFormScreenState extends ConsumerState<GoalFormScreen> {
               : null,
         ),
         const SizedBox(height: 16),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: true, label: Text('بزرگ')),
+            ButtonSegment(value: false, label: Text('روزمره')),
+          ],
+          selected: {_big},
+          onSelectionChanged: (value) => setState(() => _big = value.single),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const Expanded(child: Text('چقدر مهم است؟')),
+            for (var k = 1; k <= 3; k++)
+              IconButton(
+                key: Key('star-$k'),
+                tooltip: '$k ستاره',
+                isSelected: k <= _stars,
+                icon: const Icon(Icons.star_border),
+                selectedIcon: const Icon(Icons.star),
+                color: context.palette.primary,
+                onPressed: () => setState(() => _stars = k),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
         AmountField(
           controller: _target,
           label: 'مبلغ هدف',

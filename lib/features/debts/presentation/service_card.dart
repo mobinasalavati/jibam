@@ -84,7 +84,12 @@ class ServiceCard extends StatelessWidget {
                     ],
                   ),
                   if (next == null)
-                    Text('قسطی باقی نمانده', style: muted)
+                    Text(
+                      left > 0
+                          ? 'مانده: ${maskable(context, formatToman(left))}'
+                          : 'قسطی باقی نمانده',
+                      style: muted,
+                    )
                   else ...[
                     Text(
                       thisMonth
@@ -99,7 +104,7 @@ class ServiceCard extends StatelessWidget {
                     ),
                   ],
                   Text(
-                    'اعتبار آزاد: ${maskable(context, formatNumber(available))}',
+                    'اعتبار مانده: ${maskable(context, formatNumber(available))}',
                     style: muted,
                   ),
                 ],

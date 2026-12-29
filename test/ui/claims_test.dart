@@ -117,6 +117,52 @@ void main() {
     expect(find.textContaining('مینا'), findsOneWidget);
   });
 
+  testWidgets('a part paid is written under the whole amount', (tester) async {
+    final debt = claim(2, 'رضا', 20000000, direction: ClaimDirection.iOwe);
+    await show(
+      tester,
+      const ClaimsScreen(),
+      claims: [debt],
+      payments: [
+        ClaimPayment(
+          id: 1,
+          claimId: 2,
+          amount: 5000000,
+          date: DateTime(2026, 12, 5),
+        ),
+        ClaimPayment(
+          id: 2,
+          claimId: 2,
+          amount: 3000000,
+          date: DateTime(2026, 12, 9),
+        ),
+      ],
+    );
+
+    expect(find.text('بدهی: 20,000,000 تومان'), findsOneWidget);
+    expect(
+      find.textContaining('دادم 5,000,000 · مانده 15,000,000'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('دادم 3,000,000 · مانده 12,000,000'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('each settlement on the detail says what was left', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const ClaimDetailScreen(1),
+      claims: [ali],
+      payments: [part],
+    );
+
+    expect(find.textContaining('مانده 200,000'), findsOneWidget);
+  });
+
   testWidgets('settling part of a claim from the list', (tester) async {
     await show(tester, const ClaimsScreen());
 

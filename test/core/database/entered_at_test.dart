@@ -140,6 +140,6 @@ void main() {
       isNull,
     );
     expect((await db.select(db.investments).get()).single.enteredAt, isNull);
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
   });
 }

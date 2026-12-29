@@ -50,9 +50,17 @@ class GoalCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                goal.name,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      goal.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  for (var k = 0; k < goal.stars; k++)
+                    Icon(Icons.star, size: 16, color: context.palette.primary),
+                ],
               ),
               const SizedBox(height: 8),
               Row(

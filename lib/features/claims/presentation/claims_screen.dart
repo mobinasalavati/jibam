@@ -232,7 +232,8 @@ class _ClaimCard extends StatelessWidget {
               Text(
                 // A settled card has no heading above it to say whose it is.
                 '${open ? '' : '${claim.person} · '}$side: '
-                '${maskable(context, formatToman(open ? state.remaining : claim.amount))}',
+                // The whole amount: what is left is written under it.
+                '${maskable(context, formatToman(claim.amount))}',
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -248,6 +249,17 @@ class _ClaimCard extends StatelessWidget {
                   color: context.palette.textMuted,
                 ),
               ),
+              for (final (:payment, :left) in state.history)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '${formatJalaliDate(payment.date)} · '
+                    '${mine ? 'گرفتم' : 'دادم'} '
+                    '${maskable(context, formatNumber(payment.amount))} · '
+                    'مانده ${maskable(context, formatNumber(left))}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
               if (open)
                 Align(
                   alignment: AlignmentDirectional.centerEnd,

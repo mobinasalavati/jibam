@@ -36,6 +36,6 @@ void main() {
     final entry = (await db.select(db.transactionEntries).get()).single;
     expect((entry.amount, entry.giftId), (50, null));
     expect(await db.select(db.gifts).get(), isEmpty);
-    expect(db.schemaVersion, 17);
+    expect(db.schemaVersion, 18);
   });
 }

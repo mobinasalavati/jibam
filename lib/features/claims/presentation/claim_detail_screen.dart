@@ -128,10 +128,14 @@ class ClaimDetailScreen extends ConsumerWidget {
         else
           AppListCard(
             children: [
-              for (final p in state.payments)
+              for (final (payment: p, :left) in state.history)
                 ListTile(
                   title: Text(maskable(context, formatToman(p.amount))),
-                  subtitle: Text(formatJalaliDate(p.date), style: muted),
+                  subtitle: Text(
+                    '${formatJalaliDate(p.date)} · '
+                    'مانده ${maskable(context, formatNumber(left))}',
+                    style: muted,
+                  ),
                   trailing: IconButton(
                     tooltip: 'حذف تسویه',
                     color: context.palette.expense,

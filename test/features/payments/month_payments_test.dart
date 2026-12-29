@@ -143,29 +143,63 @@ void main() {
 
     expect((line.count, line.amount, line.date), (3, 30, day(2, 3)));
     expect(line.dues.map((d) => d.id).toSet(), {1, 2, 3});
-    expect(line.canUndo, isTrue);
   });
 
-  test('what was paid before the schedule cannot be undone here', () {
-    final paid = paidThisMonth(
-      transactions: [expense(1, debtId: 7, beforeSchedule: true)],
-      investmentPayments: [
+  test('what was paid before, or at the buying itself, is not listed', () {
+    DebtState of(int id, DebtKind kind) => DebtState(
+      debt: Debt(
+        cashPart: 0,
+        id: id,
+        kind: kind,
+        name: 'x$id',
+        paidBefore: 0,
+      ),
+      investment: null,
+      name: 'x$id',
+      total: 300,
+      date: day(2, 1),
+      payments: const [],
+      nextDue: null,
+      nextDueAmount: 0,
+      dueByMonthEnd: 0,
+      overdue: 0,
+    );
+    InvestmentPayment invested(int id, int at, {bool? before}) =>
         InvestmentPayment(
-          id: 4,
-          debtId: 7,
-          amount: 10,
-          date: day(2, 2),
+          id: id,
+          debtId: 9,
+          amount: at,
+          date: day(2, at),
           note: '',
-          beforeSchedule: true,
-        ),
+          beforeSchedule: before,
+        );
+    final paid = paidThisMonth(
+      transactions: [
+        // Bought on the first: that day's payment is the buying.
+        expense(1, debtId: 8),
+        expense(2, debtId: 8),
+        expense(3, debtId: 8, beforeSchedule: true),
+        // A loan taken that day is no purchase.
+        expense(1, debtId: 7),
       ],
-      states: [debt()],
+      investmentPayments: [
+        invested(1, 1),
+        invested(2, 4),
+        invested(3, 5, before: true),
+      ],
+      states: [
+        of(7, DebtKind.loan),
+        of(8, DebtKind.purchase),
+        of(9, DebtKind.investment),
+      ],
       categoryNames: const {},
       now: day(2, 8),
     );
 
-    expect(paid.map((p) => p.canUndo), [false, false]);
-    expect(paid.map((p) => p.varies), [false, false]);
+    expect(
+      [for (final p in paid) (p.name, p.date)],
+      unorderedEquals([('x8', day(2, 2)), ('x7', day(2, 1)), ('x9', day(2, 4))]),
+    );
   });
 
   test('a payment of differing installments is marked', () {

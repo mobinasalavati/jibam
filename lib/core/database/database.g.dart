@@ -3431,6 +3431,29 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isBigMeta = const VerificationMeta('isBig');
+  @override
+  late final GeneratedColumn<bool> isBig = GeneratedColumn<bool>(
+    'is_big',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_big" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _starsMeta = const VerificationMeta('stars');
+  @override
+  late final GeneratedColumn<int> stars = GeneratedColumn<int>(
+    'stars',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3441,6 +3464,8 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     countsInvestments,
     doneAt,
     salePending,
+    isBig,
+    stars,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3517,6 +3542,18 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         ),
       );
     }
+    if (data.containsKey('is_big')) {
+      context.handle(
+        _isBigMeta,
+        isBig.isAcceptableOrUnknown(data['is_big']!, _isBigMeta),
+      );
+    }
+    if (data.containsKey('stars')) {
+      context.handle(
+        _starsMeta,
+        stars.isAcceptableOrUnknown(data['stars']!, _starsMeta),
+      );
+    }
     return context;
   }
 
@@ -3558,6 +3595,14 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         DriftSqlType.bool,
         data['${effectivePrefix}sale_pending'],
       )!,
+      isBig: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_big'],
+      )!,
+      stars: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stars'],
+      )!,
     );
   }
 
@@ -3582,6 +3627,12 @@ class Goal extends DataClass implements Insertable<Goal> {
 
   /// Investments are to be sold for it and no sale is recorded yet.
   final bool salePending;
+
+  /// A house or a car, apart from the everyday things.
+  final bool isBig;
+
+  /// 1 to 3: how much it is wanted. It orders the goals, nothing else.
+  final int stars;
   const Goal({
     required this.id,
     required this.name,
@@ -3591,6 +3642,8 @@ class Goal extends DataClass implements Insertable<Goal> {
     required this.countsInvestments,
     this.doneAt,
     required this.salePending,
+    required this.isBig,
+    required this.stars,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3605,6 +3658,8 @@ class Goal extends DataClass implements Insertable<Goal> {
       map['done_at'] = Variable<DateTime>(doneAt);
     }
     map['sale_pending'] = Variable<bool>(salePending);
+    map['is_big'] = Variable<bool>(isBig);
+    map['stars'] = Variable<int>(stars);
     return map;
   }
 
@@ -3620,6 +3675,8 @@ class Goal extends DataClass implements Insertable<Goal> {
           ? const Value.absent()
           : Value(doneAt),
       salePending: Value(salePending),
+      isBig: Value(isBig),
+      stars: Value(stars),
     );
   }
 
@@ -3637,6 +3694,8 @@ class Goal extends DataClass implements Insertable<Goal> {
       countsInvestments: serializer.fromJson<bool>(json['countsInvestments']),
       doneAt: serializer.fromJson<DateTime?>(json['doneAt']),
       salePending: serializer.fromJson<bool>(json['salePending']),
+      isBig: serializer.fromJson<bool>(json['isBig']),
+      stars: serializer.fromJson<int>(json['stars']),
     );
   }
   @override
@@ -3651,6 +3710,8 @@ class Goal extends DataClass implements Insertable<Goal> {
       'countsInvestments': serializer.toJson<bool>(countsInvestments),
       'doneAt': serializer.toJson<DateTime?>(doneAt),
       'salePending': serializer.toJson<bool>(salePending),
+      'isBig': serializer.toJson<bool>(isBig),
+      'stars': serializer.toJson<int>(stars),
     };
   }
 
@@ -3663,6 +3724,8 @@ class Goal extends DataClass implements Insertable<Goal> {
     bool? countsInvestments,
     Value<DateTime?> doneAt = const Value.absent(),
     bool? salePending,
+    bool? isBig,
+    int? stars,
   }) => Goal(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -3672,6 +3735,8 @@ class Goal extends DataClass implements Insertable<Goal> {
     countsInvestments: countsInvestments ?? this.countsInvestments,
     doneAt: doneAt.present ? doneAt.value : this.doneAt,
     salePending: salePending ?? this.salePending,
+    isBig: isBig ?? this.isBig,
+    stars: stars ?? this.stars,
   );
   Goal copyWithCompanion(GoalsCompanion data) {
     return Goal(
@@ -3693,6 +3758,8 @@ class Goal extends DataClass implements Insertable<Goal> {
       salePending: data.salePending.present
           ? data.salePending.value
           : this.salePending,
+      isBig: data.isBig.present ? data.isBig.value : this.isBig,
+      stars: data.stars.present ? data.stars.value : this.stars,
     );
   }
 
@@ -3706,7 +3773,9 @@ class Goal extends DataClass implements Insertable<Goal> {
           ..write('targetDate: $targetDate, ')
           ..write('countsInvestments: $countsInvestments, ')
           ..write('doneAt: $doneAt, ')
-          ..write('salePending: $salePending')
+          ..write('salePending: $salePending, ')
+          ..write('isBig: $isBig, ')
+          ..write('stars: $stars')
           ..write(')'))
         .toString();
   }
@@ -3721,6 +3790,8 @@ class Goal extends DataClass implements Insertable<Goal> {
     countsInvestments,
     doneAt,
     salePending,
+    isBig,
+    stars,
   );
   @override
   bool operator ==(Object other) =>
@@ -3733,7 +3804,9 @@ class Goal extends DataClass implements Insertable<Goal> {
           other.targetDate == this.targetDate &&
           other.countsInvestments == this.countsInvestments &&
           other.doneAt == this.doneAt &&
-          other.salePending == this.salePending);
+          other.salePending == this.salePending &&
+          other.isBig == this.isBig &&
+          other.stars == this.stars);
 }
 
 class GoalsCompanion extends UpdateCompanion<Goal> {
@@ -3745,6 +3818,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   final Value<bool> countsInvestments;
   final Value<DateTime?> doneAt;
   final Value<bool> salePending;
+  final Value<bool> isBig;
+  final Value<int> stars;
   const GoalsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -3754,6 +3829,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.countsInvestments = const Value.absent(),
     this.doneAt = const Value.absent(),
     this.salePending = const Value.absent(),
+    this.isBig = const Value.absent(),
+    this.stars = const Value.absent(),
   });
   GoalsCompanion.insert({
     this.id = const Value.absent(),
@@ -3764,6 +3841,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.countsInvestments = const Value.absent(),
     this.doneAt = const Value.absent(),
     this.salePending = const Value.absent(),
+    this.isBig = const Value.absent(),
+    this.stars = const Value.absent(),
   }) : name = Value(name),
        targetAmount = Value(targetAmount),
        targetDate = Value(targetDate);
@@ -3776,6 +3855,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Expression<bool>? countsInvestments,
     Expression<DateTime>? doneAt,
     Expression<bool>? salePending,
+    Expression<bool>? isBig,
+    Expression<int>? stars,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3786,6 +3867,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       if (countsInvestments != null) 'counts_investments': countsInvestments,
       if (doneAt != null) 'done_at': doneAt,
       if (salePending != null) 'sale_pending': salePending,
+      if (isBig != null) 'is_big': isBig,
+      if (stars != null) 'stars': stars,
     });
   }
 
@@ -3798,6 +3881,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Value<bool>? countsInvestments,
     Value<DateTime?>? doneAt,
     Value<bool>? salePending,
+    Value<bool>? isBig,
+    Value<int>? stars,
   }) {
     return GoalsCompanion(
       id: id ?? this.id,
@@ -3808,6 +3893,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       countsInvestments: countsInvestments ?? this.countsInvestments,
       doneAt: doneAt ?? this.doneAt,
       salePending: salePending ?? this.salePending,
+      isBig: isBig ?? this.isBig,
+      stars: stars ?? this.stars,
     );
   }
 
@@ -3838,6 +3925,12 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     if (salePending.present) {
       map['sale_pending'] = Variable<bool>(salePending.value);
     }
+    if (isBig.present) {
+      map['is_big'] = Variable<bool>(isBig.value);
+    }
+    if (stars.present) {
+      map['stars'] = Variable<int>(stars.value);
+    }
     return map;
   }
 
@@ -3851,7 +3944,9 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
           ..write('targetDate: $targetDate, ')
           ..write('countsInvestments: $countsInvestments, ')
           ..write('doneAt: $doneAt, ')
-          ..write('salePending: $salePending')
+          ..write('salePending: $salePending, ')
+          ..write('isBig: $isBig, ')
+          ..write('stars: $stars')
           ..write(')'))
         .toString();
   }
@@ -13339,6 +13434,8 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   Value<bool> countsInvestments,
   Value<DateTime?> doneAt,
   Value<bool> salePending,
+  Value<bool> isBig,
+  Value<int> stars,
 });
 typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<int> id,
@@ -13349,6 +13446,8 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<bool> countsInvestments,
   Value<DateTime?> doneAt,
   Value<bool> salePending,
+  Value<bool> isBig,
+  Value<int> stars,
 });
 
 final class $$GoalsTableReferences
@@ -13422,6 +13521,16 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
 
   ColumnFilters<bool> get salePending => $composableBuilder(
     column: $table.salePending,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isBig => $composableBuilder(
+    column: $table.isBig,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get stars => $composableBuilder(
+    column: $table.stars,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13499,6 +13608,16 @@ class $$GoalsTableOrderingComposer
     column: $table.salePending,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isBig => $composableBuilder(
+    column: $table.isBig,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get stars => $composableBuilder(
+    column: $table.stars,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$GoalsTableAnnotationComposer
@@ -13543,6 +13662,12 @@ class $$GoalsTableAnnotationComposer
     column: $table.salePending,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get isBig =>
+      $composableBuilder(column: $table.isBig, builder: (column) => column);
+
+  GeneratedColumn<int> get stars =>
+      $composableBuilder(column: $table.stars, builder: (column) => column);
 
   Expression<T> transactionEntriesRefs<T extends Object>(
     Expression<T> Function($$TransactionEntriesTableAnnotationComposer a) f,
@@ -13607,6 +13732,8 @@ class $$GoalsTableTableManager
                 Value<bool> countsInvestments = const Value.absent(),
                 Value<DateTime?> doneAt = const Value.absent(),
                 Value<bool> salePending = const Value.absent(),
+                Value<bool> isBig = const Value.absent(),
+                Value<int> stars = const Value.absent(),
               }) => GoalsCompanion(
                 id: id,
                 name: name,
@@ -13616,6 +13743,8 @@ class $$GoalsTableTableManager
                 countsInvestments: countsInvestments,
                 doneAt: doneAt,
                 salePending: salePending,
+                isBig: isBig,
+                stars: stars,
               ),
           createCompanionCallback:
               ({
@@ -13627,6 +13756,8 @@ class $$GoalsTableTableManager
                 Value<bool> countsInvestments = const Value.absent(),
                 Value<DateTime?> doneAt = const Value.absent(),
                 Value<bool> salePending = const Value.absent(),
+                Value<bool> isBig = const Value.absent(),
+                Value<int> stars = const Value.absent(),
               }) => GoalsCompanion.insert(
                 id: id,
                 name: name,
@@ -13636,6 +13767,8 @@ class $$GoalsTableTableManager
                 countsInvestments: countsInvestments,
                 doneAt: doneAt,
                 salePending: salePending,
+                isBig: isBig,
+                stars: stars,
               ),
           withReferenceMapper: (p0) => p0
               .map(
