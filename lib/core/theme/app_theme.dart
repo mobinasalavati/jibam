@@ -1,40 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'app_colors.dart';
+import 'app_palette.dart';
 
-ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
-  final scheme = ColorScheme.fromSeed(seedColor: AppColors.primary).copyWith(
-    primary: AppColors.primary,
+ThemeData buildAppTheme([
+  String fontFamily = 'Vazirmatn',
+  AppPalette palette = AppPalette.blue,
+]) {
+  final scheme = ColorScheme.fromSeed(seedColor: palette.primary).copyWith(
+    primary: palette.primary,
     onPrimary: Colors.white,
-    primaryContainer: AppColors.softBlue,
-    onPrimaryContainer: AppColors.primary,
-    secondaryContainer: AppColors.softBlue,
-    onSecondaryContainer: AppColors.primary,
-    surface: AppColors.background,
-    onSurface: AppColors.text,
-    onSurfaceVariant: AppColors.textMuted,
+    primaryContainer: palette.soft,
+    onPrimaryContainer: palette.primary,
+    secondaryContainer: palette.soft,
+    onSecondaryContainer: palette.primary,
+    surface: palette.background,
+    onSurface: palette.text,
+    onSurfaceVariant: palette.textMuted,
     surfaceContainerLowest: Colors.white,
     surfaceContainerLow: Colors.white,
     surfaceContainer: Colors.white,
     surfaceContainerHigh: Colors.white,
-    surfaceContainerHighest: AppColors.softBlue,
-    outline: const Color(0xFFB8D0EA),
-    outlineVariant: AppColors.outline,
-    error: AppColors.expense,
+    surfaceContainerHighest: palette.soft,
+    outline: palette.schemeOutline,
+    outlineVariant: palette.outline,
+    error: palette.expense,
   );
 
   final base = ThemeData(
     useMaterial3: true,
+    extensions: [palette],
     colorScheme: scheme,
     fontFamily: fontFamily,
     // Vazirmatn and Sahel have no «←».
     fontFamilyFallback: const ['Estedad'],
-    scaffoldBackgroundColor: AppColors.background,
+    scaffoldBackgroundColor: palette.background,
   );
   final textTheme = base.textTheme.apply(
-    bodyColor: AppColors.text,
-    displayColor: AppColors.text,
+    bodyColor: palette.text,
+    displayColor: palette.text,
   );
 
   OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
@@ -56,7 +60,7 @@ ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      foregroundColor: AppColors.text,
+      foregroundColor: palette.text,
       elevation: 0,
       scrolledUnderElevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle.dark,
@@ -64,19 +68,19 @@ ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
         fontFamily: fontFamily,
         fontSize: 19,
         fontWeight: FontWeight.w700,
-        color: AppColors.text,
+        color: palette.text,
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: AppColors.softBlue,
+      indicatorColor: palette.soft,
       height: 72,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
-              ? AppColors.primary
-              : AppColors.textMuted,
+              ? palette.primary
+              : palette.textMuted,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -85,7 +89,7 @@ ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
           fontFamily: fontFamily,
           fontSize: 11,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-          color: selected ? AppColors.primary : AppColors.textMuted,
+          color: selected ? palette.primary : palette.textMuted,
         );
       }),
     ),
@@ -93,12 +97,12 @@ ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: inputBorder(AppColors.outline),
-      enabledBorder: inputBorder(AppColors.outline),
-      disabledBorder: inputBorder(AppColors.divider),
-      focusedBorder: inputBorder(AppColors.primary, 1.6),
-      errorBorder: inputBorder(AppColors.expense),
-      focusedErrorBorder: inputBorder(AppColors.expense, 1.6),
+      border: inputBorder(palette.outline),
+      enabledBorder: inputBorder(palette.outline),
+      disabledBorder: inputBorder(palette.divider),
+      focusedBorder: inputBorder(palette.primary, 1.6),
+      errorBorder: inputBorder(palette.expense),
+      focusedErrorBorder: inputBorder(palette.expense, 1.6),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -118,11 +122,11 @@ ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.softBlue
+              ? palette.soft
               : Colors.white,
         ),
-        side: const WidgetStatePropertyAll(
-          BorderSide(color: AppColors.outline),
+        side: WidgetStatePropertyAll(
+          BorderSide(color: palette.outline),
         ),
         shape: WidgetStatePropertyAll(buttonShape),
         textStyle: WidgetStatePropertyAll(buttonText),
@@ -130,16 +134,16 @@ ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
     ),
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: Colors.white,
-      selectedColor: AppColors.softBlue,
-      side: const BorderSide(color: AppColors.outline),
+      selectedColor: palette.soft,
+      side: BorderSide(color: palette.outline),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     tabBarTheme: TabBarThemeData(
-      labelColor: AppColors.primary,
-      unselectedLabelColor: AppColors.textMuted,
-      indicatorColor: AppColors.primary,
+      labelColor: palette.primary,
+      unselectedLabelColor: palette.textMuted,
+      indicatorColor: palette.primary,
       indicatorSize: TabBarIndicatorSize.label,
-      dividerColor: AppColors.outline,
+      dividerColor: palette.outline,
       labelStyle: buttonText,
       unselectedLabelStyle: TextStyle(fontFamily: fontFamily, fontSize: 14),
     ),
@@ -149,16 +153,16 @@ ThemeData buildAppTheme([String fontFamily = 'Vazirmatn']) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.text,
+      backgroundColor: palette.text,
       shape: buttonShape,
     ),
-    dividerTheme: const DividerThemeData(
-      color: AppColors.divider,
+    dividerTheme: DividerThemeData(
+      color: palette.divider,
       thickness: 1,
       space: 1,
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: AppColors.primary,
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: palette.primary,
     ),
   );
 }

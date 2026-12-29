@@ -1,0 +1,112 @@
+import 'package:financial_management/core/theme/app_palette.dart';
+import 'package:financial_management/core/theme/app_theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// WCAG contrast ratio of two opaque colors.
+double _ratio(Color a, Color b) {
+  final x = a.computeLuminance();
+  final y = b.computeLuminance();
+  final high = x > y ? x : y;
+  final low = x > y ? y : x;
+  return (high + 0.05) / (low + 0.05);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  test('the choice is remembered and an unknown value falls back', () async {
+    const store = PaletteStore(FlutterSecureStorage());
+    expect(await store.read(), AppPaletteId.blue);
+    await store.write(AppPaletteId.purple);
+    expect(await store.read(), AppPaletteId.purple);
+
+    FlutterSecureStorage.setMockInitialValues({'app_palette': 'gold'});
+    expect(await store.read(), AppPaletteId.blue);
+  });
+
+  test('the labels', () {
+    expect(AppPaletteId.values.map((p) => p.label), [
+      'آبی',
+      'سبز',
+      'صورتی',
+      'بنفش',
+      'آبی روشن',
+    ]);
+  });
+
+  test("blue is exactly today's colors", () {
+    const p = AppPalette.blue;
+    expect(p.primary, const Color(0xFF2369CE));
+    expect(p.soft, const Color(0xFFDCECFF));
+    expect(p.background, const Color(0xFFF5F9FF));
+    expect(p.text, const Color(0xFF193552));
+    expect(p.textMuted, const Color(0xFF607A95));
+    expect(p.outline, const Color(0xFFDEEBF8));
+    expect(p.schemeOutline, const Color(0xFFB8D0EA));
+    expect(p.shadow, const Color(0x144278B2));
+    expect(p.hero1, const Color(0xFF579CF2));
+    expect(p.fab2, const Color(0xFF2364C6));
+    expect(p.chart.first, const Color(0xFF286BD0));
+    expect(p.chart.length, 8);
+  });
+
+  test('every palette reaches the theme', () {
+    for (final id in AppPaletteId.values) {
+      final p = AppPalette.of(id);
+      final theme = buildAppTheme('Vazirmatn', p);
+      expect(theme.extension<AppPalette>()!.id, id);
+      expect(theme.colorScheme.primary, p.primary);
+      expect(theme.scaffoldBackgroundColor, p.background);
+    }
+  });
+
+  test('every new palette is readable', () {
+    for (final id in AppPaletteId.values) {
+      // Blue is the look the app already had and is left as it is.
+      if (id == AppPaletteId.blue) continue;
+      final p = AppPalette.of(id);
+      void readable(Color text, Color on, double least, String what) => expect(
+        _ratio(text, on),
+        greaterThanOrEqualTo(least),
+        reason: '${id.name}: $what',
+      );
+      readable(Colors.white, p.primary, 4.5, 'white on primary');
+      readable(p.primary, p.soft, 4.2, 'primary on soft');
+      readable(p.textMuted, Colors.white, 4.2, 'muted on white');
+      readable(p.expense, p.expenseSoft, 4.2, 'expense on its soft');
+      for (final stop in [p.hero1, p.hero2, p.hero3]) {
+        readable(p.heroText, stop, 4, 'hero text');
+        readable(p.heroSoft, stop, 4, 'hero small text');
+      }
+      for (final stop in [p.fab1, p.fab2]) {
+        readable(p.fabText, stop, 4, 'button text');
+      }
+    }
+  });
+
+  test("pink's main color is not its expense color", () {
+    const p = AppPalette.pink;
+    final apart =
+        (HSLColor.fromColor(p.primary).hue - HSLColor.fromColor(p.expense).hue)
+            .abs();
+    expect(apart > 180 ? 360 - apart : apart, greaterThanOrEqualTo(30));
+  });
+
+  testWidgets('without a palette the colors are blue', (tester) async {
+    late AppPalette seen;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            seen = context.palette;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(seen.id, AppPaletteId.blue);
+  });
+}
