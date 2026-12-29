@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_field.dart';
@@ -126,9 +126,9 @@ class _InstallmentRowsState extends State<InstallmentRows> {
                         labelText: 'تاریخ قسط ${index + 1}',
                         errorText: field.errorText,
                         suffixIcon: _rows.length == 1
-                            ? const Icon(
+                            ? Icon(
                                 Icons.calendar_today_outlined,
-                                color: AppColors.primary,
+                                color: context.palette.primary,
                               )
                             : IconButton(
                                 tooltip: 'حذف این قسط',

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database_provider.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/gradient_button.dart';
@@ -128,7 +128,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             child: const Text('انصراف'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.expense),
+            style: TextButton.styleFrom(foregroundColor: context.palette.expense),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('بازیابی'),
           ),
@@ -181,11 +181,11 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'فایل پشتیبان همه‌ی داده‌ها را دارد و رمزگذاری نشده است. '
                 'اگر تلگرام وصل باشد، همان‌جا هم فرستاده می‌شود.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                style: TextStyle(fontSize: 12, color: context.palette.textMuted),
               ),
               const SizedBox(height: 16),
               GradientButton(label: 'گرفتن پشتیبان', onPressed: _export),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/jalali_month.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
@@ -121,7 +121,7 @@ class _TotalsState extends State<_Totals> {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    final muted = TextStyle(fontSize: 12, color: context.palette.textMuted);
     final states = widget.states;
     final left = states.fold(
       0,
@@ -136,7 +136,7 @@ class _TotalsState extends State<_Totals> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('مانده‌ی کل', style: muted),
+            Text('مانده‌ی کل', style: muted),
             AmountText(left, fontSize: 24),
           ],
         ),
@@ -188,7 +188,7 @@ class _TotalsState extends State<_Totals> {
           if (late > 0)
             Text(
               '${maskable(context, formatNumber(late))} عقب‌افتاده',
-              style: const TextStyle(fontSize: 12, color: AppColors.expense),
+              style: TextStyle(fontSize: 12, color: context.palette.expense),
             ),
           const Divider(height: 20),
           Column(
@@ -196,7 +196,7 @@ class _TotalsState extends State<_Totals> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (list.isEmpty)
-                const Text('قسطی در این ماه نیست', style: muted),
+                Text('قسطی در این ماه نیست', style: muted),
               for (final (name, installment) in list)
                 _row(context, name, installment),
             ],
@@ -226,7 +226,7 @@ class _TotalsState extends State<_Totals> {
                   formatJalaliDate(installment.date),
                   style: TextStyle(
                     fontSize: 11,
-                    color: late ? AppColors.expense : AppColors.textMuted,
+                    color: late ? context.palette.expense : context.palette.textMuted,
                   ),
                 ),
               ],
@@ -274,7 +274,7 @@ class _DebtCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    final muted = TextStyle(fontSize: 12, color: context.palette.textMuted);
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
     final due = state.nextDue;
@@ -306,7 +306,7 @@ class _DebtCard extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: left < 0 ? AppColors.expense : AppColors.primary,
+                        color: left < 0 ? context.palette.expense : context.palette.primary,
                       ),
                     ),
                 ],

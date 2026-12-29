@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -63,7 +63,7 @@ class DebtDetailScreen extends ConsumerWidget {
                   ),
                   IconButton(
                     tooltip: 'حذف',
-                    color: AppColors.expense,
+                    color: context.palette.expense,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => _delete(context, ref, state),
                   ),
@@ -87,7 +87,7 @@ class DebtDetailScreen extends ConsumerWidget {
   Widget _body(BuildContext context, WidgetRef ref, DebtState state) {
     void open(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
-    const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    final muted = TextStyle(fontSize: 12, color: context.palette.textMuted);
     final due = state.nextDue;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -98,7 +98,7 @@ class DebtDetailScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('مانده', style: muted),
+              Text('مانده', style: muted),
               AmountText(state.remaining, fontSize: 24),
               Text(
                 'پرداخت‌شده ${maskable(context, formatNumber(state.paid))} '
@@ -123,7 +123,7 @@ class DebtDetailScreen extends ConsumerWidget {
         ],
         const SectionTitle('پرداخت‌ها'),
         if (state.payments.isEmpty && state.debt.paidBefore == 0)
-          const Text('هنوز پرداختی ثبت نشده است', style: muted),
+          Text('هنوز پرداختی ثبت نشده است', style: muted),
         if (state.payments.isNotEmpty)
           AppListCard(
             children: [

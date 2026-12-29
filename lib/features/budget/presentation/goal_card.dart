@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/hidden_amounts.dart';
@@ -39,7 +39,7 @@ class GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    final muted = TextStyle(fontSize: 12, color: context.palette.textMuted);
     final hidden = HiddenAmounts.of(context);
     return AppCard(
       padding: EdgeInsets.zero,
@@ -62,8 +62,8 @@ class GoalCard extends StatelessWidget {
                       value: hidden ? 0 : percentOf(goal) / 100,
                       minHeight: 8,
                       borderRadius: BorderRadius.circular(8),
-                      color: AppColors.primary,
-                      backgroundColor: AppColors.divider,
+                      color: context.palette.primary,
+                      backgroundColor: context.palette.divider,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -84,14 +84,14 @@ class GoalCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     text,
-                    style: const TextStyle(
-                      color: AppColors.primary,
+                    style: TextStyle(
+                      color: context.palette.primary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               if (goal.savedAmount > 0 && !goal.countsInvestments)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 4),
                   child: Text(
                     'سرمایه برای این هدف حساب نمی‌شود؛ اگر پس‌انداز '

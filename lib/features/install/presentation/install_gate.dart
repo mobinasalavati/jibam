@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/database/storage_status.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/icon_box.dart';
@@ -48,15 +48,15 @@ class InstallGate extends StatelessWidget {
     return Column(
       children: [
         Material(
-          color: AppColors.expenseSoft,
-          child: const SafeArea(
+          color: context.palette.expenseSoft,
+          child: SafeArea(
             bottom: false,
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
                 'مرورگر ماندن داده‌ها را تضمین نمی‌کند؛ مرتب پشتیبان بگیرید.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: AppColors.expense),
+                style: TextStyle(fontSize: 12, color: context.palette.expense),
               ),
             ),
           ),

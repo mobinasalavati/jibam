@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../investments/presentation/sale_form_screen.dart';
@@ -136,11 +136,11 @@ class DoneGoals extends StatelessWidget {
               onTap: () => onTap(goal),
             ),
             if (goal.salePending)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
                   'فروش هنوز ثبت نشده',
-                  style: TextStyle(color: AppColors.expense, fontSize: 12),
+                  style: TextStyle(color: context.palette.expense, fontSize: 12),
                 ),
               ),
             Padding(

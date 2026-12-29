@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
@@ -160,7 +160,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
           children: categoryIconMap.entries.map((entry) {
             final selected = entry.key == _icon;
             return ChoiceChip(
-              label: Icon(entry.value, color: AppColors.primary),
+              label: Icon(entry.value, color: context.palette.primary),
               showCheckmark: false,
               selected: selected,
               onSelected: (_) => setState(() => _icon = entry.key),

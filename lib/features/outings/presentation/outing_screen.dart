@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -25,7 +25,9 @@ import 'outing_view.dart';
 import 'providers/outings_provider.dart';
 import '../../../core/widgets/help_button.dart';
 
-const _muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+TextStyle _muted(BuildContext context) =>
+
+    TextStyle(fontSize: 12, color: context.palette.textMuted);
 
 /// One outing: its costs, everyone's share and who pays whom.
 class OutingScreen extends ConsumerWidget {
@@ -69,7 +71,7 @@ class OutingScreen extends ConsumerWidget {
                   ),
                   IconButton(
                     tooltip: 'حذف',
-                    color: AppColors.expense,
+                    color: context.palette.expense,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => _delete(context, ref, claims),
                   ),
@@ -112,9 +114,9 @@ class OutingScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('جمع کل', style: _muted),
+                Text('جمع کل', style: _muted(context)),
                 AmountText(view.total, fontSize: 22),
-                Text(formatJalaliDate(view.outing.date), style: _muted),
+                Text(formatJalaliDate(view.outing.date), style: _muted(context)),
               ],
             ),
           ),
@@ -139,7 +141,7 @@ class OutingScreen extends ConsumerWidget {
           ],
           const SectionTitle('خرج‌ها'),
           if (view.costs.isEmpty)
-            const Text('هنوز خرجی ثبت نشده است', style: _muted)
+            Text('هنوز خرجی ثبت نشده است', style: _muted(context))
           else
             AppListCard(
               children: [
@@ -149,7 +151,7 @@ class OutingScreen extends ConsumerWidget {
                     subtitle: Text(
                       '${view.nameOf(cost.payerId)} داد · '
                       '${view.sharesOf(cost).length} نفر',
-                      style: _muted,
+                      style: _muted(context),
                     ),
                     trailing: Text(money(cost.amount)),
                     onTap: () => Navigator.of(context).push(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_scaffold.dart';
@@ -130,11 +130,11 @@ class _TelegramScreenState extends ConsumerState<TelegramScreen> {
       }),
     ),
     const SizedBox(height: 8),
-    const Text(
+    Text(
       'گزارش PDF هر دوره، اولین باری که بعد از پایانش برنامه را باز کنید '
       'فرستاده می‌شود. فایل کامل پشتیبان (رمزگذاری‌نشده) ماهی یک بار.',
       textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+      style: TextStyle(fontSize: 12, color: context.palette.textMuted),
     ),
     const SizedBox(height: 16),
     GradientButton(label: 'ارسال الان', onPressed: _sendNow),

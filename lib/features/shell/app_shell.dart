@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database_provider.dart';
 import '../../core/database/gold_migration.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/time/now_provider.dart';
 import '../debts/data/debt_check.dart';
 import '../home/presentation/home_screen.dart';
@@ -101,7 +101,7 @@ class _AppShellState extends ConsumerState<AppShell>
         children: [
           if (banners.isNotEmpty)
             Material(
-              color: AppColors.expenseSoft,
+              color: context.palette.expenseSoft,
               child: SafeArea(bottom: false, child: Column(children: banners)),
             ),
           Expanded(
@@ -148,7 +148,7 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       dense: true,
-      title: Text(message, style: const TextStyle(color: AppColors.expense)),
+      title: Text(message, style: TextStyle(color: context.palette.expense)),
       trailing: IconButton(
         tooltip: 'بستن',
         icon: const Icon(Icons.close),

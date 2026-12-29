@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/form_widgets.dart';
@@ -229,8 +229,8 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                 if (state.hasError)
                   Text(
                     state.errorText!,
-                    style: const TextStyle(
-                      color: AppColors.expense,
+                    style: TextStyle(
+                      color: context.palette.expense,
                       fontSize: 12,
                     ),
                   ),
@@ -303,7 +303,7 @@ class _ItemRow extends StatelessWidget {
         null => Icons.edit_outlined,
         true => Icons.radio_button_checked,
         false => Icons.radio_button_off,
-      }, color: selected == null ? AppColors.textMuted : AppColors.primary),
+      }, color: selected == null ? context.palette.textMuted : context.palette.primary),
       title: Text(label),
       subtitle: Text(detail),
       onTap: onTap,

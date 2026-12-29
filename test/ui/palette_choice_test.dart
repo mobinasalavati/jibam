@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:financial_management/core/theme/app_palette.dart';
 import 'package:financial_management/core/theme/app_theme.dart';
 import 'package:financial_management/core/widgets/gradient_button.dart';
@@ -293,5 +295,23 @@ void main() {
     expect(gradients, contains(AppPalette.purple.heroGradient));
     expect(chartColor(0, AppPalette.purple), const Color(0xFF6D466B));
     expect(chartColor(8, AppPalette.purple), const Color(0xFF6D466B));
+  });
+
+  test('no screen keeps a fixed color', () {
+    final allowed = [
+      'core/theme/app_palette.dart',
+      'features/telegram/domain/report_pdf.dart',
+    ];
+    final fixed = [
+      for (final file
+          in Directory('lib').listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.dart'))
+          if (file.path.replaceAll(r'\', '/') case final path
+              when file.readAsStringSync().contains('AppColors') ||
+                  file.readAsStringSync().contains('Color(0x') &&
+                      !allowed.any(path.endsWith))
+            path,
+    ];
+    expect(fixed, isEmpty);
   });
 }

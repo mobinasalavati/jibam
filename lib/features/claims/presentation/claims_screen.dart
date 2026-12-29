@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -144,7 +144,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen> {
             child: Text(
               _side == ClaimDirection.theyOwe ? 'طلبی نیست' : 'بدهی‌ای نیست',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+              style: TextStyle(fontSize: 12, color: context.palette.textMuted),
             ),
           ),
         // An outing has both sides in it.
@@ -178,7 +178,7 @@ class _ClaimsScreenState extends ConsumerState<ClaimsScreen> {
     children: [
       Text(
         label,
-        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+        style: TextStyle(fontSize: 12, color: context.palette.textMuted),
       ),
       AmountText(amount, fontSize: 22),
     ],
@@ -201,7 +201,7 @@ class _OutingCard extends StatelessWidget {
         subtitle: Text(
           '${formatJalaliDate(view.outing.date)} · '
           '${maskable(context, formatToman(view.total))}',
-          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 12, color: context.palette.textMuted),
         ),
         onTap: () => _open(context, OutingScreen(view.outing.id)),
       ),
@@ -243,9 +243,9 @@ class _ClaimCard extends StatelessWidget {
                   if (claim.note.isNotEmpty) claim.note,
                   formatJalaliDate(claim.date),
                 ].join(' · '),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textMuted,
+                  color: context.palette.textMuted,
                 ),
               ),
               if (open)

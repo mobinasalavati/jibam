@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_field.dart';
 import '../../../core/widgets/jalali_date_picker.dart';
@@ -66,9 +66,9 @@ class ScheduleFields extends StatelessWidget {
                 labelText: dateLabel,
                 errorText: field.errorText,
                 suffixIcon: date == null
-                    ? const Icon(
+                    ? Icon(
                         Icons.calendar_today_outlined,
-                        color: AppColors.primary,
+                        color: context.palette.primary,
                       )
                     : IconButton(
                         tooltip: 'پاک کردن تاریخ',

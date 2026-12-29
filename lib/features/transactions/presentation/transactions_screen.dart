@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/currency_format.dart';
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/digit_normalizer.dart';
 import '../../../core/widgets/app_card.dart';
@@ -136,9 +136,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
                           child: Text(
                             formatDayLabel(group.first.date),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textMuted,
+                              color: context.palette.textMuted,
                             ),
                           ),
                         ),

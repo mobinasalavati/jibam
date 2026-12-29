@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
@@ -42,7 +42,9 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   JalaliMonth? _picked;
   bool _busy = false;
 
-  static const _muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+  static TextStyle _muted(BuildContext context) =>
+
+      TextStyle(fontSize: 12, color: context.palette.textMuted);
 
   @override
   Widget build(BuildContext context) {
@@ -132,13 +134,13 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Text('پرداخت‌نشده‌ی ${shown.month.name}', style: _muted),
+              Text('پرداخت‌نشده‌ی ${shown.month.name}', style: _muted(context)),
               AmountText(shown.total, fontSize: 24),
               if (states.isNotEmpty)
                 Text(
                   'مانده‌ی همه‌ی قسط‌ها: '
                   '${maskable(context, formatToman(left))}',
-                  style: _muted,
+                  style: _muted(context),
                 ),
             ],
           ),
@@ -147,10 +149,10 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
         if (shown.lines.isEmpty)
           AppCard(
             padding: const EdgeInsets.all(24),
-            child: const Text(
+            child: Text(
               'چیزی برای پرداخت در این ماه نیست',
               textAlign: TextAlign.center,
-              style: _muted,
+              style: _muted(context),
             ),
           )
         else
@@ -210,7 +212,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      color: late ? AppColors.expense : AppColors.textMuted,
+                      color: late ? context.palette.expense : context.palette.textMuted,
                     ),
                   ),
                 ],
@@ -372,7 +374,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   Widget _paidRow(BuildContext context, PaidLine paid, DateTime now) =>
       ListTile(
         dense: true,
-        leading: const Icon(Icons.check, color: AppColors.primary),
+        leading: Icon(Icons.check, color: context.palette.primary),
         title: Text(paid.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
           '${formatJalaliDate(paid.date)} · '
@@ -425,7 +427,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
   Widget _skippedRow(BuildContext context, SkippedLine line, DateTime now) =>
       ListTile(
         dense: true,
-        leading: const Icon(Icons.close, color: AppColors.textMuted),
+        leading: Icon(Icons.close, color: context.palette.textMuted),
         title: Text(line.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
           '${formatJalaliDate(line.day)} · '

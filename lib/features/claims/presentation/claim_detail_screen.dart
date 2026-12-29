@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -53,7 +53,7 @@ class ClaimDetailScreen extends ConsumerWidget {
                   ),
                   IconButton(
                     tooltip: 'حذف',
-                    color: AppColors.expense,
+                    color: context.palette.expense,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => _delete(context, ref),
                   ),
@@ -74,7 +74,7 @@ class ClaimDetailScreen extends ConsumerWidget {
   }
 
   Widget _body(BuildContext context, WidgetRef ref, ClaimState state) {
-    const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    final muted = TextStyle(fontSize: 12, color: context.palette.textMuted);
     final claim = state.claim;
     final mine = claim.direction == ClaimDirection.theyOwe;
     final outingId = ref
@@ -124,7 +124,7 @@ class ClaimDetailScreen extends ConsumerWidget {
         ],
         const SectionTitle('تسویه‌ها'),
         if (state.payments.isEmpty)
-          const Text('هنوز چیزی ثبت نشده است', style: muted)
+          Text('هنوز چیزی ثبت نشده است', style: muted)
         else
           AppListCard(
             children: [
@@ -134,7 +134,7 @@ class ClaimDetailScreen extends ConsumerWidget {
                   subtitle: Text(formatJalaliDate(p.date), style: muted),
                   trailing: IconButton(
                     tooltip: 'حذف تسویه',
-                    color: AppColors.expense,
+                    color: context.palette.expense,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => _deletePayment(context, ref, p.id),
                   ),

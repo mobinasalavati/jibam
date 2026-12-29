@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/time/now_provider.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../categories/presentation/providers/categories_provider.dart';
@@ -50,7 +50,7 @@ class BudgetBanner extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Text(
                   message,
-                  style: const TextStyle(color: AppColors.expense),
+                  style: TextStyle(color: context.palette.expense),
                 ),
               ),
           ],

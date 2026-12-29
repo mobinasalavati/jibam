@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/amount_text.dart';
@@ -260,7 +260,7 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    final muted = TextStyle(fontSize: 12, color: context.palette.textMuted);
     final value = valueOf(portfolio, prices, now: now);
     final priced = value.worth.isNotEmpty;
     return AppCard(
@@ -280,7 +280,7 @@ class _Summary extends StatelessWidget {
           if (priced && value.unpriced > 0)
             Text('${value.unpriced} مورد هنوز به قیمت خرید', style: muted),
           if (value.stale)
-            const Text(
+            Text(
               'بعضی قیمت‌ها قدیمی‌اند؛ اگر عوض شده‌اند تازه‌شان کن.',
               style: muted,
             ),
@@ -290,7 +290,7 @@ class _Summary extends StatelessWidget {
               style: muted,
             ),
           if (portfolio.holdings.isNotEmpty)
-            const Text('برای نوشتن قیمت امروز، روی هر مورد بزن.', style: muted),
+            Text('برای نوشتن قیمت امروز، روی هر مورد بزن.', style: muted),
           for (final kind in InvestmentKind.values)
             ..._kind(context, kind, value),
           if (portfolio.unquantifiedCount > 0) ...[
@@ -300,7 +300,7 @@ class _Summary extends StatelessWidget {
               '${maskable(context, formatToman(portfolio.unquantifiedCost))}',
               style: muted,
             ),
-            const Text(
+            Text(
               'اگر وزن یا مقدارشان را بنویسی، قیمت روز برایشان حساب می‌شود.',
               style: muted,
             ),
@@ -402,9 +402,9 @@ class _Line extends StatelessWidget {
                   if (note != null)
                     Text(
                       note!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textMuted,
+                        color: context.palette.textMuted,
                       ),
                     ),
                 ],

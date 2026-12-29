@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_version.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_font.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/utils/currency_format.dart';
@@ -50,7 +49,7 @@ class AppDrawer extends ConsumerWidget {
           const Divider(),
           Text(
             title,
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: TextStyle(fontSize: 12, color: context.palette.textMuted),
           ),
         ],
       ),
@@ -123,9 +122,9 @@ class AppDrawer extends ConsumerWidget {
               child: Text(
                 'نسخه $appVersion · ${formatJalaliDate(appReleaseDate)}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.textMuted,
+                  color: context.palette.textMuted,
                 ),
               ),
             ),
@@ -143,18 +142,18 @@ Future<void> _chooseCurrency(BuildContext context, WidgetRef ref) async {
     builder: (context) => SimpleDialog(
       title: const Text('واحد پول'),
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
           child: Text(
             'فقط نام واحد عوض می‌شود؛ عددها تبدیل نمی‌شوند.',
-            style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: TextStyle(fontSize: 12, color: context.palette.textMuted),
           ),
         ),
         for (final unit in CurrencyUnit.values)
           ListTile(
             title: Text(unit.label),
             trailing: unit == current
-                ? const Icon(Icons.check, color: AppColors.primary)
+                ? Icon(Icons.check, color: context.palette.primary)
                 : null,
             onTap: () => Navigator.of(context).pop(unit),
           ),
@@ -176,7 +175,7 @@ Future<void> _chooseFont(BuildContext context, WidgetRef ref) async {
             // Each name is shown in its own font, as a preview.
             title: Text(font.label, style: TextStyle(fontFamily: font.family)),
             trailing: font == current
-                ? const Icon(Icons.check, color: AppColors.primary)
+                ? Icon(Icons.check, color: context.palette.primary)
                 : null,
             onTap: () => Navigator.of(context).pop(font),
           ),

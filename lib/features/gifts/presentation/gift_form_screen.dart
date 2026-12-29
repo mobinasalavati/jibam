@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/amount_field.dart';
@@ -340,7 +340,7 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
                   h.item == _item
                       ? Icons.radio_button_checked
                       : Icons.radio_button_off,
-                  color: AppColors.primary,
+                  color: context.palette.primary,
                 ),
                 title: Text(
                   itemLabel(
@@ -365,9 +365,9 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
             for (final MapEntry(:key, :value) in blocked.entries)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(
+                leading: Icon(
                   Icons.edit_outlined,
-                  color: AppColors.textMuted,
+                  color: context.palette.textMuted,
                 ),
                 title: Text(
                   itemLabel(
@@ -383,7 +383,7 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
             if (state.hasError)
               Text(
                 state.errorText!,
-                style: const TextStyle(color: AppColors.expense, fontSize: 12),
+                style: TextStyle(color: context.palette.expense, fontSize: 12),
               ),
           ],
         ),
@@ -435,9 +435,9 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
           decoration: InputDecoration(
             labelText: 'کدام خرید؟',
             errorText: state.errorText,
-            suffixIcon: const Icon(
+            suffixIcon: Icon(
               Icons.receipt_long_outlined,
-              color: AppColors.primary,
+              color: context.palette.primary,
             ),
           ),
           child: expense == null
@@ -540,9 +540,9 @@ class _GiftFormScreenState extends ConsumerState<GiftFormScreen> {
         decoration: InputDecoration(
           labelText: 'تاریخ (اختیاری)',
           suffixIcon: date == null
-              ? const Icon(
+              ? Icon(
                   Icons.calendar_today_outlined,
-                  color: AppColors.primary,
+                  color: context.palette.primary,
                 )
               : IconButton(
                   tooltip: 'بدون تاریخ',

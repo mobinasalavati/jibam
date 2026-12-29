@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/calendar/jalali_month.dart';
 import '../../../core/database/database.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/time/now_provider.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/app_card.dart';
@@ -112,12 +112,12 @@ class BudgetScreen extends ConsumerWidget {
                     onAction: () => _openGoal(context),
                   ),
                   if (open.isNotEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(bottom: 8),
                       child: Text(
                         'هر تاریخ یعنی اگر همه‌ی سرمایه و پس‌اندازت فقط برای '
                         'همان هدف باشد، با قیمت‌های امروز.',
-                        style: _muted,
+                        style: _muted(context),
                       ),
                     ),
                   if (saving != null) ...[
@@ -144,12 +144,12 @@ class BudgetScreen extends ConsumerWidget {
                       ),
                     ),
                     if (saving.hadSale && !saving.manual)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 4),
                         child: Text(
                           'در این ماه‌ها فروش داشته‌ای؛ شاید پولِ جابه‌جاشده '
                           'هم حساب شده باشد. عدد را اصلاح کن.',
-                          style: _muted,
+                          style: _muted(context),
                         ),
                       ),
                     const SizedBox(height: 8),
@@ -174,9 +174,9 @@ class BudgetScreen extends ConsumerWidget {
                         ),
                       ),
                   if (stale && open.any((g) => g.countsInvestments))
-                    const Text(
+                    Text(
                       'بعضی قیمت‌ها قدیمی‌اند؛ در «سرمایه‌ی من» تازه‌شان کن.',
-                      style: _muted,
+                      style: _muted(context),
                     ),
                   if (done.isNotEmpty) ...[
                     const SectionTitle('انجام‌شده‌ها'),
@@ -202,7 +202,9 @@ class BudgetScreen extends ConsumerWidget {
           .push(MaterialPageRoute(builder: (_) => GoalFormScreen(goal: goal)));
 }
 
-const _muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+TextStyle _muted(BuildContext context) =>
+
+    TextStyle(fontSize: 12, color: context.palette.textMuted);
 
 class _Hint extends StatelessWidget {
   const _Hint(this.text);
@@ -213,7 +215,7 @@ class _Hint extends StatelessWidget {
     child: Text(
       text,
       textAlign: TextAlign.center,
-      style: const TextStyle(color: AppColors.textMuted),
+      style: TextStyle(color: context.palette.textMuted),
     ),
   );
 }
@@ -226,9 +228,9 @@ class _LimitRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status.level) {
-      BudgetLevel.ok => ('در محدوده', AppColors.income),
+      BudgetLevel.ok => ('در محدوده', context.palette.income),
       BudgetLevel.notice => ('نزدیک سقف', Colors.orange.shade800),
-      BudgetLevel.over => ('بیشتر از سقف', AppColors.expense),
+      BudgetLevel.over => ('بیشتر از سقف', context.palette.expense),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -247,7 +249,7 @@ class _LimitRow extends StatelessWidget {
           LinearProgressIndicator(
             value: (status.spent / status.limit).clamp(0.0, 1.0),
             color: color,
-            backgroundColor: AppColors.divider,
+            backgroundColor: context.palette.divider,
           ),
           const SizedBox(height: 6),
           Text(
@@ -255,7 +257,7 @@ class _LimitRow extends StatelessWidget {
               context,
               '${formatToman(status.spent)} از ${formatToman(status.limit)}',
             ),
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: TextStyle(color: context.palette.textMuted, fontSize: 12),
           ),
         ],
       ),

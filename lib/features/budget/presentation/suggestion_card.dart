@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/currency_format.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/gradient_button.dart';
@@ -53,7 +53,7 @@ class SuggestionCard extends StatelessWidget {
         children: [
           Text(
             _explanation(context),
-            style: const TextStyle(color: AppColors.textMuted),
+            style: TextStyle(color: context.palette.textMuted),
           ),
           for (final (name, value) in rows)
             Padding(
