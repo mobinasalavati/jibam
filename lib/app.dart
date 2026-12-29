@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/database/storage_status.dart';
 import 'core/platform/web_env.dart';
 import 'core/theme/app_font.dart';
+import 'core/theme/app_palette.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/currency_provider.dart';
 import 'features/install/presentation/install_gate.dart';
@@ -64,7 +65,10 @@ class _FinanceAppState extends ConsumerState<FinanceApp>
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: buildAppTheme(ref.watch(fontProvider).family),
+      theme: buildAppTheme(
+        ref.watch(fontProvider).family,
+        AppPalette.of(ref.watch(paletteProvider)),
+      ),
       builder: (context, child) => InstallGate(
         blocked: isIosBrowserNotInstalled,
         status: ref.watch(storageStatusProvider),

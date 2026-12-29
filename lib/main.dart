@@ -9,6 +9,7 @@ import 'core/database/database_provider.dart';
 import 'core/database/latin_digits.dart';
 import 'core/database/storage_status.dart';
 import 'core/theme/app_font.dart';
+import 'core/theme/app_palette.dart';
 import 'core/utils/currency_format.dart';
 import 'core/utils/currency_provider.dart';
 import 'core/widgets/text_loupe.dart';
@@ -48,6 +49,8 @@ void main() async {
 
   final font = await const FontStore(FlutterSecureStorage()).read();
 
+  final palette = await const PaletteStore(FlutterSecureStorage()).read();
+
   currencyUnit = await const CurrencyStore().read();
 
   runApp(
@@ -56,6 +59,7 @@ void main() async {
         databaseProviderOverride(db),
         storageStatusProvider.overrideWithValue(storage),
         initialFontProvider.overrideWithValue(font),
+        initialPaletteProvider.overrideWithValue(palette),
       ],
       child: const FinanceApp(),
     ),

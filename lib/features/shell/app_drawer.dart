@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_version.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_font.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/utils/currency_format.dart';
 import '../../core/utils/currency_provider.dart';
 import '../../core/utils/date_format.dart';
@@ -29,6 +30,7 @@ class AppDrawer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final font = ref.watch(fontProvider);
+    final color = ref.watch(paletteProvider);
     Widget item(IconData icon, String title, Widget screen) => ListTile(
       leading: IconBox(icon),
       title: Text(title),
@@ -105,6 +107,12 @@ class AppDrawer extends ConsumerWidget {
               onTap: () => _chooseFont(context, ref),
             ),
             ListTile(
+              leading: const IconBox(Icons.palette_outlined),
+              title: const Text('رنگ برنامه'),
+              subtitle: Text(color.label),
+              onTap: () => _choosePalette(context, ref),
+            ),
+            ListTile(
               leading: const IconBox(Icons.payments_outlined),
               title: const Text('واحد پول'),
               subtitle: Text(ref.watch(currencyProvider).label),
@@ -176,4 +184,35 @@ Future<void> _chooseFont(BuildContext context, WidgetRef ref) async {
     ),
   );
   if (chosen != null) await ref.read(fontProvider.notifier).choose(chosen);
+}
+
+Future<void> _choosePalette(BuildContext context, WidgetRef ref) async {
+  final current = ref.read(paletteProvider);
+  final chosen = await showDialog<AppPaletteId>(
+    context: context,
+    builder: (context) => SimpleDialog(
+      title: const Text('رنگ برنامه'),
+      children: [
+        for (final id in AppPaletteId.values)
+          ListTile(
+            leading: Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: AppPalette.of(id).swatch,
+                shape: BoxShape.circle,
+                // The lightest colors would be lost on the white window.
+                border: Border.all(color: Colors.black26, width: 1.5),
+              ),
+            ),
+            title: Text(id.label),
+            trailing: id == current
+                ? Icon(Icons.check, color: context.palette.primary)
+                : null,
+            onTap: () => Navigator.of(context).pop(id),
+          ),
+      ],
+    ),
+  );
+  if (chosen != null) await ref.read(paletteProvider.notifier).choose(chosen);
 }

@@ -1,8 +1,51 @@
 import 'package:financial_management/core/theme/app_palette.dart';
 import 'package:financial_management/core/theme/app_theme.dart';
+import 'package:financial_management/features/shell/app_drawer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _FailingStore extends PaletteStore {
+  const _FailingStore() : super(const FlutterSecureStorage());
+
+  @override
+  Future<void> write(AppPaletteId id) async => throw StateError('no storage');
+}
+
+/// The menu under a theme that follows the choice, as in the app.
+Future<ProviderContainer> _openColors(WidgetTester tester) async {
+  final container = ProviderContainer();
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(home: Scaffold(body: AppDrawer())),
+    ),
+  );
+  await tester.scrollUntilVisible(find.text('رنگ برنامه'), 200);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('رنگ برنامه'));
+  await tester.pumpAndSettle();
+  return container;
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Column(
+      children: [
+        ColoredBox(
+          color: context.palette.primary,
+          child: const SizedBox(width: 10, height: 10),
+        ),
+        const TextField(),
+      ],
+    ),
+  );
+}
 
 /// WCAG contrast ratio of two opaque colors.
 double _ratio(Color a, Color b) {
@@ -108,5 +151,71 @@ void main() {
       ),
     );
     expect(seen.id, AppPaletteId.blue);
+  });
+
+  testWidgets('the menu lets the user pick a color', (tester) async {
+    final container = await _openColors(tester);
+    await tester.tap(find.text('بنفش'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(paletteProvider), AppPaletteId.purple);
+    expect(
+      await const PaletteStore(FlutterSecureStorage()).read(),
+      AppPaletteId.purple,
+    );
+  });
+
+  test('a failing write still applies the color', () async {
+    final container = ProviderContainer(
+      overrides: [
+        paletteStoreProvider.overrideWithValue(const _FailingStore()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(paletteProvider.notifier).choose(AppPaletteId.green);
+    expect(container.read(paletteProvider), AppPaletteId.green);
+  });
+
+  testWidgets('open screens recolor and keep what was typed', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (context, ref, _) => MaterialApp(
+            theme: buildAppTheme(
+              'Vazirmatn',
+              AppPalette.of(ref.watch(paletteProvider)),
+            ),
+            home: const _Swatch(),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'نان');
+
+    await container.read(paletteProvider.notifier).choose(AppPaletteId.pink);
+    await tester.pumpAndSettle();
+
+    final box = tester.widget<ColoredBox>(
+      find.descendant(
+        of: find.byType(Column),
+        matching: find.byType(ColoredBox),
+      ).first,
+    );
+    expect(box.color, AppPalette.pink.primary);
+    expect(find.text('نان'), findsOneWidget);
+  });
+
+  testWidgets('the color list fits a small phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _openColors(tester);
+
+    await tester.ensureVisible(find.text('آبی روشن'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

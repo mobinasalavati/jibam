@@ -1,5 +1,6 @@
 import 'package:financial_management/core/database/database.dart';
 import 'package:financial_management/core/database/database_provider.dart';
+import 'package:financial_management/core/theme/app_palette.dart';
 import 'package:financial_management/core/theme/app_theme.dart';
 import 'package:financial_management/core/time/now_provider.dart';
 import 'package:financial_management/features/accounts/presentation/providers/accounts_provider.dart';
@@ -77,6 +78,7 @@ Future<void> pumpScreen(
   Widget screen, {
   Size size = const Size(360, 760),
   double textScale = 1,
+  AppPalette palette = AppPalette.blue,
   List<TransactionEntry>? entries,
   List<Account> accountList = accounts,
   List<Budget> budgets = const [],
@@ -179,7 +181,7 @@ Future<void> pumpScreen(
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
+        theme: buildAppTheme('Vazirmatn', palette),
         locale: const Locale('fa'),
         supportedLocales: const [Locale('fa')],
         localizationsDelegates: const [
