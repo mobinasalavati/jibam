@@ -218,30 +218,21 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                           : context.palette.textMuted,
                     ),
                   ),
+                  Text(
+                    daysLeftText(days),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: days < 0 ? context.palette.expense : null,
+                    ),
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  maskable(context, formatNumber(amount)),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  daysLeftText(days),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: days < 0
-                        ? context.palette.expense
-                        : context.palette.textMuted,
-                  ),
-                ),
-              ],
+            Text(
+              maskable(context, formatNumber(amount)),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ],
         ),
