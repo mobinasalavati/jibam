@@ -2,6 +2,7 @@ import '../../../core/utils/currency_format.dart';
 import '../../../core/database/database.dart';
 import '../../../core/finance/finance_calculator.dart';
 import '../../investments/domain/investment_labels.dart';
+import '../../transactions/domain/money_log.dart';
 import 'report_period.dart';
 
 /// One row of a report: a transaction, or an investment bought or sold.
@@ -222,18 +223,23 @@ PeriodReport buildPeriodReport({
   final running = period.contains(now);
   final elapsed = running ? daysBetween(period.start, now) + 1 : period.days;
 
-  final all = <ReportEntry>[
-    for (final t in transactions)
-      if (t.type != TransactionType.transfer) TransactionReportEntry(t),
-    if (withInvestments)
-      ...investmentEntriesOf(
-        investments,
-        sales,
-        debts,
-        investmentPayments,
-        topUps: investmentTopUps,
-      ),
-  ];
+  // In the order the other lists show: the newest day first, and within a day
+  // the last entered first.
+  final all = moneyLog(
+    [
+      for (final t in transactions)
+        if (t.type != TransactionType.transfer) t,
+    ],
+    withInvestments
+        ? investmentEntriesOf(
+            investments,
+            sales,
+            debts,
+            investmentPayments,
+            topUps: investmentTopUps,
+          )
+        : const [],
+  );
   final inPeriod = [
     for (final e in all)
       if (period.contains(e.date)) e,
@@ -245,7 +251,7 @@ PeriodReport buildPeriodReport({
   final entries = [
     for (final e in inPeriod)
       if (e.type == type) e,
-  ]..sort((a, b) => b.date.compareTo(a.date));
+  ];
 
   final before = period.previous;
   final cut = DateTime(

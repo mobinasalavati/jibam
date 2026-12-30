@@ -14,13 +14,13 @@ void main() {
   testWidgets('every expense of the period is listed, by date or by amount', (
     tester,
   ) async {
-    // Both today, so that the month never splits them.
+    // All today, so that the month never splits them; «تازه» is the newest.
     await pumpScreen(
       tester,
       const ReportsScreen(),
       size: const Size(360, 2200),
       entries: [
-        entry(1, 1000, TransactionType.expense, categoryId: 1, note: 'تازه'),
+        entry(8, 1000, TransactionType.expense, categoryId: 1, note: 'تازه'),
         for (var i = 2; i <= 7; i++)
           entry(i, i * 1000, TransactionType.expense,
               categoryId: 1, note: 'خرج $i'),

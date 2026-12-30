@@ -9,6 +9,7 @@ TransactionEntry _entry(
   DateTime date, {
   int category = 1,
   TransactionType type = TransactionType.expense,
+  DateTime? enteredAt,
 }) => TransactionEntry(
   id: id,
   amount: amount,
@@ -17,6 +18,7 @@ TransactionEntry _entry(
   categoryId: category,
   note: '',
   type: type,
+  enteredAt: enteredAt,
 );
 
 const _categories = [
@@ -56,6 +58,38 @@ void main() {
     expect(of(PeriodKind.year).buckets, hasLength(12));
     expect(of(PeriodKind.month).previous.label, 'آذر 1405');
     expect(of(PeriodKind.month).previous.next, of(PeriodKind.month));
+  });
+
+  test('newest first: within a day the last entered is on top', () {
+    final report = buildPeriodReport(
+      period: ReportPeriod.of(PeriodKind.month, today),
+      now: today,
+      categories: _categories,
+      transactions: [
+        // One picked from the calendar is at midnight, entered last.
+        _entry(1, 100, today, enteredAt: DateTime(2026, 12, 26, 9)),
+        _entry(
+          2,
+          200,
+          DateTime(2026, 12, 26, 9, 30),
+          enteredAt: DateTime(2026, 12, 26, 9, 30),
+        ),
+        _entry(3, 300, today, enteredAt: DateTime(2026, 12, 26, 10)),
+        _entry(4, 400, DateTime(2026, 12, 25)),
+        // Two from before the entry time was kept.
+        _entry(5, 500, DateTime(2026, 12, 24)),
+        _entry(6, 600, DateTime(2026, 12, 24)),
+      ],
+    );
+
+    expect([for (final e in report.entries) e.amount], [
+      300,
+      200,
+      100,
+      400,
+      600,
+      500,
+    ]);
   });
 
   test('totals, buckets and the same stretch of the period before', () {
